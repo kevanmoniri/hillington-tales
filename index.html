@@ -170,10 +170,10 @@ const creek = (() => { const [a, b] = wod, L = Math.hypot(b[0]-a[0], b[1]-a[1]),
 const difficultRun = (() => {   // comes up through the woods, crosses under the W&OD at a right angle, then bends and runs parallel to it further north
   const [a, c] = wod, L = Math.hypot(c[0]-a[0], c[1]-a[1]), ux = (c[0]-a[0])/L, uy = (c[1]-a[1])/L;
   const P = (d, side) => [a[0] + ux*d + uy*side, a[1] + uy*d - ux*side], dc = (1150 - a[0]) / ux;
-  return [P(dc - 120, -650), P(dc - 40, -300), P(dc, 0), P(dc + 10, 200), P(dc - 80, 380), P(dc - 400, 430), P(dc - 900, 450), P(dc - 1450, 430)];
+  return [P(dc, 90), P(dc + 10, 200), P(dc - 80, 380), P(dc - 400, 430), P(dc - 900, 450), P(dc - 1450, 430)];
 })();
 const inRun = (x, y) => polyDist(x, y, difficultRun) < 22;
-const POLE = { x:(difficultRun[5][0] + difficultRun[6][0])/2, y:(difficultRun[5][1] + difficultRun[6][1])/2 };
+const POLE = { x:(difficultRun[3][0] + difficultRun[4][0])/2, y:(difficultRun[3][1] + difficultRun[4][1])/2 };
 const pools = [{ x:700, y:1765, w:84, h:50 }, { x:2025, y:2065, w:70, h:48 }];
 const bench = { x:2866, y:786, w:32, h:14 };
 const homeZone = { x:960, y:1346, w:300, h:82 };
@@ -431,7 +431,7 @@ const MAP_LABELS = (() => {
     ['Hillington Ct', 560, 1444, .045, road], ['Hillington Ct', 1780, 1595, .25, road], ['Hillington Ct', 2720, 1600, -.31, road],
     ['Adams Hill Rd', 268, 620, -1.41, road], ['Adams Hill Rd', 465, -150, -1.34, road],
     ['W&OD Trail', ...W(1855, 0), wa, '#fff'], ['W&OD Trail', ...W(3505, 0), wa, '#fff'], ['Piney Branch', ...W(2655, 160), wa, '#3b6a8a'],
-    ['Meadowlark Connector Trail', 1440, -300, 0, land, 'left'], ['Difficult Run', (difficultRun[5][0] + difficultRun[6][0])/2 + 22, (difficultRun[5][1] + difficultRun[6][1])/2 - 52, wa, '#3b6a8a'], ['Patriarch Bench', bench.x + 16, bench.y + 44, 0, land],
+    ['Meadowlark Connector Trail', 1440, -300, 0, land, 'left'], ['Difficult Run', (difficultRun[3][0] + difficultRun[4][0])/2 + 22, (difficultRun[3][1] + difficultRun[4][1])/2 - 52, wa, '#3b6a8a'], ['Patriarch Bench', bench.x + 16, bench.y + 44, 0, land],
     ['Arman’s hideout', meadow.x, meadow.y - 196, 0, '#56652f'],
   ].map(([t, x, y, a, col, al]) => col === road   // street names sit on the grass beside the road, not under the players
     ? [t, x - Math.sin(a)*64, y + Math.cos(a)*64, a, land, al] : [t, x, y, a, col, al]);
@@ -549,11 +549,12 @@ const TIPS = {
   home:['Run! Home base is on Hillington Ct.'],
 };
 function goalText() {
+  if (inside && inside.fish) return 'Catch a fish';
   if (inside) { const L = inside; return L.boss ? `Soak the ${L.boss.name}` : L.reward ? `Grab the ${L.reward.item}` : L.exitGoal; }
   return GOALS[step()];
 }
 function target() {
-  if (inside) { if (inside.boss) return null; if (inside.reward) return inside.reward; return { x:inside.w/2, y:inside.h - 6 }; }
+  if (inside) { if (inside.fish || inside.boss) return null; if (inside.reward) return inside.reward; return { x:inside.w/2, y:inside.h - 6 }; }
   switch (step()) {
     case 'house': return DOOR;
     case 'tree': case 'hole': return RED_TREE;
@@ -700,6 +701,8 @@ const BTN = {
   splash:'<svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5c3.6 4.6 6.5 8.3 6.5 11.8a6.5 6.5 0 0 1-13 0C5.5 10.8 8.4 7.1 12 2.5z"/></svg>Splash',
   fish:'<svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M3 12c3-4 8-5.5 12-3l4-3v12l-4-3c-4 2.5-9 1-12-3z"/><circle cx="8" cy="11" r="1.2" fill="#2f5fd0"/></svg>Fish',
   hop:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg>Hop',
+  reel:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 12l4-3M12 5V3"/></svg>Reel',
+  done:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Done',
   off:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg>Jump off',
 };
 const ICON = {
@@ -710,7 +713,7 @@ const ICON = {
 function updateHud() {
   const n = allies.filter(a => a.joined).length, g = goalText(), b = currentBoss();
   const w = Math.floor(K.water), hr = K.hop <= 0 && K.hopCool <= 0, it = (q.torch && !q.treeBurned ? 't' : '') + (q.key && !q.gateOpen ? 'k' : '') + (q.pole ? 'f' + fishLog.length : ''), cf = canFish();
-  const key = [hearts, maxHearts, n, g, w, hr, it, cf, !!K.riding, b ? b.name + b.hp : ''].join('|'); if (key === lastShown) return; lastShown = key;
+  const key = [hearts, maxHearts, n, g, w, hr, it, cf, !!K.riding, !!(inside && inside.fish), b ? b.name + b.hp : ''].join('|'); if (key === lastShown) return; lastShown = key;
   $('water').innerHTML = `Water <b>${'●'.repeat(w)}<span style="color:#cfd6df">${'●'.repeat(WATER_MAX - w)}</span></b>`;
   $('hop').textContent = hr ? 'Hop ready' : 'Hop'; $('hop').classList.toggle('ready', hr);
   $('bHop').classList.toggle('wait', !hr); $('bSplash').classList.toggle('wait', w < 1);
@@ -719,8 +722,9 @@ function updateHud() {
   $('items').style.display = it ? 'flex' : 'none';
   $('items').innerHTML = (q.torch && !q.treeBurned ? `<span>${ICON.torch}Torch</span>` : '') + (q.key && !q.gateOpen ? `<span>${ICON.key}Key</span>` : '')
     + (q.pole ? `<span>${ICON.fish}${fishLog.length ? 'Fish ' + fishLog.length : 'Fishing pole'}</span>` : '');
-  $('bSplash').innerHTML = cf ? BTN.fish : BTN.splash; $('bSplash').setAttribute('aria-label', cf ? 'Fish' : 'Splash');
-  $('bHop').innerHTML = K.riding ? BTN.off : BTN.hop;
+  const inFish = !!(inside && inside.fish);
+  $('bSplash').innerHTML = inFish ? BTN.reel : cf ? BTN.fish : BTN.splash; $('bSplash').setAttribute('aria-label', inFish ? 'Reel' : cf ? 'Fish' : 'Splash');
+  $('bHop').innerHTML = inFish ? BTN.done : K.riding ? BTN.off : BTN.hop;
   $('boss').style.display = b ? 'flex' : 'none';
   if (b) { $('bossName').textContent = b.name; $('bossFill').style.width = (100 * Math.max(0, b.hp) / b.max) + '%'; }
 }
@@ -734,6 +738,7 @@ const vulnerable = b => b.kind === 'beast' ? b.mode === 'roar' && b.mouth > .5 :
 function targets() { const t = minions().filter(e => e.stun <= 0), b = currentBoss(); if (bossHittable(b)) t.push(b); return t; }
 function fire(x, y, a, friend) { shots.push({ x:x + Math.cos(a)*16, y:y + Math.sin(a)*16, vx:Math.cos(a)*SHOT_SPEED, vy:Math.sin(a)*SHOT_SPEED, d:0, friend }); }
 function shoot() {
+  if (state === 'play' && inside && inside.fish) { reel(); return; }
   if (state === 'play' && canFish()) { fishAction(); return; }
   if (state !== 'play' || K.water < 1) return;
   K.water--; K.shootT = .2; sfx('shoot');
@@ -787,7 +792,7 @@ function hurt(src) {
   return true;
 }
 function knockedOut() {
-  justKO = true; inside = null; hearts = maxHearts; sfx('rest'); if (K.riding) dismount(2); K.fishing = null;
+  justKO = true; inside = null; hearts = maxHearts; sfx('rest'); if (K.riding) dismount(2);
   K.x = HOME_SPAWN[0]; K.y = HOME_SPAWN[1]; K.inv = 2; K.hop = 0; K.face = -Math.PI/2;
   if (K.hasBat) { K.hasBat = false; bat.x = BAT_HOME[0]; bat.y = BAT_HOME[1]; Object.assign(arman, { mode:'down', x:1850, y:470, stun:0 }); }
   if (FIGHT.includes(arman.mode)) Object.assign(arman, { mode:'pace', hp:arman.max, x:arman.wp[0][0], y:arman.wp[0][1] });
@@ -797,7 +802,8 @@ function knockedOut() {
 
 /* ---------- hop: a quick jump forward; nobody can tag you mid-air ---------- */
 const HOP_TIME = .5, HOP_COOL = 1.2;
-function hop() { if (state !== 'play' || K.hop > 0 || K.hopCool > 0) return; if (K.riding) dismount(1.5); K.hop = HOP_TIME; K.hopCool = HOP_COOL; sfx('hop'); burst(K.x, K.y + 6, '#e8e2cf', 8, 60); }
+function hop() { if (state === 'play' && inside && inside.fish) { leaveFishing(); return; }
+  if (state !== 'play' || K.hop > 0 || K.hopCool > 0) return; if (K.riding) dismount(1.5); K.hop = HOP_TIME; K.hopCool = HOP_COOL; sfx('hop'); burst(K.x, K.y + 6, '#e8e2cf', 8, 60); }
 const hopLift = () => K.hop > 0 ? Math.sin(Math.PI * (1 - K.hop / HOP_TIME)) * 18 : 0;
 
 /* ---------- movement and bad guys ---------- */
@@ -896,45 +902,135 @@ function takeBat() {
   shake = .3; toast('Got the bat! Arman’s crew is after you. Run home!');
 }
 
-/* ---------- fishing in Difficult Run ---------- */
-const CATCH = [['bluegill', 34], ['bass', 26], ['trout', 18], ['catfish', 12], ['eel', 10]];
+/* ---------- fishing in Difficult Run: a zoomed-in look under the water ----------
+   Steer the hook with the arrows or thumb pad. Fish and eels come to check it out; when one bites, press Space (Reel) fast.
+   Every catch gives back a heart, and an eel gives back all of them. Hop (Done) climbs back out. */
+const FISH = {
+  bluegill:{ len:27, w:17, sp:62, col:'#6f8f5a', belly:'#e0a04a', weight:34 },
+  bass:    { len:40, w:17, sp:70, col:'#4d6a3c', belly:'#c9d3a0', weight:26 },
+  trout:   { len:36, w:13, sp:86, col:'#8b8f6c', belly:'#e3a0a0', weight:22, spots:true },
+  catfish: { len:44, w:17, sp:42, col:'#5e5246', belly:'#9c8d78', weight:18, whiskers:true },
+  eel:     { len:76, w:8,  sp:55, col:'#3f3b2b', belly:'#6a6448' },
+};
+const FISH_SCENE = { name:'Difficult Run', w:900, h:620, wall:34, sx:0, sw:0, dark:0, rects:[], fish:true };
 const canFish = () => q.pole && !inside && !K.riding && !K.hasBat && inRun(K.x, K.y)
   && !enemies.some(e => e.active && (e.mode === 'chase' || e.mode === 'chaser') && e.stun <= 0 && dist(e, K) < 320);
-function fishAction() {
-  if (!K.fishing) {   // cast: the bobber lands in the water in front of Kevan
-    let bx = null, by = null;
-    for (let d = 90; d >= 30; d -= 10) { const x = K.x + Math.cos(K.face)*d, y = K.y + Math.sin(K.face)*d; if (inRun(x, y)) { bx = x; by = y; break; } }
-    if (bx === null) { bx = K.x + Math.cos(K.face)*28; by = K.y + Math.sin(K.face)*28; }
-    K.fishing = { x:bx, y:by, t:1.4 + Math.random()*2.6, bite:0 }; sfx('cast'); splash(bx, by, 6);
-    hintOnce('fish1', isTouch ? 'Wait for the bobber to dip, then tap Fish again.' : 'Wait for the bobber to dip, then press Space again.'); return;
-  }
-  if (K.fishing.bite > 0) {
-    let r = Math.random()*100, name = CATCH[0][0]; for (const [n, w] of CATCH) { if ((r -= w) <= 0) { name = n; break; } }
-    const f = K.fishing; K.fishing = null; fishLog.push(name); sfx('item'); splash(f.x, f.y, 20); lastFocus = elapsed;
-    focus = { t:.9, max:.9, x:(K.x + f.x)/2, y:(K.y + f.y)/2, word: name === 'eel' ? 'AN EEL!' : 'CATCH!', color:'#bfe3fa', label:`Kevan caught ${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}` };
-  } else { toast('Too early! The fish swam off.'); K.fishing = null; }
+function pickFish() { let r = Math.random()*100; for (const [k, f] of Object.entries(FISH)) { if (k === 'eel') continue; if ((r -= f.weight) <= 0) return k; } return 'bluegill'; }
+function spawnFish(L, type, edge) {
+  const W = L.w, H = L.h, m = L.wall + 20;
+  const [x, y] = edge ? (Math.random() < .5 ? [m, m + Math.random()*(H - 2*m)] : [W - m, m + Math.random()*(H - 2*m)]) : [m + Math.random()*(W - 2*m), m + Math.random()*(H*.6)];
+  L.fishes.push({ type, x, y, a:Math.random()*6.28, turn:0, state:'swim', t:Math.random()*2, ph:Math.random()*9 });
 }
-function updateFishing(dt) {
-  const f = K.fishing; if (!f) return;
-  if (f.bite > 0) { if ((f.bite -= dt) <= 0) { K.fishing = null; toast('It got away. Cast again!'); } return; }
-  if ((f.t -= dt) <= 0) { f.bite = .9 * MD().win + .25; sfx('bite'); splash(f.x, f.y, 8); }
+function fishAction() {   // step into the water for a closer look
+  K.ox = K.x; K.oy = K.y; if (K.riding) dismount(2);
+  if (!FISH_SCENE.bg) FISH_SCENE.bg = renderFishBG(FISH_SCENE);
+  inside = { id:'fish', ...FISH_SCENE, minions:[], boss:null, reward:null, fishes:[], spawn:0 };
+  for (let i = 0; i < 6; i++) spawnFish(inside, pickFish(), false);
+  if (Math.random() < .45) spawnFish(inside, 'eel', false);
+  K.x = inside.w/2; K.y = inside.h*.62; K.face = -Math.PI/2; K.hop = 0;
+  clearScene(); fade = .5; snapCam(); sfx('cast');
+  toast(isTouch ? 'Steer the hook to a fish. When it bites, tap Reel. Tap Done to climb out.' : 'Steer the hook to a fish. When it bites, press Space. Shift to climb out.');
+}
+function leaveFishing() { toastT = .01; inside = null; K.x = K.ox; K.y = K.oy; K.inv = 1; K.hop = 0; clearScene(); resetCrew(); fade = .4; snapCam(); }
+function reel() {
+  const L = inside, f = L.fishes.find(f => f.state === 'bite');
+  if (!f) { for (const g of L.fishes) if (dist(g, K) < 130 && g.state !== 'reel') { g.state = 'flee'; g.t = 1.6; } splash(K.x, K.y, 8); sfx('block'); hintOnce('reel-early', 'Too soon. Wait for the "!"'); return; }
+  f.state = 'reel'; f.t = .55; sfx('item');
+}
+function updateFishScene(dt) {
+  const L = inside, bank = { x:L.w/2, y:L.h - 8 }, biting = L.fishes.some(f => f.state === 'bite' || f.state === 'reel');
+  for (let i = L.fishes.length - 1; i >= 0; i--) { const f = L.fishes[i], F = FISH[f.type], db = dist(f, K);
+    f.ph += dt*(f.state === 'flee' ? 18 : 9);
+    if (f.state === 'reel') { f.x += (bank.x - f.x)*Math.min(1, 6*dt); f.y += (bank.y - f.y)*Math.min(1, 6*dt); f.a = Math.atan2(bank.y - f.y, bank.x - f.x) + Math.PI;
+      if ((f.t -= dt) <= 0) { L.fishes.splice(i, 1); landFish(f.type); L.spawn = 2.5; } continue; }
+    if (f.state === 'bite') { f.x = K.x - Math.cos(f.a)*F.len*.45; f.y = K.y - Math.sin(f.a)*F.len*.45; f.a += Math.sin(f.ph*2)*.04;
+      if ((f.t -= dt) <= 0) { f.state = 'flee'; f.t = 2; toast('It got away.'); } continue; }
+    let want = f.a, sp = F.sp;
+    if (f.state === 'flee') { want = Math.atan2(f.y - K.y, f.x - K.x); sp *= 2.2; if ((f.t -= dt) <= 0) f.state = 'swim'; }
+    else if (!biting && db < 140 && K.hop <= 0) { want = Math.atan2(K.y - f.y, K.x - f.x); sp *= .55;   // curious: nose up to the hook
+      if (db < F.len*.5 + 6) { f.state = 'bite'; f.t = .85*MD().win + .3; sfx('bite'); splash(K.x, K.y, 6); hintOnce('bite', 'A bite! Reel it in!'); continue; } }
+    else { if ((f.t -= dt) <= 0) { f.turn = (Math.random() - .5)*2.4; f.t = 1 + Math.random()*2; } want = f.a + f.turn; }
+    const m = L.wall + 26; if (f.x < m) want = 0; if (f.x > L.w - m) want = Math.PI; if (f.y < m) want = Math.PI/2; if (f.y > L.h - m - 20) want = -Math.PI/2;
+    f.a += Math.max(-2.6*dt, Math.min(2.6*dt, angDiff(want, f.a)));
+    f.x += Math.cos(f.a)*sp*dt; f.y += Math.sin(f.a)*sp*dt; }
+  if (L.spawn > 0 && (L.spawn -= dt) <= 0) spawnFish(L, Math.random() < .14 ? 'eel' : pickFish(), true);
+  if (Math.random() < dt*3) parts.push({ x:Math.random()*L.w, y:L.wall + Math.random()*(L.h - 2*L.wall), vx:0, vy:-12, life:1.2, max:1.2, color:'rgba(230,245,255,.5)', size:1.5 + Math.random()*1.5 });   // bubbles
+}
+function landFish(type) {
+  fishLog.push(type); const before = hearts;
+  hearts = type === 'eel' ? maxHearts : Math.min(maxHearts, hearts + 1);
+  const healed = hearts - before, extra = healed > 1 ? ` · +${healed} hearts` : healed ? ' · +1 heart' : '';
+  lastFocus = elapsed; splash(inside.w/2, inside.h - 20, 20);
+  focus = { t:.9, max:.9, x:inside.w/2, y:inside.h - 80, word: type === 'eel' ? 'AN EEL!' : 'CATCH!', color:'#bfe3fa', label:`Kevan caught ${/^[aeiou]/.test(type) ? 'an' : 'a'} ${type}${extra}` };
 }
 function catchSummary() {
   const n = {}; for (const f of fishLog) n[f] = (n[f] || 0) + 1;
   const plural = (k, c) => c === 1 || k === 'bass' || k === 'trout' || k === 'catfish' ? k : k + 's';
   return Object.entries(n).map(([k, c]) => `${c} ${plural(k, c)}`).join(', ');
 }
-function drawLine(t) {
-  const f = K.fishing, tx = K.x + Math.cos(K.face)*24, ty = K.y + Math.sin(K.face)*24 - 4, dip = f.bite > 0;
-  ctx.strokeStyle = '#6b4a1f'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(K.x + Math.cos(K.face)*8, K.y + Math.sin(K.face)*8); ctx.lineTo(tx, ty); ctx.stroke();
-  const by = f.y + (dip ? 3 : Math.sin(t*3)*1.2);
-  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo((tx + f.x)/2, Math.max(ty, by) + 10, f.x, by); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.2;
-  for (let i = 0; i < 2; i++) { const ph = (t*(dip ? 2.5 : .8) + i*.5) % 1; ctx.globalAlpha = 1 - ph; ctx.beginPath(); ctx.ellipse(f.x, f.y + 2, 5 + ph*14, 3 + ph*7, 0, 0, 7); ctx.stroke(); }
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(f.x, by, dip ? 2.6 : 4, 0, 7); ctx.fill();
-  if (!dip) { ctx.fillStyle = '#d8453b'; ctx.beginPath(); ctx.arc(f.x, by, 4, Math.PI, 0); ctx.fill(); }
-  if (dip) pill(ctx, '!', f.x, f.y - 22, '#d8453b', 14 / Math.min(1, curZ));
+function drawFish(f, t) {
+  const F = FISH[f.type], L2 = F.len, W2 = F.w;
+  ctx.save(); ctx.translate(f.x + 7, f.y + 9); ctx.rotate(f.a); ctx.globalAlpha = .18; ctx.fillStyle = '#0b2a36';   // shadow on the creek bed
+  ctx.beginPath(); ctx.ellipse(0, 0, L2/2, W2/2, 0, 0, 7); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a);
+  if (f.type === 'eel') {
+    ctx.lineCap = 'round'; ctx.strokeStyle = F.col; ctx.lineWidth = W2; ctx.beginPath();
+    for (let i = 0; i <= 14; i++) { const x = L2/2 - i*L2/14, y = Math.sin(i*.55 - f.ph)*3.5*(i/14 + .3); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke(); ctx.strokeStyle = F.belly; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#e8e0b0'; ctx.beginPath(); ctx.arc(L2/2 - 3, -1.5, 1.2, 0, 7); ctx.fill();
+  } else {
+    const wag = Math.sin(f.ph)*.4;
+    ctx.fillStyle = F.col; ctx.save(); ctx.translate(-L2/2 + 2, 0); ctx.rotate(wag);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-L2*.32, -W2*.55); ctx.lineTo(-L2*.26, 0); ctx.lineTo(-L2*.32, W2*.55); ctx.closePath(); ctx.fill(); ctx.restore();
+    const g = ctx.createLinearGradient(0, -W2/2, 0, W2/2); g.addColorStop(0, F.col); g.addColorStop(.5, F.belly); g.addColorStop(1, F.col);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, L2/2, W2/2, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(-1, 0, L2*.38, W2*.14, 0, 0, 7); ctx.fill();
+    for (const sg of [-1, 1]) { ctx.fillStyle = F.col; ctx.beginPath(); ctx.ellipse(L2*.1, sg*W2*.5, 4, 2, sg*(.6 + Math.sin(f.ph*1.3)*.3), 0, 7); ctx.fill(); }
+    if (F.spots) { ctx.fillStyle = 'rgba(40,30,20,.5)'; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(-L2*.3 + i*L2*.11, (i % 2 ? -1 : 1)*W2*.18, 1.1, 0, 7); ctx.fill(); } }
+    if (F.whiskers) { ctx.strokeStyle = 'rgba(30,24,18,.7)'; ctx.lineWidth = 1; for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(L2/2 - 2, sg*2); ctx.quadraticCurveTo(L2/2 + 6, sg*6, L2/2 + 4, sg*10); ctx.stroke(); } }
+    ctx.fillStyle = '#16181d'; for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(L2/2 - 4, sg*W2*.28, 1.3, 0, 7); ctx.fill(); }
+  }
+  ctx.restore();
+  if (f.state === 'bite') pill(ctx, '!', f.x, f.y - 26, '#d8453b', 14 / Math.min(1, curZ));
+}
+function drawFishScene(t) {
+  const L = inside, kx = L.w/2, ky = L.h - 14;
+  ctx.save(); ctx.globalAlpha = .08; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;   // sunlight shimmering on the creek bed
+  for (let i = 0; i < 9; i++) { const y0 = L.wall + 30 + i*62; ctx.beginPath();
+    for (let x = L.wall; x <= L.w - L.wall; x += 20) { const y = y0 + Math.sin(x/60 + t*1.6 + i)*9; x === L.wall ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); }
+  ctx.restore();
+  for (const f of [...L.fishes].sort((a, b) => a.y - b.y)) drawFish(f, t);
+  const tipx = kx + 8, tipy = ky - 46;   // Kevan on the bank, rod out over the water
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(tipx, tipy); ctx.quadraticCurveTo((tipx + K.x)/2, (tipy + K.y)/2 + 30, K.x, K.y); ctx.stroke();
+  const bite = L.fishes.some(f => f.state === 'bite'), jig = bite ? Math.sin(t*40)*2 : Math.sin(t*3)*1.5;
+  ctx.save(); ctx.translate(K.x + jig, K.y);
+  ctx.strokeStyle = '#c9ccd0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(0, 4); ctx.arc(-4, 4, 4, 0, Math.PI*.9); ctx.stroke();
+  ctx.strokeStyle = '#e88a9a'; ctx.lineWidth = 3.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-2, 2);
+  for (let i = 1; i <= 5; i++) ctx.lineTo(-2 + Math.sin(t*6 + i)*3, 2 + i*2.4); ctx.stroke();
+  ctx.restore();
+  if (!bite) { const p = .5 + Math.sin(t*3)*.5; ctx.strokeStyle = `rgba(255,255,255,${.25 + p*.2})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(K.x, K.y, 18 + p*4, 0, 7); ctx.stroke(); }
+  drawPerson({ x:kx, y:ky, r:12, face:-Math.PI/2, moving:false }, KEVAN_LOOK, t, {});
+  ctx.strokeStyle = '#6b4a1f'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(kx + 8, ky - 8); ctx.lineTo(tipx, tipy); ctx.stroke();
+}
+function renderFishBG(D) {
+  const S = 2, c = document.createElement('canvas'); c.width = D.w*S; c.height = D.h*S; const g = c.getContext('2d'); g.scale(S, S);
+  const r = mulberry32(73), W = D.w, H = D.h, B = D.wall;
+  const wg = g.createLinearGradient(0, 0, 0, H); wg.addColorStop(0, '#3a7890'); wg.addColorStop(1, '#2d6377'); g.fillStyle = wg; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 900; i++) { g.fillStyle = ['rgba(150,160,130,.28)', 'rgba(120,135,115,.28)', 'rgba(185,180,150,.22)'][Math.floor(r()*3)];
+    g.beginPath(); g.ellipse(r()*W, r()*H, 2 + r()*6, 1.5 + r()*4, r()*3, 0, 7); g.fill(); }
+  for (let i = 0; i < 7; i++) { const x = 60 + r()*(W - 120), y = B + 40 + r()*(H - 2*B - 120), s = 22 + r()*30;
+    g.fillStyle = 'rgba(20,40,45,.35)'; g.beginPath(); g.ellipse(x + 6, y + 8, s, s*.7, r()*3, 0, 7); g.fill();
+    g.fillStyle = '#6e7a72'; g.beginPath(); g.ellipse(x, y, s, s*.7, r()*3, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(x - s*.25, y - s*.2, s*.5, s*.3, 0, 0, 7); g.fill(); }
+  g.lineCap = 'round'; for (let i = 0; i < 40; i++) { const x = r()*W, y = r() < .5 ? B + 10 + r()*40 : H - B - 60 + r()*40;
+    g.strokeStyle = r() < .5 ? 'rgba(90,140,80,.7)' : 'rgba(70,115,70,.7)'; g.lineWidth = 2;
+    for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (r() - .5)*14, y - 10, x + (r() - .5)*20, y - 18 - r()*10); g.stroke(); } }
+  const bank = (y0, h, top) => { g.fillStyle = '#7e6e4e'; g.fillRect(0, y0, W, h);
+    for (let x = 0; x < W; x += 14) { g.fillStyle = r() < .5 ? '#8c7c58' : '#706244'; g.beginPath(); g.arc(x, top ? y0 + h : y0, 9 + r()*6, 0, 7); g.fill(); }
+    g.fillStyle = '#7fa060'; g.fillRect(0, top ? y0 : y0 + h - 10, W, 10); };
+  bank(0, B, true); bank(H - B, B, false);
+  const lg = g.createRadialGradient(W/2, H/2, 60, W/2, H/2, W*.7); lg.addColorStop(0, 'rgba(255,255,230,.10)'); lg.addColorStop(1, 'rgba(0,20,30,.25)'); g.fillStyle = lg; g.fillRect(0, 0, W, H);
+  return c;
 }
 function drawPole(t) {
   ctx.save(); ctx.translate(POLE.x, POLE.y); const lift = glowSpot(0, 0, t); ctx.translate(0, lift); ctx.rotate(-.6);
@@ -1018,9 +1114,8 @@ function update(dt) {
   K.moving = !!len;
   if (len) { dx /= len; dy /= len; K.face = Math.atan2(dy, dx);
     const wading = !inside && K.hop <= 0 && !K.riding && inRun(K.x, K.y);
-    const step = KEVAN_SPEED * (K.hasBat ? .92 : 1) * (K.hop > 0 ? 1.5 : 1) * (wading ? .6 : 1) * (K.riding ? 1.55 : 1) * dt, air = K.hop > 0;
+    const step = KEVAN_SPEED * (K.hasBat ? .92 : 1) * (K.hop > 0 ? 1.5 : 1) * (wading ? .6 : 1) * (K.riding ? 1.55 : 1) * (inside && inside.fish ? .7 : 1) * dt, air = K.hop > 0;
     if (wading && Math.random() < .35) parts.push({ x:K.x + (Math.random()-.5)*16, y:K.y + 6, vx:(Math.random()-.5)*40, vy:(Math.random()-.5)*20, life:.5, max:.5, color:'#d6ecf7', size:2 + Math.random()*2 });
-    if (K.fishing) { K.fishing = null; }   // walking off reels the line in
     const tryMove = (ax, ay) => { let moved = false;
       if (Math.abs(ax) > .05 && !collides(K.x + ax*step, K.y, K.r, air)) { K.x += ax*step; moved = true; }
       if (Math.abs(ay) > .05 && !collides(K.x, K.y + ay*step, K.r, air)) { K.y += ay*step; moved = true; } return moved; };
@@ -1060,6 +1155,7 @@ function update(dt) {
 
   if (inside) {
     const L = inside;
+    if (L.fish) { updateFishScene(dt); return; }
     for (const e of L.minions) { updateMinion(e, dt, false); if (justKO) return; }
     const b = L.boss;
     if (b) { b.flash = Math.max(0, b.flash - dt); if (b.kind === 'beast') updateBeast(b, dt); else updateMole(b, dt, L); if (justKO) return; }
@@ -1074,7 +1170,7 @@ function update(dt) {
   if (!q.pole && dist(K, POLE) < 26) { q.pole = true; burst(POLE.x, POLE.y, '#f2b934', 18, 110); sfx('item');
     toast(isTouch ? 'Found a fishing pole! Stand in the creek and tap Fish.' : 'Found a fishing pole! Stand in the creek and press Space to fish.'); }
   if (inRun(K.x, K.y)) hintOnce('run', q.pole ? 'Difficult Run.' : 'Difficult Run. Something is glinting in the water.');
-  updateFishing(dt); updateDeer(dt);
+  updateDeer(dt);
   if (!shortcutFound && polyDist(K.x, K.y, shortcut) < 22 && K.y > 600 && K.y < 900) {
     shortcutFound = true; burst(K.x, K.y, '#f2d24a', 18, 110); toast('You found a secret shortcut through the woods!'); }
   if (portalLock && dist(K, portalLock) > 50) portalLock = null;
@@ -1408,7 +1504,7 @@ function draw(dt) {
 
   // name tags: friends following you keep theirs until 3 or more are in line
   const ents = [], crowd = allies.filter(a => a.joined).length >= 3;
-  for (const a of allies) { if (L && !a.joined) continue; ents.push({ y:a.y, f:() => {
+  for (const a of allies) { if (L && (!a.joined || L.fish)) continue; ents.push({ y:a.y, f:() => {
     if (!a.joined) { const p = .5 + Math.sin(t*3 + a.hx)*.5; ctx.strokeStyle = `rgba(255,255,255,${.45 + p*.4})`; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(a.x, a.y + 3, 19 + p*3, 13 + p*2, 0, 0, 7); ctx.stroke(); }
     drawPerson(a, a.look, t, { name: a.joined && crowd ? null : a.name, bounce:!a.joined }); } }); }
@@ -1435,11 +1531,11 @@ function draw(dt) {
   if (!L) { for (const d of deer) if (d !== K.riding) ents.push({ y:d.y, f:() => drawDeer(d, t) });
     if (!q.pole) ents.push({ y:POLE.y, f:() => drawPole(t) }); }
   if (!L && !K.hasBat) ents.push({ y:bat.y, f:() => { if (q.cageOpen) drawBat(bat.x, bat.y, -.5, false, t); else drawCage(t); } });
-  ents.push({ y:K.y + .5, f:() => {
+  if (L && L.fish) ents.push({ y:1e9, f:() => drawFishScene(t) });
+  else ents.push({ y:K.y + .5, f:() => {
     if (K.inv > 0 && Math.floor(K.inv*10) % 2) ctx.globalAlpha = .45;
     if (K.riding) { K.riding.x = K.x; K.riding.y = K.y; K.riding.face = K.face; K.riding.moving = K.moving; drawDeer(K.riding, t); }
     const lift = hopLift() + (K.riding ? 6 : 0);
-    if (K.fishing) drawLine(t);
     drawPerson(K, KEVAN_LOOK, t, { name: elapsed < 3 ? 'Kevan the Great' : null, pillBg:'#2f5fd0', lift, blaster: K.shootT > 0 ? 1 : -1 });
     if (K.hasBat) drawBat(K.x + Math.cos(K.face - 1.3)*13, K.y - lift + Math.sin(K.face - 1.3)*13, K.face - .2, true, t);
     ctx.globalAlpha = 1; } });
@@ -1716,7 +1812,7 @@ resize(); newGame(); titleCard(); requestAnimationFrame(frame);
 window.G = { collides, get K() { return K; }, get enemies() { return enemies; }, get allies() { return allies; }, bat: () => bat,
   start: startGame, snapCam, trees: () => trees.length, bounds: { X0, Y0, X1, Y1 }, shoot, hop, shortcut, get focus() { return focus; },
   get q() { return q; }, get inside() { return inside; }, get arman() { return arman; }, enterLevel, leaveLevel, step, DOOR, RED_TREE, GATES,
-  get hearts() { return hearts; }, set hearts(v) { hearts = v; }, get zoom() { return curZ; }, get deer() { return deer; },
+  get hearts() { return hearts; }, set hearts(v) { hearts = v; }, get zoom() { return curZ; }, get deer() { return deer; }, POLE, get fishLog() { return fishLog; },
   tick(n = 1) { for (let i = 0; i < n; i++) { last = performance.now() - 1000/60; frame(performance.now(), true); } } };   // test hook: run frames by hand
 })();
 </script>
