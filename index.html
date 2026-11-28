@@ -557,7 +557,8 @@ function saveRun(run) {
   if (BOARD.db) BOARD.db.collection('runs').add(run).catch(() => {});
 }
 function ranking(m) {   // each person's best run in a mode: most stars first, then fastest
-  const rows = (BOARD.shared && BOARD.rows ? BOARD.rows : localRuns()).filter(r => r && r.mode === m && typeof r.name === 'string');
+  const shared = BOARD.shared && BOARD.rows ? BOARD.rows : [], seen = new Set(shared.map(r => r && r.name + '|' + r.at));   // shared results plus any this device couldn't share
+  const rows = [...shared, ...localRuns().filter(r => r && !seen.has(r.name + '|' + r.at))].filter(r => r && r.mode === m && typeof r.name === 'string');
   const best = new Map();
   for (const r of rows) { const k = r.name.trim().toLowerCase(), b = best.get(k);
     if (!b || r.stars > b.stars || (r.stars === b.stars && r.time < b.time)) best.set(k, r); }
