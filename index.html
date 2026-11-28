@@ -548,13 +548,25 @@ function makeWoods() {
 /* ---------- leaderboard: shared on the claude.ai link, saved on this device everywhere else ---------- */
 const BOARD = { db:null, rows:null, shared:false };
 const localRuns = () => { try { return JSON.parse(localStorage.getItem('ht-runs') || '[]'); } catch (e) { return []; } };
-(async () => { try { if (!window.claude || !window.claude.use) return; const db = await window.claude.use('db'); if (!db) return;
+(async () => { try { if (!window.claude || !window.claude.use) return; const db = await window.claude.use('db'); if (!db || SUPA.url) return;   // the Supabase board wins when it's set up
   BOARD.db = db; db.collection('runs').limit(1000).onSnapshot(s => { BOARD.rows = s.docs.map(d => d.data()); BOARD.shared = true; if (boardView) boardView(); }, () => { BOARD.shared = false; });
 } catch (e) {} })();
 let boardView = null;   // redraws whichever leaderboard is on screen when new results arrive
+// the shared leaderboard everyone sees: a Supabase table. The key below is the public one, meant to sit in web pages;
+// the table's rules only let players add a run and read runs, never change or delete one.
+const SUPA = { url:'https://vkurblnimhbppnopkeku.supabase.co', key:'sb_publishable_i4HuedJL-7Wj74KmVZd1mA_lZ1NvGbQ' };
+const supaHead = () => ({ apikey:SUPA.key, 'Content-Type':'application/json' });
+function loadSupa() {
+  if (!SUPA.url) return;
+  fetch(`${SUPA.url}/rest/v1/runs?select=name,mode,stars,time,at&order=at.desc&limit=2000`, { headers:supaHead() })
+    .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(rows => { BOARD.rows = rows; BOARD.shared = true; if (boardView) boardView(); }).catch(() => {});
+}
+loadSupa();
 function saveRun(run) {
   try { const r = localRuns(); r.push(run); localStorage.setItem('ht-runs', JSON.stringify(r.slice(-300))); } catch (e) {}
-  if (BOARD.db) BOARD.db.collection('runs').add(run).catch(() => {});
+  if (SUPA.url) fetch(`${SUPA.url}/rest/v1/runs`, { method:'POST', headers:{ ...supaHead(), Prefer:'return=minimal' },
+    body:JSON.stringify({ name:run.name, mode:run.mode, stars:run.stars, time:run.time, at:run.at }) }).then(loadSupa).catch(() => {});
+  else if (BOARD.db) BOARD.db.collection('runs').add(run).catch(() => {});
 }
 function ranking(m) {   // each person's best run in a mode: most stars first, then fastest
   const shared = BOARD.shared && BOARD.rows ? BOARD.rows : [], seen = new Set(shared.map(r => r && r.name + '|' + r.at));   // shared results plus any this device couldn't share
@@ -771,13 +783,13 @@ function tryStart() {   // a name is needed for the leaderboard
 }
 function leaderboardCard(m, back) {
   const render = () => {
-    showCard(`<h1>Leaderboard</h1><p class="where">${BOARD.shared ? 'Everyone who plays on this link' : 'Games played on this device'}</p>
+    showCard(`<h1>Leaderboard</h1><p class="where">${BOARD.shared ? 'Everyone who plays' : 'Games played on this device'}</p>
       <div class="modes">${Object.entries(MODES).map(([k, v]) => `<button data-mode="${k}" class="${k === m ? 'on' : ''}">${v.name}</button>`).join('')}</div>
       ${boardTable(m, 10, playerName)}<button id="back" class="ghost">Back</button>`);
     document.querySelectorAll('.modes button').forEach(b => b.onclick = () => { m = b.dataset.mode; render(); });
     $('back').onclick = () => { boardView = null; back(); };
   };
-  boardView = render; render();
+  boardView = render; render(); loadSupa();
 }
 function endGame() {
   state = 'won'; focus = null;
