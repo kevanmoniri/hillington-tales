@@ -972,7 +972,7 @@ const MOVE_HINT = { cartwheel:'Cole cartwheels in a straight line. Step to the s
 function startMove(e, M) {
   const a = Math.atan2(K.y - e.y, K.x - e.x);
   e.move = { k:M.k, word:M.word, ph:'wind', t:M.wind / Math.sqrt(MD().mspd), dur:M.dur, a, spin:0 };
-  e.mcool = (mode === 'hard' ? 3.2 : mode === 'medium' ? 4.2 : 5.5) + Math.random()*1.5; e.moving = false; sfx('tell');
+  e.mcool = (mode === 'hard' ? 3.2 : mode === 'medium' ? 4.2 : 5.5) + Math.random()*1.5; e.moving = false; sfx('tell_' + M.k);
   hintOnce('move-' + M.k, MOVE_HINT[M.k]);
 }
 function updateMove(e, dt) {
@@ -982,7 +982,7 @@ function updateMove(e, dt) {
     else { m.a = Math.atan2(K.y - e.y, K.x - e.x); const d = Math.min(dist(e, K), 230); m.tx = e.x + Math.cos(m.a)*d; m.ty = e.y + Math.sin(m.a)*d;
       for (let k = 0; k < 20 && collides(m.tx, m.ty, e.r); k++) { m.tx -= Math.cos(m.a)*10; m.ty -= Math.sin(m.a)*10; } }
     e.face = m.a;
-    if (m.t <= 0) { m.ph = 'go'; m.t = m.dur; m.sx = e.x; m.sy = e.y; sfx(m.k === 'whirl' ? 'whirl' : 'whoosh2'); }
+    if (m.t <= 0) { m.ph = 'go'; m.t = m.dur; m.sx = e.x; m.sy = e.y; sfx('mv_' + m.k); }
     return; }
   if (m.ph === 'go') { m.t -= dt; m.spin += dt*(m.k === 'whirl' ? 26 : 16); e.moving = true; let reach = 0;
     if (m.k === 'cartwheel' || m.k === 'slide') { const sp = m.k === 'slide' ? 560 : 440, nx = e.x + Math.cos(m.a)*sp*dt, ny = e.y + Math.sin(m.a)*sp*dt;
@@ -1989,15 +1989,32 @@ const AU = { c:null, master:null, sfx:null, mus:null, noise:null, muted:false, m
 try { AU.muted = localStorage.getItem('ktg-muted') === '1'; } catch (e) {}
 function audioStart() {
   try {
-    if (!AU.c) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; AU.c = new C();
-      AU.master = AU.c.createGain(); AU.master.gain.value = AU.muted ? 0 : .8; AU.master.connect(AU.c.destination);
-      AU.sfx = AU.c.createGain(); AU.sfx.gain.value = .9; AU.sfx.connect(AU.master);
-      AU.mus = AU.c.createGain(); AU.mus.gain.value = .5; AU.mus.connect(AU.master);
-      const b = AU.c.createBuffer(1, AU.c.sampleRate, AU.c.sampleRate), d = b.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1; AU.noise = b;
-      setInterval(musicTick, 50); }
+    if (!AU.c) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; buildAudio(new C()); setInterval(musicTick, 50); }
     if (AU.c.state === 'suspended') AU.c.resume();
   } catch (e) {}
+}
+function buildAudio(ctx) {   // the sound graph: effects and music each have their own volume, both feed the master
+  { AU.c = ctx;
+      AU.master = AU.c.createGain(); AU.master.gain.value = AU.muted ? 0 : .8; AU.master.connect(AU.c.destination);
+      AU.sfx = AU.c.createGain(); AU.sfx.gain.value = .9; AU.sfx.connect(AU.master);
+      AU.mus = AU.c.createGain(); AU.mus.gain.value = .3; AU.mus.connect(AU.master);
+      // an echo for the music's lead and arpeggios: a delay that feeds back into itself, softened each time around
+      AU.echo = AU.c.createDelay(1); AU.echo.delayTime.value = .3; const fb = AU.c.createGain(), lp = AU.c.createBiquadFilter();
+      fb.gain.value = .32; lp.type = 'lowpass'; lp.frequency.value = 2200; AU.echo.connect(lp); lp.connect(fb); fb.connect(AU.echo); lp.connect(AU.mus);
+      AU.echoIn = AU.c.createGain(); AU.echoIn.gain.value = .35; AU.echoIn.connect(AU.echo);
+      const b = AU.c.createBuffer(1, AU.c.sampleRate, AU.c.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1; AU.noise = b; }
+}
+async function renderSound(what, secs) {   // test hook: play a song or a sound effect silently into memory and measure it
+  const saved = { ...AU }, sr = 22050, oc = new OfflineAudioContext(1, Math.round(sr*secs), sr);
+  buildAudio(oc); AU.muted = false; AU.master.gain.value = .8;
+  if (SONGS[what]) { AU.force = what; AU.mood = null; AU.look = secs; musicTick(); } else SFX[what]();
+  const buf = await oc.startRendering(), d = buf.getChannelData(0);
+  Object.keys(AU).forEach(k => delete AU[k]); Object.assign(AU, saved);
+  let peak = 0, sum = 0; const per = []; let acc = 0;
+  for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (!(v <= 10)) return { error:'bad sample' }; peak = Math.max(peak, v); sum += v*v; acc += v*v;
+    if ((i + 1) % (sr/2) === 0) { per.push(+Math.sqrt(acc / (sr/2)).toFixed(3)); acc = 0; } }
+  return { peak:+peak.toFixed(3), rms:+Math.sqrt(sum / d.length).toFixed(3), halfSeconds:per };
 }
 function tone(f, dur, o = {}) {
   if (!AU.c) return; const c = AU.c, t = c.currentTime + (o.delay || 0), g = c.createGain(), osc = c.createOscillator();
@@ -2037,34 +2054,101 @@ const SFX = {
   hiss: () => hiss(.55, { f:5200, vol:.08, type:'highpass', att:.05 }),
   snap: () => { tone(1100, .05, { type:'square', vol:.08 }); tone(420, .12, { type:'square', vol:.06, delay:.03, slide:.5 }); },
   tell: () => { tone(330, .1, { type:'square', vol:.05 }); tone(495, .14, { type:'square', vol:.05, delay:.1 }); },
+  // signature sounds: a warning call when they flash, then the move itself
+  tell_cartwheel: () => [0, 4, 7, 12].forEach((s, i) => tone(NOTE(60 + s), .09, { type:'square', vol:.08, delay:i*.07 })),   // Cole: a quick bugle run up
+  mv_cartwheel: () => { for (let i = 0; i < 5; i++) { hiss(.11, { f:700 + i*260, to:2600 + i*300, vol:.16, att:.02, delay:i*.14 }); tone(220 + i*40, .08, { type:'triangle', vol:.05, delay:i*.14 + .04 }); }
+    tone(300, .3, { type:'sine', vol:.07, slide:2.4, delay:.72 }); },   // whup-whup-whup, then a springy boing
+  tell_flykick: () => { tone(NOTE(81), .06, { type:'square', vol:.08 }); tone(NOTE(84), .06, { type:'square', vol:.08, delay:.07 }); tone(NOTE(88), .12, { type:'square', vol:.08, delay:.14 }); },   // Ellie: a sharp triple chirp
+  mv_flykick: () => { tone(380, .14, { type:'square', vol:.07, slide:1.7 }); hiss(.12, { f:2400, vol:.08, q:3 });   // "hi-"
+    tone(760, .26, { type:'square', vol:.08, slide:.55, delay:.15 }); hiss(.25, { f:1800, to:600, vol:.1, q:2, delay:.15 });   // "-YAH!"
+    hiss(.45, { f:500, to:2600, vol:.14, att:.05, delay:.2 }); },   // spinning through the air
+  tell_slide: () => [67, 63, 60].forEach((m, i) => tone(NOTE(m), .1, { type:'sawtooth', vol:.07, delay:i*.08 })),   // Aryan: a sly slide down
+  mv_slide: () => { hiss(.55, { f:900, to:180, vol:.24, type:'bandpass', q:.8 }); hiss(.5, { f:260, vol:.16, type:'lowpass', att:.02 }); tone(90, .5, { type:'sawtooth', vol:.05, slide:.7 }); },   // a gritty ground scrape
+  tell_whirl: () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 330 : 440, .08, { type:'triangle', vol:.10, delay:i*.07 }); },   // Baba: a wobble
+  mv_whirl: () => { hiss(1.6, { f:700, to:1500, vol:.14, type:'bandpass', q:2.5, att:.15 });   // wind, with a rising-falling siren on top
+    for (let i = 0; i < 10; i++) tone(i % 2 ? 260 : 390, .2, { type:'triangle', vol:.045, delay:i*.15, slide:i % 2 ? 1.5 : .67 }); },
   whoosh2: () => hiss(.4, { f:600, to:2400, vol:.18, att:.03 }),
   whirl: () => { hiss(1.5, { f:900, to:1600, vol:.14, type:'bandpass', q:2, att:.1 }); tone(180, 1.4, { type:'triangle', vol:.05, slide:1.6 }); },
   ko: () => { tone(520, 1.5, { type:'triangle', vol:.12, slide:.18, att:.02 }); tone(390, 1.5, { type:'sine', vol:.08, slide:.2, delay:.12 }); },
 };
 function sfx(n) { if (AU.c && !AU.muted) try { SFX[n](); } catch (e) {} }
-// three short original loops: around the neighborhood, underground, and the chase
+/* ---------- music: four original songs played by a small built-in band ----------
+   Each song has chords (one per bar), a melody (8 notes per bar; "-" holds the note, "." rests), a bass pattern
+   (semitones above the chord's root, 8 per bar) and drum patterns (16 steps per bar: x hit, o soft hit). */
 const SONGS = {
-  town:  { bpm:112, bass:[48, 43, 45, 41, 45, 43, 41, 43], style:'walk',
-    mel:[76,0,79,0,81,79,76,0, 74,0,76,0,72,0,0,0, 76,0,79,0,81,0,84,0, 83,81,79,0,0,0,0,0, 81,0,79,0,76,0,74,0, 72,0,74,0,76,0,0,0, 74,0,72,0,69,0,71,0, 72,0,0,0,0,0,0,0] },
-  cave:  { bpm:84, bass:[45, 45, 41, 40], style:'drone',
-    mel:[69,0,0,72,0,0,71,0, 0,0,64,0,0,0,0,0, 69,0,0,72,0,0,76,0, 74,0,0,0,0,0,0,0] },
-  chase: { bpm:150, bass:[45, 41, 43, 40], style:'drive',
-    mel:[69,0,72,69,76,0,74,72, 71,0,72,71,67,0,69,0, 69,0,72,69,76,0,79,77, 76,74,72,71,69,0,0,0] },
+  town: { bpm:118, swing:.1, lead:'square', vol:{ lead:.05, bass:.09, pad:.025, kick:.32, snare:.09, hat:.03 },
+    chords:'C Am F G C Am F G F G Em Am F G C C',
+    mel:['e5 - g5 . a5 g5 e5 -', 'c5 - e5 . d5 c5 a4 -', 'f5 - e5 . d5 - c5 .', 'd5 - - . g4 a4 b4 .',
+         'e5 - g5 . a5 g5 e5 -', 'c5 - e5 . g5 - a5 .', 'c6 - b5 . a5 - g5 .', 'g5 - - - - . . .',
+         'a5 - a5 g5 f5 - e5 .', 'd5 - d5 e5 f5 - g5 .', 'g5 - e5 . b4 - e5 .', 'c5 - - . e5 . a5 .',
+         'a5 - c6 - a5 . f5 .', 'g5 - b5 - d6 . b5 .', 'c6 - - - g5 . e5 .', 'c5 - - - - . . .'],
+    bass:'0 . 12 0 . 0 12 7', kick:'x.......x.x.....', snare:'....x.......x...', hat:'x.x.x.x.x.x.x.xo' },
+  cave: { bpm:84, swing:0, lead:'triangle', dark:true, vol:{ lead:.07, bass:.12, pad:.03, arp:.035, kick:.3, hat:.012 },
+    chords:'Am Am F F Dm Dm E E',
+    mel:['a4 - - - c5 - b4 -', '. . . . e4 - - -', 'a4 - - - c5 - e5 -', 'd5 - - - - . . .',
+         'f5 - - - e5 - d5 -', 'c5 - - - a4 - - -', 'b4 - - - g#4 - - -', 'e4 - - - - - - .'],
+    bass:'0 - - - - - - -', arp:true, kick:'x.........x.....', hat:'......o.......o.' },
+  chase: { bpm:156, swing:0, lead:'sawtooth', vol:{ lead:.04, bass:.1, pad:.02, kick:.34, snare:.11, hat:.028 },
+    chords:'Dm Dm Bb C Dm Dm Bb A Gm Gm Dm Dm Bb C A A',
+    mel:['d5 . d5 f5 a5 . g5 f5', 'e5 . f5 . d5 - - .', 'd5 . d5 f5 a5 . c6 a5', 'g5 - e5 . c5 - - .',
+         'd5 . d5 f5 a5 . g5 f5', 'e5 . f5 . d5 - a4 .', 'bb4 . d5 f5 bb5 - a5 g5', 'a5 - - - c#5 . e5 .',
+         'g5 - g5 . bb5 - a5 g5', 'f5 - - . d5 . e5 .', 'f5 . e5 . d5 . a4 .', 'd5 - - - f5 . a5 .',
+         'bb5 - a5 . g5 - f5 .', 'g5 - f5 . e5 - c5 .', 'a5 - - - g5 . f5 .', 'e5 - c#5 - a4 - - .'],
+    bass:'0 0 12 0 0 0 12 0', kick:'x...x...x...x...', snare:'....x.......x..o', hat:'xoxoxoxoxoxoxoxo' },
+  creek: { bpm:92, swing:.16, lead:'triangle', vol:{ lead:.07, bass:.08, pad:.03, arp:.03, kick:.18, hat:.018 },
+    chords:'G Em C D G Em C D',
+    mel:['b4 - d5 - g5 - - .', 'e5 - d5 - b4 - - .', 'c5 - e5 - g5 - e5 .', 'd5 - - - - . . .',
+         'b4 - d5 - g5 - a5 -', 'g5 - e5 - d5 - b4 .', 'c5 - e5 - d5 - a4 .', 'g4 - - - - . . .'],
+    bass:'0 . . 7 . . 12 .', arp:true, kick:'x.......x.......', hat:'..o...o...o...o.' },
 };
+const PC = { c:0, d:2, e:4, f:5, g:7, a:9, b:11 };
+const midiOf = s => PC[s[0]] + (s[1] === '#' ? 1 : s[1] === 'b' ? -1 : 0) + (parseInt(s.replace(/^[a-g][#b]?/, '')) + 1) * 12;
+const chordOf = n => { const m = n.match(/^([A-G][#b]?)(m?)$/), root = PC[m[1][0].toLowerCase()] + (m[1][1] === '#' ? 1 : m[1][1] === 'b' ? -1 : 0);
+  return { root, tones:m[2] ? [0, 3, 7] : [0, 4, 7] }; };
+for (const S of Object.values(SONGS)) {   // turn the text into note lists once
+  S.bars = S.chords.split(' ').map(chordOf);
+  S.notes = S.mel.map(bar => { const tk = bar.split(' '), out = [];
+    tk.forEach((x, i) => { if (x === '-' || x === '.') return; let len = 1; while (tk[i + len] === '-') len++; out.push({ at:i, len, m:midiOf(x) }); }); return out; });
+  S.bassP = S.bass.split(' ');
+}
+function voice(type, f, t, dur, vol, o = {}) {   // one note: oscillator, then a filter, then a volume envelope
+  const c = AU.c, osc = c.createOscillator(), g = c.createGain(), fl = c.createBiquadFilter();
+  osc.type = type; osc.frequency.setValueAtTime(f, t); if (o.detune) osc.detune.value = o.detune;
+  if (o.drop) osc.frequency.exponentialRampToValueAtTime(o.drop, t + Math.min(dur, .12));
+  fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.cut || 3000, t); if (o.cutTo) fl.frequency.exponentialRampToValueAtTime(o.cutTo, t + dur);
+  const a = o.att || .006, rel = o.rel || .08;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a);
+  g.gain.setValueAtTime(vol, t + Math.max(a, dur - rel)); g.gain.exponentialRampToValueAtTime(.0001, t + dur + rel);
+  osc.connect(fl); fl.connect(g); g.connect(AU.mus); if (o.echo) g.connect(AU.echoIn);
+  osc.start(t); osc.stop(t + dur + rel + .05);
+}
+function drum(kind, t, vol) {
+  const c = AU.c, now = c.currentTime;
+  if (kind === 'kick') voice('sine', 150, t, .16, vol, { drop:42, cut:900, rel:.12 });
+  else if (kind === 'snare') { hiss(.14, { f:1900, vol, q:.7, bus:AU.mus, delay:t - now }); voice('triangle', 190, t, .05, vol*.6, { drop:140, rel:.05 }); }
+  else hiss(.035, { f:8200, vol, type:'highpass', bus:AU.mus, delay:t - now });
+}
 function musicTick() {
   if (!AU.c || AU.muted) { AU.mood = null; return; }
-  const want = state === 'play' || state === 'intro' ? (inside ? 'cave' : (K.hasBat || FIGHT.includes(arman.mode)) ? 'chase' : 'town') : null;
-  if (want !== AU.mood) { AU.mood = want; AU.step = 0; AU.next = AU.c.currentTime + .12; }
+  const want = AU.force || (state === 'play' || state === 'intro' ? (inside ? (inside.fish ? 'creek' : 'cave') : (K.hasBat || FIGHT.includes(arman.mode)) ? 'chase' : 'town') : null);
+  if (want !== AU.mood) { AU.mood = want; AU.step = 0; AU.next = AU.c.currentTime + .1;
+    AU.mus.gain.cancelScheduledValues(AU.c.currentTime); AU.mus.gain.setValueAtTime(.0001, AU.c.currentTime); AU.mus.gain.exponentialRampToValueAtTime(.3, AU.c.currentTime + .6); }   // fade the new song in
   if (!want) return;
-  const S = SONGS[want], sp = 60 / S.bpm / 2;
-  while (AU.next < AU.c.currentTime + .25) {
-    const i = AU.step % S.mel.length, m = S.mel[i], root = S.bass[Math.floor(i / 8) % S.bass.length], d = AU.next - AU.c.currentTime;
-    if (m) tone(NOTE(m), sp*1.7, { vol:.07, bus:AU.mus, delay:d });
-    if (S.style === 'walk' && i % 4 === 0) tone(NOTE(root + (i % 8 ? 7 : 0)), sp*3.2, { vol:.09, bus:AU.mus, delay:d, type:'sine' });
-    if (S.style === 'drone' && i % 8 === 0) tone(NOTE(root), sp*7.5, { vol:.1, bus:AU.mus, delay:d, type:'sine', att:.2 });
-    if (S.style === 'drive') { tone(NOTE(root + (i % 2 ? 12 : 0)), sp*.9, { vol:.06, bus:AU.mus, delay:d });
-      if (i % 2 === 0) hiss(.05, { f:7000, vol:.025, bus:AU.mus, delay:d, type:'highpass' }); }
-    AU.step++; AU.next += sp;
+  const S = SONGS[want], s16 = 60 / S.bpm / 4, V = S.vol, nb = S.bars.length;
+  while (AU.next < AU.c.currentTime + (AU.look || .2)) {
+    const step = AU.step, bar = Math.floor(step / 16) % nb, i = step % 16, t = AU.next + (i % 2 ? S.swing * s16 * 2 : 0), ch = S.bars[bar];
+    const R = 48 + ch.root;   // chord root around C3
+    if (S.kick[i] === 'x') drum('kick', t, V.kick); if (S.snare && S.snare[i] !== '.' && S.snare[i]) drum('snare', t, S.snare[i] === 'x' ? V.snare : V.snare*.5);
+    if (S.hat[i] !== '.') drum('hat', t, S.hat[i] === 'x' ? V.hat : V.hat*.55);
+    if (i % 2 === 0) { const e = i / 2;
+      for (const n of S.notes[bar % S.notes.length]) if (n.at === e) {   // melody: two slightly detuned voices for a fuller sound
+        const dur = n.len * s16 * 2 * .92; voice(S.lead, NOTE(n.m), t, dur, V.lead, { cut:S.dark ? 1400 : 2600, echo:true, rel:.1 });
+        voice(S.lead, NOTE(n.m), t, dur, V.lead*.6, { detune:9, cut:S.dark ? 1200 : 2200, rel:.1 }); }
+      const b = S.bassP[e]; if (b !== '.' && b !== '-') { let len = 1; while (S.bassP[e + len] === '-') len++;
+        voice('triangle', NOTE(R - 12 + +b), t, len * s16 * 2 * .85, V.bass, { cut:700, rel:.06 }); voice('square', NOTE(R - 12 + +b), t, len * s16 * 2 * .5, V.bass*.25, { cut:500, rel:.05 }); }
+      if (S.arp) { const tn = ch.tones[e % 3] + (e % 6 >= 3 ? 12 : 0); voice('sine', NOTE(R + 24 + tn), t, s16 * 1.6, V.arp, { echo:true, rel:.15 }); } }
+    if (i === 0) for (const tn of ch.tones) voice('triangle', NOTE(R + 12 + tn), t, s16 * 15, V.pad, { att:.25, rel:.3, cut:1100 });   // soft chord under everything
+    AU.step++; AU.next += s16;
   }
 }
 function setMuted(m) {
@@ -2199,7 +2283,7 @@ window.G = { collides, get K() { return K; }, get enemies() { return enemies; },
   start: startGame, snapCam, trees: () => trees.length, bounds: { X0, Y0, X1, Y1 }, shoot, hop, shortcut, get focus() { return focus; },
   get q() { return q; }, get inside() { return inside; }, get arman() { return arman; }, enterLevel, leaveLevel, step, DOOR, RED_TREE, GATES,
   get hearts() { return hearts; }, set hearts(v) { hearts = v; }, get zoom() { return curZ; }, get deer() { return deer; }, POLE, get fishLog() { return fishLog; },
-  get snakes() { return snakes; }, get traps() { return traps; }, get potions() { return potions; }, CAPSULE, get ko() { return ko; }, endGame,
+  renderSound, get snakes() { return snakes; }, get traps() { return traps; }, get potions() { return potions; }, CAPSULE, get ko() { return ko; }, endGame,
   get elapsed() { return elapsed; }, set elapsed(v) { elapsed = v; }, set name(v) { playerName = v; }, get state() { return state; }, ranking,
   tick(n = 1) { for (let i = 0; i < n; i++) { last = performance.now() - 1000/60; frame(performance.now(), true); } } };   // test hook: run frames by hand
 })();
