@@ -152,7 +152,7 @@ const angDiff = (a, b) => { const d = a - b; return Math.atan2(Math.sin(d), Math
 /* ---------- the neighborhood ---------- */
 const hill      = [[230,1420],[900,1450],[1500,1530],[2000,1660],[2300,1700],[2600,1640],[2850,1560],[3080,1500]];  // Hillington Ct
 const hillEnd   = { x:3080, y:1500, r:70 };
-const adams     = [[800,-1300],[690,-900],[620,-650],[500,-300],[430,0],[330,300],[250,800],[230,1420],[150,1900],[80,2700]];             // Adams Hill Rd
+const adams     = [[560,-520],[500,-300],[430,0],[330,300],[250,800],[230,1420],[150,1900],[80,2700]];             // Adams Hill Rd
 const southCt   = [[1170,1490],[1150,1700],[1090,1900]];                                                          // the court south of the house
 const southEnd  = { x:1070, y:1960, r:62 };
 const northLane = [[1740,-1300],[1900,-900],[2000,-650],[2120,-380],[2450,-270],[3000,-330],[3400,-300]];
@@ -167,9 +167,13 @@ const meadow    = { x:1850, y:430,  rx:380, ry:230 };
 const creek = (() => { const [a, b] = wod, L = Math.hypot(b[0]-a[0], b[1]-a[1]), ux = (b[0]-a[0])/L, uy = (b[1]-a[1])/L, pts = [];
   for (let d = 150; d <= L + 90; d += 90) { const off = 120 + Math.sin(d/140)*30; pts.push([a[0] + ux*d + uy*off, a[1] + uy*d - ux*off]); } return pts; })();
 // Difficult Run: a wider creek north of the W&OD, crossed by the Meadowlark Connector Trail. Kevan can wade in it.
-const difficultRun = [[-300,-560],[200,-620],[520,-700],[800,-720],[1100,-650],[1400,-600],[1650,-660],[1720,-760],[1760,-900],[1790,-1300]];
+const difficultRun = (() => {   // comes up through the woods, crosses under the W&OD at a right angle, then bends and runs parallel to it further north
+  const [a, c] = wod, L = Math.hypot(c[0]-a[0], c[1]-a[1]), ux = (c[0]-a[0])/L, uy = (c[1]-a[1])/L;
+  const P = (d, side) => [a[0] + ux*d + uy*side, a[1] + uy*d - ux*side], dc = (1150 - a[0]) / ux;
+  return [P(dc - 120, -650), P(dc - 40, -300), P(dc, 0), P(dc + 10, 200), P(dc - 80, 380), P(dc - 400, 430), P(dc - 900, 450), P(dc - 1450, 430)];
+})();
 const inRun = (x, y) => polyDist(x, y, difficultRun) < 22;
-const POLE = { x:1150, y:lerpPoly(difficultRun, 0, 1150) };
+const POLE = { x:(difficultRun[5][0] + difficultRun[6][0])/2, y:(difficultRun[5][1] + difficultRun[6][1])/2 };
 const pools = [{ x:700, y:1765, w:84, h:50 }, { x:2025, y:2065, w:70, h:48 }];
 const bench = { x:2866, y:786, w:32, h:14 };
 const homeZone = { x:960, y:1346, w:300, h:82 };
@@ -266,7 +270,7 @@ const spots = [...ALLY_DEFS.map(a => [a.x, a.y]), ...ENEMY_DEFS.flatMap(e => e.w
 function cleared(x, y) {
   return polyDist(x,y,hill) < 300 || polyDist(x,y,adams) < 190 || polyDist(x,y,southCt) < 230 || polyDist(x,y,northLane) < 190 ||
     polyDist(x,y,poolDrive) < 60 || polyDist(x,y,wod) < 80 || polyDist(x,y,meadowlark) < 45 || polyDist(x,y,trail) < 62 ||
-    polyDist(x,y,link) < 62 || polyDist(x,y,shortcut) < 34 || polyDist(x,y,creek) < 26 || polyDist(x,y,difficultRun) < 50 ||
+    polyDist(x,y,link) < 62 || polyDist(x,y,shortcut) < 34 || polyDist(x,y,creek) < 26 || polyDist(x,y,difficultRun) < 50 || Math.hypot(x - difficultRun[0][0], y - difficultRun[0][1]) < 80 ||
     inEll(x,y,lawn,1.08) || inEll(x,y,meadow,1.08) || Math.hypot(x-hillEnd.x, y-hillEnd.y) < 300 ||
     Math.hypot(x-southEnd.x, y-southEnd.y) < 260 || Math.hypot(x-1930, y-2080) < 190 || Math.hypot(x-2870, y-790) < 70 ||
     spots.some(s => Math.hypot(x-s[0], y-s[1]) < 80);
@@ -364,6 +368,8 @@ function drawStatic(g, b, R) {
   line(creek, 26, '#7d9f86'); line(creek, 20, '#6f9fbf'); line(creek, 11, '#8dbbd6'); line(creek, 3, 'rgba(255,255,255,.35)');
   // Difficult Run: muddy banks, deeper water, a few rocks
   line(difficultRun, 64, '#a69873'); line(difficultRun, 52, '#7d9f86'); line(difficultRun, 44, '#5a8fb6'); line(difficultRun, 28, '#6fa6c9');
+  { const [px, py] = difficultRun[0];   // the little pond it starts from
+    for (const [k, col] of [[1, '#a69873'], [.86, '#7d9f86'], [.76, '#5a8fb6'], [.5, '#6fa6c9']]) { g.fillStyle = col; g.beginPath(); g.ellipse(px, py, 56*k, 40*k, .6, 0, 7); g.fill(); } }
   line(difficultRun, 10, '#93c2dd'); g.setLineDash([10, 22]); line(difficultRun, 2, 'rgba(255,255,255,.5)'); g.setLineDash([]);
   { const rr = mulberry32(61); for (let i = 0; i < 26; i++) { const k = Math.floor(rr()*(difficultRun.length - 1)), a = difficultRun[k], b = difficultRun[k+1], t = rr();
       const x = a[0] + (b[0]-a[0])*t, y = a[1] + (b[1]-a[1])*t + (rr() - .5)*40; if (!inB(x, y, 20)) continue;
@@ -425,7 +431,7 @@ const MAP_LABELS = (() => {
     ['Hillington Ct', 560, 1444, .045, road], ['Hillington Ct', 1780, 1595, .25, road], ['Hillington Ct', 2720, 1600, -.31, road],
     ['Adams Hill Rd', 268, 620, -1.41, road], ['Adams Hill Rd', 465, -150, -1.34, road],
     ['W&OD Trail', ...W(1855, 0), wa, '#fff'], ['W&OD Trail', ...W(3505, 0), wa, '#fff'], ['Piney Branch', ...W(2655, 160), wa, '#3b6a8a'],
-    ['Meadowlark Connector Trail', 1440, -300, 0, land, 'left'], ['Difficult Run', 958, -730, .23, '#3b6a8a'], ['Patriarch Bench', bench.x + 16, bench.y + 44, 0, land],
+    ['Meadowlark Connector Trail', 1440, -300, 0, land, 'left'], ['Difficult Run', (difficultRun[5][0] + difficultRun[6][0])/2 + 22, (difficultRun[5][1] + difficultRun[6][1])/2 - 52, wa, '#3b6a8a'], ['Patriarch Bench', bench.x + 16, bench.y + 44, 0, land],
     ['Arman’s hideout', meadow.x, meadow.y - 196, 0, '#56652f'],
   ].map(([t, x, y, a, col, al]) => col === road   // street names sit on the grass beside the road, not under the players
     ? [t, x - Math.sin(a)*64, y + Math.cos(a)*64, a, land, al] : [t, x, y, a, col, al]);
