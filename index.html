@@ -70,26 +70,37 @@
   .goals li.got { color:var(--ink); font-weight:600; }
   .goals li::before { content:'★'; color:#dfe2e6; }
   .goals li.got::before { color:#e3b341; }
-  /* phone controls */
+  /* phone controls: a visible thumb pad bottom-left, two same-size action buttons bottom-right, menus up top */
   body, canvas { touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   #pad { display:none; }
-  .touch #pad { display:block; }
-  #stick { position:absolute; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; display:none;
-    background:rgba(255,255,255,.18); border:2px solid rgba(255,255,255,.55); pointer-events:none; }
-  #knob { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:50%;
-    background:rgba(255,255,255,.85); box-shadow:0 2px 8px rgba(0,0,0,.25); }
-  .act { position:absolute; width:76px; height:76px; border-radius:50%; padding:0; font-size:14px; display:none;
-    box-shadow:0 3px 12px rgba(0,0,0,.3); }
-  #bSplash { right:calc(20px + env(safe-area-inset-right)); bottom:calc(28px + env(safe-area-inset-bottom)); background:var(--accent); }
-  #bHop { right:calc(108px + env(safe-area-inset-right)); bottom:calc(14px + env(safe-area-inset-bottom)); width:64px; height:64px; background:#fff; color:var(--ink); }
-  .touch.playing .act { display:block; }
-  .touch #zoom { bottom:auto; top:50%; transform:translateY(-50%); }
-  .touch #toast { bottom:calc(118px + env(safe-area-inset-bottom)); }
+  .touch.playing #pad { display:block; }
+  #joy { position:absolute; width:136px; height:136px; margin:-68px 0 0 -68px; border-radius:50%; pointer-events:none;
+    background:rgba(22,24,29,.30); border:2px solid rgba(255,255,255,.7); box-shadow:0 2px 12px rgba(0,0,0,.25);
+    transition:background .12s; }
+  #joy.on { background:rgba(22,24,29,.42); }
+  #joy svg { position:absolute; inset:0; }
+  #knob { position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px; border-radius:50%;
+    background:rgba(255,255,255,.92); box-shadow:0 2px 8px rgba(0,0,0,.3); }
+  .act { position:absolute; width:76px; height:76px; border-radius:50%; padding:0; font-size:12px; font-weight:700;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    bottom:calc(78px + env(safe-area-inset-bottom)); box-shadow:0 3px 12px rgba(0,0,0,.3); transition:transform .08s, opacity .2s; }
+  .act svg { display:block; }
+  .act.down { transform:scale(.9); box-shadow:0 0 0 7px rgba(255,255,255,.5), 0 3px 12px rgba(0,0,0,.3); }
+  .act.wait { opacity:.55; }
+  #bSplash { right:calc(22px + env(safe-area-inset-right)); background:var(--accent); color:#fff; }
+  #bHop { right:calc(112px + env(safe-area-inset-right)); background:#fff; color:var(--ink); }
+  #bHop:hover { background:#fff; }
+  .touch #zoom .zb { display:none !important; }
+  .touch #zoom { bottom:auto; top:calc(16px + 170px * 3350 / 3700 + 16px); right:calc(16px + env(safe-area-inset-right)); }
+  .touch #zoom button { margin-top:0; }
+  .touch #toast { bottom:auto; top:calc(16px + 170px * 3350 / 3700 + 70px + env(safe-area-inset-top)); max-width:min(520px, 70vw); }
+  .touch #boss { top:auto; bottom:calc(200px + env(safe-area-inset-bottom)); }
   @media (max-width:700px) {
     #hud { min-width:0; padding:8px 12px; }
     #mini { width:118px; }
     #boss { top:auto; bottom:calc(118px + env(safe-area-inset-bottom)); width:min(300px,70vw); }
-    .touch #toast { bottom:calc(180px + env(safe-area-inset-bottom)); }
+    .touch #zoom { top:calc(16px + 118px * 3350 / 3700 + 14px); }
+    .touch #toast { top:calc(16px + 118px * 3350 / 3700 + 66px + env(safe-area-inset-top)); }
   }
 </style>
 </head>
@@ -104,7 +115,7 @@
 <div id="boss"><div class="bn" id="bossName"></div><div class="bar"><i id="bossFill"></i></div></div>
 <canvas id="mini" aria-label="Mini-map"></canvas>
 <div id="zoom"><button class="mute" id="mute" aria-label="Sound on or off"></button><button class="zb" data-z="1.15" aria-label="Zoom in">+</button><button class="zb" data-z="0.87" aria-label="Zoom out">−</button></div>
-<div id="pad"><div id="stick"><div id="knob"></div></div><button class="act" id="bSplash">Splash</button><button class="act" id="bHop">Hop</button></div>
+<div id="pad"><div id="joy"><svg viewBox="0 0 136 136" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M58 22l10-10 10 10M58 114l10 10 10-10M22 58l-10 10 10 10M114 58l10 10-10 10"/></svg><div id="knob"></div></div><button class="act" id="bHop" aria-label="Hop"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg>Hop</button><button class="act" id="bSplash" aria-label="Splash"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5c3.6 4.6 6.5 8.3 6.5 11.8a6.5 6.5 0 0 1-13 0C5.5 10.8 8.4 7.1 12 2.5z"/></svg>Splash</button></div>
 <div id="toast"></div>
 <div id="overlay"><div class="card" id="card"></div></div>
 
@@ -599,7 +610,7 @@ function titleCard() {
   showCard(`<h1>Kevan the Great</h1><p>Get Graham’s bat back from Arman the T.</p>
     <div class="teams"><div><h2>Good guys</h2><div class="friends">${good}</div></div><div><h2>Bad guys</h2><div class="friends bad">${bad}</div></div></div>
     <div class="modes">${Object.entries(MODES).map(([k, v]) => `<button data-mode="${k}" class="${k === mode ? 'on' : ''}">${v.name}</button>`).join('')}</div>
-    <button id="go">Start</button><p class="keys">${isTouch ? 'Drag on the left to move · Splash and Hop buttons on the right' : 'Arrows move · Space water blaster · Shift hop'}</p>`, true);
+    <button id="go">Start</button><p class="keys">${isTouch ? 'Thumb pad on the left to move · Splash and Hop on the right · pinch to zoom' : 'Arrows move · Space water blaster · Shift hop'}</p>`, true);
   $('go').onclick = startGame;
   document.querySelectorAll('.modes button').forEach(b => b.onclick = () => { mode = b.dataset.mode; try { localStorage.setItem('ktg-mode', mode); } catch (e) {}
     document.querySelectorAll('.modes button').forEach(x => x.classList.toggle('on', x === b)); });
@@ -627,6 +638,7 @@ function updateHud() {
   const key = [hearts, maxHearts, n, g, w, hr, it, b ? b.name + b.hp : ''].join('|'); if (key === lastShown) return; lastShown = key;
   $('water').innerHTML = `Water <b>${'●'.repeat(w)}<span style="color:#cfd6df">${'●'.repeat(WATER_MAX - w)}</span></b>`;
   $('hop').textContent = hr ? 'Hop ready' : 'Hop'; $('hop').classList.toggle('ready', hr);
+  $('bHop').classList.toggle('wait', !hr); $('bSplash').classList.toggle('wait', w < 1);
   $('hearts').innerHTML = '♥'.repeat(Math.max(0, hearts)) + '<span style="color:#d5d8dd">' + '♥'.repeat(maxHearts - Math.max(0, hearts)) + '</span>';
   $('allies').textContent = `Friends ${n} of ${allies.length}`; $('goal').textContent = g;
   $('items').style.display = it ? 'flex' : 'none';
@@ -648,7 +660,7 @@ function shoot() {
   K.water--; K.shootT = .2; sfx('shoot');
   let a = K.face, best = null, bd = 1e9;   // gentle aim help toward a bad guy roughly in front of Kevan
   for (const e of targets()) { const d = dist(e, K);
-    if (d < SHOT_RANGE + 40 && Math.abs(angDiff(Math.atan2(e.y - K.y, e.x - K.x), K.face)) < .5 && d < bd) { bd = d; best = e; } }
+    if (d < SHOT_RANGE + 40 && Math.abs(angDiff(Math.atan2(e.y - K.y, e.x - K.x), K.face)) < (isTouch ? .9 : .5) && d < bd) { bd = d; best = e; } }
   if (best) a = Math.atan2(best.y - K.y, best.x - K.x);
   fire(K.x, K.y, a, false);
   allies.filter(x => x.joined).sort((x, y) => x.joinedAt - y.joinedAt).slice(0, 3).forEach((f, i) => volley.push({ f, t:.1*(i + 1) }));
@@ -1235,7 +1247,7 @@ function draw(dt) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (L) { const kx = (K.x - cx)*z, ky = (K.y - cy)*z, gr = ctx.createRadialGradient(kx, ky, 190*z, kx, ky, 640*z);   // dungeon darkness
     gr.addColorStop(0, 'rgba(8,6,4,0)'); gr.addColorStop(1, `rgba(8,6,4,${L.dark})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }
-  else { const gr = ctx.createRadialGradient(vw/2, vh/2, Math.min(vw, vh)*.42, vw/2, vh/2, Math.max(vw, vh)*.78);
+  else { const gr = ctx.createRadialGradient(vw/2, vh/2, Math.max(vw, vh)*.38, vw/2, vh/2, Math.max(vw, vh)*.8);
     gr.addColorStop(0, 'rgba(10,20,10,0)'); gr.addColorStop(1, 'rgba(10,20,10,.24)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }
   if (hurtFlash > 0) { const gr = ctx.createRadialGradient(vw/2, vh/2, Math.min(vw, vh)*.3, vw/2, vh/2, Math.max(vw, vh)*.75);
     gr.addColorStop(0, 'rgba(200,30,30,0)'); gr.addColorStop(1, `rgba(200,30,30,${hurtFlash})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }
@@ -1402,27 +1414,46 @@ function drawMini(t) {
   dot(K.x, K.y, 3.6, '#2f5fd0', '#fff');
 }
 
-/* ---------- phone controls: drag anywhere on the left half to move, buttons on the right ---------- */
+/* ---------- phone controls ----------
+   A visible thumb pad sits bottom-left. Press its arrows or drag its knob; touching anywhere else on the left side
+   moves the pad under your thumb, and it follows if your thumb slides past its edge. Two fingers pinch to zoom. */
 const isTouch = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches);
 if (isTouch) document.body.classList.add('touch');
-const stick = { id:null, ox:0, oy:0, x:0, y:0 };
-function stickEnd() { stick.id = null; stick.x = stick.y = 0; $('stick').style.display = 'none'; }
+const stick = { id:null, ox:0, oy:0, x:0, y:0 }, JOY_R = 52;
+const joyHome = () => [Math.max(28 + 68, vw*.06 + 68), vh - Math.max(48, 48) - 68];   // resting spot, clear of the home bar
+function placeJoy(x, y) { const j = $('joy'); j.style.left = x + 'px'; j.style.top = y + 'px'; }
+function stickEnd() { stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; $('joy').classList.remove('on'); placeJoy(...joyHome()); }
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };   // Android only; iPhones ignore it
+const pinch = new Map(); let pinchD = 0;
 cv.addEventListener('pointerdown', e => {
   if (state === 'intro') { skipIntro(); return; }
-  if (state !== 'play' || e.pointerType === 'mouse' || e.clientX > vw*.6 || stick.id !== null) return;
-  audioStart(); stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0;
-  const s = $('stick'); s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.style.display = 'block'; $('knob').style.transform = '';
-  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  if (state !== 'play' || e.pointerType === 'mouse') return;
+  audioStart(); try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  if (stick.id === null && e.clientX < vw*.55) {
+    const [hx, hy] = joyHome(), onPad = Math.hypot(e.clientX - hx, e.clientY - hy) < 90;
+    stick.id = e.pointerId; [stick.ox, stick.oy] = onPad ? [hx, hy] : [e.clientX, e.clientY];
+    placeJoy(stick.ox, stick.oy); $('joy').classList.add('on'); moveStick(e); return;
+  }
+  pinch.set(e.pointerId, [e.clientX, e.clientY]); if (pinch.size === 2) { const [a, b] = [...pinch.values()]; pinchD = Math.hypot(a[0]-b[0], a[1]-b[1]); }
 });
+function moveStick(e) {
+  let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy; const d = Math.hypot(dx, dy);
+  if (d > JOY_R) { stick.ox += dx * (1 - JOY_R/d); stick.oy += dy * (1 - JOY_R/d); placeJoy(stick.ox, stick.oy); dx *= JOY_R/d; dy *= JOY_R/d; }   // the pad follows your thumb
+  stick.x = dx/JOY_R; stick.y = dy/JOY_R; $('knob').style.transform = `translate(${dx}px,${dy}px)`;
+}
 cv.addEventListener('pointermove', e => {
-  if (e.pointerId !== stick.id) return;
-  let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy; const d = Math.hypot(dx, dy), R = 50;
-  if (d > R) { dx *= R/d; dy *= R/d; } stick.x = dx/R; stick.y = dy/R; $('knob').style.transform = `translate(${dx}px,${dy}px)`;
+  if (e.pointerId === stick.id) { moveStick(e); return; }
+  if (!pinch.has(e.pointerId)) return; pinch.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinch.size === 2 && !inside) { const [a, b] = [...pinch.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); if (pinchD) zoomBy(d / pinchD); pinchD = d; }
 });
-cv.addEventListener('pointerup', e => { if (e.pointerId === stick.id) stickEnd(); });
-cv.addEventListener('pointercancel', e => { if (e.pointerId === stick.id) stickEnd(); });
-const press = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioStart(); fn(); });
+const lift = e => { if (e.pointerId === stick.id) stickEnd(); pinch.delete(e.pointerId); pinchD = 0; };
+cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
+const press = (id, fn) => { const b = $(id);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioStart(); b.classList.add('down'); buzz(12); fn(); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('down')); };
 press('bSplash', () => shoot()); press('bHop', () => hop());
+addEventListener('resize', () => { if (stick.id === null) placeJoy(...joyHome()); });
+placeJoy(...joyHome());
 
 /* ---------- input + loop ---------- */
 const map = { ArrowUp:'up', w:'up', W:'up', ArrowDown:'down', s:'down', S:'down', ArrowLeft:'left', a:'left', A:'left', ArrowRight:'right', d:'right', D:'right' };
@@ -1462,7 +1493,7 @@ resize(); newGame(); titleCard(); requestAnimationFrame(frame);
 window.G = { collides, get K() { return K; }, get enemies() { return enemies; }, get allies() { return allies; }, bat: () => bat,
   start: startGame, snapCam, trees: () => trees.length, bounds: { X0, Y0, X1, Y1 }, shoot, hop, shortcut, get focus() { return focus; },
   get q() { return q; }, get inside() { return inside; }, get arman() { return arman; }, enterLevel, leaveLevel, step, DOOR, RED_TREE, GATES,
-  get hearts() { return hearts; }, set hearts(v) { hearts = v; },
+  get hearts() { return hearts; }, set hearts(v) { hearts = v; }, get zoom() { return curZ; },
   tick(n = 1) { for (let i = 0; i < n; i++) { last = performance.now() - 1000/60; frame(performance.now(), true); } } };   // test hook: run frames by hand
 })();
 </script>
