@@ -701,6 +701,7 @@ const BTN = {
   splash:'<svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5c3.6 4.6 6.5 8.3 6.5 11.8a6.5 6.5 0 0 1-13 0C5.5 10.8 8.4 7.1 12 2.5z"/></svg>Splash',
   fish:'<svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M3 12c3-4 8-5.5 12-3l4-3v12l-4-3c-4 2.5-9 1-12-3z"/><circle cx="8" cy="11" r="1.2" fill="#2f5fd0"/></svg>Fish',
   hop:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg>Hop',
+  hook:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M14 3v11a4 4 0 0 1-8 0v-2"/><path d="M6 12l-2 2"/></svg>Hook',
   reel:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 12l4-3M12 5V3"/></svg>Reel',
   done:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Done',
   off:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg>Jump off',
@@ -713,7 +714,7 @@ const ICON = {
 function updateHud() {
   const n = allies.filter(a => a.joined).length, g = goalText(), b = currentBoss();
   const w = Math.floor(K.water), hr = K.hop <= 0 && K.hopCool <= 0, it = (q.torch && !q.treeBurned ? 't' : '') + (q.key && !q.gateOpen ? 'k' : '') + (q.pole ? 'f' + fishLog.length : ''), cf = canFish();
-  const key = [hearts, maxHearts, n, g, w, hr, it, cf, !!K.riding, !!(inside && inside.fish), b ? b.name + b.hp : ''].join('|'); if (key === lastShown) return; lastShown = key;
+  const key = [hearts, maxHearts, n, g, w, hr, it, cf, !!K.riding, !!(inside && inside.fish), !!(inside && inside.fish && inside.fishes.some(f => f.state === 'fight')), b ? b.name + b.hp : ''].join('|'); if (key === lastShown) return; lastShown = key;
   $('water').innerHTML = `Water <b>${'●'.repeat(w)}<span style="color:#cfd6df">${'●'.repeat(WATER_MAX - w)}</span></b>`;
   $('hop').textContent = hr ? 'Hop ready' : 'Hop'; $('hop').classList.toggle('ready', hr);
   $('bHop').classList.toggle('wait', !hr); $('bSplash').classList.toggle('wait', w < 1);
@@ -723,7 +724,8 @@ function updateHud() {
   $('items').innerHTML = (q.torch && !q.treeBurned ? `<span>${ICON.torch}Torch</span>` : '') + (q.key && !q.gateOpen ? `<span>${ICON.key}Key</span>` : '')
     + (q.pole ? `<span>${ICON.fish}${fishLog.length ? 'Fish ' + fishLog.length : 'Fishing pole'}</span>` : '');
   const inFish = !!(inside && inside.fish);
-  $('bSplash').innerHTML = inFish ? BTN.reel : cf ? BTN.fish : BTN.splash; $('bSplash').setAttribute('aria-label', inFish ? 'Reel' : cf ? 'Fish' : 'Splash');
+  const fighting = inFish && inside.fishes.some(f => f.state === 'fight');
+  $('bSplash').innerHTML = inFish ? (fighting ? BTN.reel : BTN.hook) : cf ? BTN.fish : BTN.splash; $('bSplash').setAttribute('aria-label', inFish ? (fighting ? 'Reel' : 'Hook') : cf ? 'Fish' : 'Splash');
   $('bHop').innerHTML = inFish ? BTN.done : K.riding ? BTN.off : BTN.hop;
   $('boss').style.display = b ? 'flex' : 'none';
   if (b) { $('bossName').textContent = b.name; $('bossFill').style.width = (100 * Math.max(0, b.hp) / b.max) + '%'; }
@@ -924,25 +926,44 @@ function spawnFish(L, type, edge) {
 function fishAction() {   // step into the water for a closer look
   K.ox = K.x; K.oy = K.y; if (K.riding) dismount(2);
   if (!FISH_SCENE.bg) FISH_SCENE.bg = renderFishBG(FISH_SCENE);
-  inside = { id:'fish', ...FISH_SCENE, minions:[], boss:null, reward:null, fishes:[], spawn:0 };
+  inside = { id:'fish', ...FISH_SCENE, minions:[], boss:null, reward:null, fishes:[], spawn:0, tension:0 };
   for (let i = 0; i < 6; i++) spawnFish(inside, pickFish(), false);
   if (Math.random() < .45) spawnFish(inside, 'eel', false);
   K.x = inside.w/2; K.y = inside.h*.62; K.face = -Math.PI/2; K.hop = 0;
   clearScene(); fade = .5; snapCam(); sfx('cast');
-  toast(isTouch ? 'Steer the hook to a fish. When it bites, tap Reel. Tap Done to climb out.' : 'Steer the hook to a fish. When it bites, press Space. Shift to climb out.');
+  toast(isTouch ? 'Steer the hook to a fish. When it bites, tap Hook. Tap Done to climb out.' : 'Steer the hook to a fish. When it bites, press Space to hook it. Shift to climb out.');
 }
-function leaveFishing() { toastT = .01; inside = null; K.x = K.ox; K.y = K.oy; K.inv = 1; K.hop = 0; clearScene(); resetCrew(); fade = .4; snapCam(); }
-function reel() {
-  const L = inside, f = L.fishes.find(f => f.state === 'bite');
-  if (!f) { for (const g of L.fishes) if (dist(g, K) < 130 && g.state !== 'reel') { g.state = 'flee'; g.t = 1.6; } splash(K.x, K.y, 8); sfx('block'); hintOnce('reel-early', 'Too soon. Wait for the "!"'); return; }
-  f.state = 'reel'; f.t = .55; sfx('item');
+function leaveFishing() { toastT = .01; reelHeld = false; inside = null; K.x = K.ox; K.y = K.oy; K.inv = 1; K.hop = 0; clearScene(); resetCrew(); fade = .4; snapCam(); }
+let reelHeld = false;   // Space or the Reel button held down
+function reel() {   // a tap: set the hook on a biting fish (reeling in is done by holding)
+  const L = inside;
+  if (L.fishes.some(f => f.state === 'fight')) return;
+  const f = L.fishes.find(f => f.state === 'bite');
+  if (!f) { for (const g of L.fishes) if (dist(g, K) < 130) { g.state = 'flee'; g.t = 1.6; } splash(K.x, K.y, 8); sfx('block'); hintOnce('reel-early', 'Too soon. Wait for the "!"'); return; }
+  const F = FISH[f.type];
+  Object.assign(f, { state:'fight', p:0, sx:f.x, sy:f.y, pull:false, pt:1.1, hooked:.7, strong: f.type === 'eel' ? 1.45 : f.type === 'catfish' || f.type === 'bass' ? 1.15 : 1 });
+  L.tension = 0; sfx('bite'); splash(f.x, f.y, 14); shake = .15;
+  hintOnce('fight', isTouch ? 'Hooked! Hold Reel to pull it in. Let go while it thrashes or the line snaps.' : 'Hooked! Hold Space to reel it in. Let go while it thrashes or the line snaps.');
+}
+function updateFight(f, dt, L, bank) {   // tug of war: reel while it's tired, ease off while it thrashes
+  const k = MD().name === 'Easy' ? .8 : MD().name === 'Hard' ? 1.25 : 1;
+  if (f.hooked > 0) f.hooked -= dt;
+  if ((f.pt -= dt) <= 0) { f.pull = !f.pull; f.pt = f.pull ? (.5 + Math.random()*.7)*f.strong : (1 + Math.random()*.8)/f.strong; if (f.pull) sfx('block'); }
+  if (reelHeld) { f.p += (f.pull ? .05 : .30/f.strong)*dt; L.tension += (f.pull ? 1.05*f.strong*k : .1)*dt; }
+  else { L.tension = Math.max(0, L.tension - .8*dt); if (f.pull) f.p = Math.max(0, f.p - .07*f.strong*dt); }
+  const ux = bank.x - f.sx, uy = bank.y - 50 - f.sy, side = f.pull ? Math.sin(f.ph*1.6)*14 : Math.sin(f.ph*.5)*4, L2 = Math.hypot(ux, uy) || 1;
+  f.x = f.sx + ux*f.p - uy/L2*side; f.y = f.sy + uy*f.p + ux/L2*side;
+  f.a = Math.atan2(-uy, -ux) + (f.pull ? Math.sin(f.ph*1.3)*.5 : 0);   // head pointing away from the bank
+  K.x = f.x - Math.cos(f.a)*FISH[f.type].len*.45; K.y = f.y - Math.sin(f.a)*FISH[f.type].len*.45;
+  if (f.pull && Math.random() < .5) splash(f.x, f.y, 2);
+  if (L.tension >= 1) { f.state = 'flee'; f.t = 2.5; L.tension = 0; toast('The line snapped! Ease off when it thrashes.'); sfx('hurt'); K.x = f.x; K.y = f.y; return 'snap'; }
+  if (f.p >= 1) return 'landed';
 }
 function updateFishScene(dt) {
-  const L = inside, bank = { x:L.w/2, y:L.h - 8 }, biting = L.fishes.some(f => f.state === 'bite' || f.state === 'reel');
+  const L = inside, bank = { x:L.w/2, y:L.h - 8 }, biting = L.fishes.some(f => f.state === 'bite' || f.state === 'fight');
   for (let i = L.fishes.length - 1; i >= 0; i--) { const f = L.fishes[i], F = FISH[f.type], db = dist(f, K);
     f.ph += dt*(f.state === 'flee' ? 18 : 9);
-    if (f.state === 'reel') { f.x += (bank.x - f.x)*Math.min(1, 6*dt); f.y += (bank.y - f.y)*Math.min(1, 6*dt); f.a = Math.atan2(bank.y - f.y, bank.x - f.x) + Math.PI;
-      if ((f.t -= dt) <= 0) { L.fishes.splice(i, 1); landFish(f.type); L.spawn = 2.5; } continue; }
+    if (f.state === 'fight') { if (updateFight(f, dt, L, bank) === 'landed') { L.fishes.splice(i, 1); sfx('item'); landFish(f.type); L.spawn = 2.5; L.tension = 0; } continue; }
     if (f.state === 'bite') { f.x = K.x - Math.cos(f.a)*F.len*.45; f.y = K.y - Math.sin(f.a)*F.len*.45; f.a += Math.sin(f.ph*2)*.04;
       if ((f.t -= dt) <= 0) { f.state = 'flee'; f.t = 2; toast('It got away.'); } continue; }
     let want = f.a, sp = F.sp;
@@ -1001,7 +1022,13 @@ function drawFishScene(t) {
   ctx.restore();
   for (const f of [...L.fishes].sort((a, b) => a.y - b.y)) drawFish(f, t);
   const tipx = kx + 8, tipy = ky - 46;   // Kevan on the bank, rod out over the water
-  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(tipx, tipy); ctx.quadraticCurveTo((tipx + K.x)/2, (tipy + K.y)/2 + 30, K.x, K.y); ctx.stroke();
+  const fight = L.fishes.find(f => f.state === 'fight'), taut = fight && reelHeld;
+  ctx.strokeStyle = taut && L.tension > .7 ? 'rgba(255,190,180,.95)' : 'rgba(255,255,255,.85)'; ctx.lineWidth = taut ? 1.8 : 1.2; ctx.beginPath(); ctx.moveTo(tipx, tipy);
+  ctx.quadraticCurveTo((tipx + K.x)/2, (tipy + K.y)/2 + (taut ? 0 : fight ? 12 : 30), K.x, K.y); ctx.stroke();
+  if (fight) {   // how tight the line is: let go before it reaches the end
+    if (fight.hooked > 0) pill(ctx, 'HOOKED!', fight.x, fight.y - 34, '#2f5fd0', 14 / Math.min(1, curZ));
+    if (fight.pull) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(fight.x, fight.y, 26 + Math.sin(t*20)*3, sg > 0 ? -.6 : Math.PI - .6, sg > 0 ? .6 : Math.PI + .6); ctx.stroke(); } }
+  }
   const bite = L.fishes.some(f => f.state === 'bite'), jig = bite ? Math.sin(t*40)*2 : Math.sin(t*3)*1.5;
   ctx.save(); ctx.translate(K.x + jig, K.y);
   ctx.strokeStyle = '#c9ccd0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(0, 4); ctx.arc(-4, 4, 4, 0, Math.PI*.9); ctx.stroke();
@@ -1011,6 +1038,16 @@ function drawFishScene(t) {
   if (!bite) { const p = .5 + Math.sin(t*3)*.5; ctx.strokeStyle = `rgba(255,255,255,${.25 + p*.2})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(K.x, K.y, 18 + p*4, 0, 7); ctx.stroke(); }
   drawPerson({ x:kx, y:ky, r:12, face:-Math.PI/2, moving:false }, KEVAN_LOOK, t, {});
   ctx.strokeStyle = '#6b4a1f'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(kx + 8, ky - 8); ctx.lineTo(tipx, tipy); ctx.stroke();
+}
+function drawTensionBar() {   // screen space, clear of the fish and the thumbs
+  const L = inside, fight = L && L.fish && L.fishes.find(f => f.state === 'fight'); if (!fight) return;
+  const bw = 200, bx = vw/2 - bw/2, by = isTouch ? vh - 240 : vw >= 700 ? 42 : vh - 74, tn = Math.min(1, L.tension), col = tn < .55 ? '#4caf6a' : tn < .8 ? '#e3b341' : '#d8453b';
+  ctx.fillStyle = 'rgba(22,24,29,.85)'; ctx.beginPath(); ctx.roundRect(bx - 12, by - 26, bw + 24, 48, 12); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = '600 14px system-ui,-apple-system,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(fight.pull ? 'Thrashing! Ease off' : reelHeld ? 'Reeling in…' : 'It’s tired. Reel now', bx, by - 9);
+  ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '600 12px system-ui,-apple-system,sans-serif'; ctx.fillText('Line', bx + bw, by - 9);
+  ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.roundRect(bx, by + 6, bw, 8, 4); ctx.fill();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(bx, by + 6, Math.max(4, bw*tn), 8, 4); ctx.fill();
 }
 function renderFishBG(D) {
   const S = 2, c = document.createElement('canvas'); c.width = D.w*S; c.height = D.h*S; const g = c.getContext('2d'); g.scale(S, S);
@@ -1580,6 +1617,7 @@ function draw(dt) {
     ctx.fillText(focus.word, 0, 2); ctx.restore();
     ctx.globalAlpha = a; pill(ctx, focus.label, sx + 70, sy - 85 + 82, 'rgba(22,24,29,.88)', 15); ctx.globalAlpha = 1;
   }
+  drawTensionBar();
   if (fade > 0) { ctx.fillStyle = `rgba(10,8,6,${Math.min(1, fade / .5)})`; ctx.fillRect(0, 0, vw, vh); }
 }
 function snapCam() { cam.x = K.x; cam.y = K.y; }
@@ -1769,6 +1807,8 @@ const press = (id, fn) => { const b = $(id);
   b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioStart(); b.classList.add('down'); buzz(12); fn(); });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('down')); };
 press('bSplash', () => shoot()); press('bHop', () => hop());
+$('bSplash').addEventListener('pointerdown', () => { reelHeld = true; });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('bSplash').addEventListener(ev, () => { reelHeld = false; });
 addEventListener('resize', () => { if (stick.id === null) placeJoy(...joyHome()); });
 placeJoy(...joyHome());
 
@@ -1779,15 +1819,15 @@ addEventListener('keydown', e => { if (map[e.key]) { keys[map[e.key]] = 1; e.pre
   if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (state === 'play') pauseGame(); else if (state === 'paused') resumeGame(); return; }
   if (e.key === 'Enter' && state === 'paused') { resumeGame(); return; }
   if (e.key === 'Enter' && state !== 'play') startGame();
-  if (e.key === ' ' && state === 'play') { e.preventDefault(); if (!e.repeat) shoot(); }
+  if (e.key === ' ' && state === 'play') { e.preventDefault(); reelHeld = true; if (!e.repeat) shoot(); }
   if (e.key === 'Shift' && state === 'play' && !e.repeat) hop();
   if (e.key === 'm' || e.key === 'M') { audioStart(); setMuted(!AU.muted); }
   if (e.key === '-' || e.key === '_') zoomBy(.87);
   if (e.key === '=' || e.key === '+') zoomBy(1.15); });
 addEventListener('wheel', e => { if (state !== 'play') return; e.preventDefault(); if (!inside) zoomBy(Math.exp(-e.deltaY * .0015)); }, { passive:false });
 document.querySelectorAll('#zoom .zb').forEach(b => b.onclick = () => { zoomBy(+b.dataset.z); b.blur(); });
-addEventListener('keyup', e => { if (map[e.key]) keys[map[e.key]] = 0; });
-addEventListener('blur', () => { keys.up = keys.down = keys.left = keys.right = 0; stickEnd(); });
+addEventListener('keyup', e => { if (map[e.key]) keys[map[e.key]] = 0; if (e.key === ' ') reelHeld = false; });
+addEventListener('blur', () => { keys.up = keys.down = keys.left = keys.right = 0; reelHeld = false; stickEnd(); });
 addEventListener('resize', resize);
 
 let last = performance.now(), uiKey = '';
