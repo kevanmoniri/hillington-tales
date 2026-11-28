@@ -21,12 +21,12 @@
   #hearts { letter-spacing:2px; font-size:16px; color:#d8453b; }
   #items { display:none; gap:14px; margin-top:6px; padding-top:6px; border-top:1px solid #e6e8eb; }
   #items span { display:flex; align-items:center; gap:5px; font-weight:600; }
-  #boss { position:absolute; left:50%; top:16px; transform:translateX(-50%); background:var(--panel); border-radius:12px;
-    padding:8px 14px 11px; box-shadow:0 2px 10px rgba(0,0,0,.18); width:min(320px,46vw); display:none; box-sizing:border-box; }
-  #boss .bn { font-weight:600; margin-bottom:6px; }
-  #boss .bar { height:8px; background:#e6e8eb; border-radius:4px; overflow:hidden; }
+  #boss { position:absolute; left:50%; top:16px; transform:translateX(-50%); background:var(--panel); border-radius:10px;
+    padding:7px 12px; box-shadow:0 2px 10px rgba(0,0,0,.18); width:320px; display:none; box-sizing:border-box; align-items:center; gap:10px; }
+  #boss .bn { font-weight:600; white-space:nowrap; }
+  #boss .bar { flex:1; height:8px; background:#e6e8eb; border-radius:4px; overflow:hidden; }
   #boss i { display:block; height:100%; background:#d8453b; border-radius:4px; transition:width .2s; }
-  #toast { position:absolute; left:50%; bottom:28px; transform:translateX(-50%); background:rgba(22,24,29,.9); color:#fff;
+  #toast { position:absolute; left:50%; top:16px; transform:translateX(-50%); background:rgba(22,24,29,.9); color:#fff;
     padding:9px 18px; border-radius:14px; opacity:0; transition:opacity .25s; pointer-events:none; text-align:center;
     width:max-content; max-width:min(560px,88vw); box-sizing:border-box; }
   #toast.on { opacity:1; }
@@ -54,6 +54,11 @@
   .who img { width:38px; height:38px; flex:none; }
   .who b { font-weight:600; }
   .friends { display:grid; grid-template-columns:1fr 1fr; gap:0 8px; }
+  .who.hero { grid-column:1 / -1; }
+  .row-btns { display:flex; gap:10px; flex-wrap:wrap; }
+  button.ghost { background:#eef0f3; color:var(--ink); }
+  button.ghost:hover { background:#e2e5e9; }
+  .who img { border-radius:50%; }
   .modes { display:flex; gap:8px; margin:0 0 16px; }
   .modes button { background:#eef0f3; color:var(--ink); padding:9px 16px; font-size:14px; }
   .modes button:hover { background:#e2e5e9; }
@@ -91,16 +96,11 @@
   #bHop { right:calc(112px + env(safe-area-inset-right)); background:#fff; color:var(--ink); }
   #bHop:hover { background:#fff; }
   .touch #zoom .zb { display:none !important; }
-  .touch #zoom { bottom:auto; top:calc(16px + 170px * 3350 / 3700 + 16px); right:calc(16px + env(safe-area-inset-right)); }
-  .touch #zoom button { margin-top:0; }
-  .touch #toast { bottom:auto; top:calc(16px + 170px * 3350 / 3700 + 70px + env(safe-area-inset-top)); max-width:min(520px, 70vw); }
-  .touch #boss { top:auto; bottom:calc(200px + env(safe-area-inset-bottom)); }
+  .touch #zoom { bottom:auto; right:calc(16px + env(safe-area-inset-right)); }
+  .touch #zoom button:first-child { margin-top:0; }
   @media (max-width:700px) {
     #hud { min-width:0; padding:8px 12px; }
     #mini { width:118px; }
-    #boss { top:auto; bottom:calc(118px + env(safe-area-inset-bottom)); width:min(300px,70vw); }
-    .touch #zoom { top:calc(16px + 118px * 3350 / 3700 + 14px); }
-    .touch #toast { top:calc(16px + 118px * 3350 / 3700 + 66px + env(safe-area-inset-top)); }
   }
 </style>
 </head>
@@ -114,7 +114,7 @@
 </div>
 <div id="boss"><div class="bn" id="bossName"></div><div class="bar"><i id="bossFill"></i></div></div>
 <canvas id="mini" aria-label="Mini-map"></canvas>
-<div id="zoom"><button class="mute" id="mute" aria-label="Sound on or off"></button><button class="zb" data-z="1.15" aria-label="Zoom in">+</button><button class="zb" data-z="0.87" aria-label="Zoom out">−</button></div>
+<div id="zoom"><button id="pause" aria-label="Pause"><svg width="18" height="18" viewBox="0 0 18 18" fill="#16181d"><rect x="4" y="3" width="3.6" height="12" rx="1"/><rect x="10.4" y="3" width="3.6" height="12" rx="1"/></svg></button><button class="mute" id="mute" aria-label="Sound on or off"></button><button class="zb" data-z="1.15" aria-label="Zoom in">+</button><button class="zb" data-z="0.87" aria-label="Zoom out">−</button></div>
 <div id="pad"><div id="joy"><svg viewBox="0 0 136 136" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M58 22l10-10 10 10M58 114l10 10 10-10M22 58l-10 10 10 10M114 58l10 10-10 10"/></svg><div id="knob"></div></div><button class="act" id="bHop" aria-label="Hop"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg>Hop</button><button class="act" id="bSplash" aria-label="Splash"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5c3.6 4.6 6.5 8.3 6.5 11.8a6.5 6.5 0 0 1-13 0C5.5 10.8 8.4 7.1 12 2.5z"/></svg>Splash</button></div>
 <div id="toast"></div>
 <div id="overlay"><div class="card" id="card"></div></div>
@@ -417,7 +417,8 @@ const MAP_LABELS = (() => {
     ['W&OD Trail', ...W(700, 0), wa, '#fff'], ['W&OD Trail', ...W(2350, 0), wa, '#fff'], ['Piney Branch', ...W(1500, 160), wa, '#3b6a8a'],
     ['Meadowlark Connector Trail', 1440, -470, 0, land, 'left'], ['Patriarch Bench', bench.x + 16, bench.y + 44, 0, land],
     ['Arman’s hideout', meadow.x, meadow.y - 196, 0, '#56652f'],
-  ];
+  ].map(([t, x, y, a, col, al]) => col === road   // street names sit on the grass beside the road, not under the players
+    ? [t, x - Math.sin(a)*64, y + Math.cos(a)*64, a, land, al] : [t, x, y, a, col, al]);
 })();
 function drawMapLabels(z) {
   const fs = Math.max(22, 12 / z);
@@ -500,7 +501,7 @@ function newGame() {
         water:WATER_MAX, refill:0, shootT:0, hop:0, hopCool:0 };
   enemies = ENEMY_DEFS.map(mkEnemy);
   arman = enemies.find(e => e.boss);
-  Object.assign(arman, { kind:'arman', r:26, look:{ ...arman.look, size:1.35 }, hp:Math.round(12*MD().hp), max:Math.round(12*MD().hp), mode:'pace', t:0 });
+  Object.assign(arman, { kind:'arman', r:30, look:{ ...arman.look, size:1.6 }, hp:Math.round(12*MD().hp), max:Math.round(12*MD().hp), mode:'pace', t:0 });
   enemies.forEach(e => e.active = e.boss || e.name === 'Baba' || e.name === 'Ellie');   // Cole and Aryan are down in the levels until the bat is taken
   hist = [{ x:K.x, y:K.y }]; snapCam();
 }
@@ -572,7 +573,7 @@ function levelCollides(L, x, y, r) {
 function makeBoss(kind, D) {
   if (kind === 'beast') return { kind, name:'Basement Beast', x:D.w/2, y:200, r:48, face:Math.PI/2, hp:Math.round(8*MD().hp), max:Math.round(8*MD().hp), mode:'walk', t:2.4, mouth:0, bias:1, flash:0, moving:false };
   const [x, y] = D.holes[1];
-  return { kind, name:'Big Mole', hole:1, x, y, r:28, face:Math.PI/2, hp:Math.round(10*MD().hp), max:Math.round(10*MD().hp), up:0, upMax:1.9, pop:0, tele:1.6, threw:false, flash:0 };
+  return { kind, name:'Big Mole', hole:1, x, y, r:28, face:Math.PI/2, hp:Math.round(10*MD().hp), max:Math.round(10*MD().hp), up:0, upMax:1.9, pop:0, tele:3.5, threw:false, flash:0 };
 }
 function resetCrew() { hist = [{ x:K.x, y:K.y }]; allies.forEach(a => { if (a.joined) { a.x = K.x; a.y = K.y; } }); }
 function clearScene() { shots.length = clods.length = volley.length = parts.length = 0; focus = null; }
@@ -580,7 +581,7 @@ function enterLevel(id) {
   const D = LEVEL_DEFS[id];
   if (!D.bg) D.bg = renderLevelBG(id, D);
   inside = { id, ...D, minions:[mkEnemy(D.minion)], boss:makeBoss(D.boss, D), reward:null };
-  K.x = D.w/2; K.y = D.h - D.wall - 30; K.face = -Math.PI/2; K.inv = 1; K.hop = 0;
+  K.x = D.w/2; K.y = D.h - D.wall - 30; K.face = -Math.PI/2; K.inv = 2.5; K.hop = 0;   // a moment to look around before anything can hurt you
   clearScene(); resetCrew(); fade = .5; snapCam(); toast(`${D.name}. ${D.intro}`); sfx('door');
 }
 function leaveLevel() {
@@ -596,17 +597,66 @@ function showCard(html, wide = false) { $('card').innerHTML = html; $('card').cl
 /* start: a look at the whole neighborhood with signposts, then the camera drops down to Kevan */
 let introT = 0;
 const INTRO_HOLD = 3.6, INTRO_DROP = 1.4;
-function startGame() { newGame(); audioStart(); state = 'intro'; introT = 0; $('overlay').classList.add('hidden'); toast('Get Graham’s bat back from Arman’s hideout.'); }
+function startGame() { if (vw < 700) Z = Math.max(Z, .75);   // phones start closer in
+  newGame(); audioStart(); state = 'intro'; introT = 0; $('overlay').classList.add('hidden'); toast('Get Graham’s bat back from Arman’s hideout.'); }
 function skipIntro() { if (state === 'intro') introT = Math.max(introT, INTRO_HOLD); }
 function beginPlay() { state = 'play'; $('hud').style.display = 'block'; lastShown = ''; elapsed = 0; snapCam(); zOut = zs(); }
 function avatar(look) {   // draw a character into a small image for the intro card
   const c = document.createElement('canvas'); c.width = c.height = 96; ctx = c.getContext('2d'); ctx.setTransform(2.6, 0, 0, 2.6, 0, 0);
   drawPerson({ x:18.5, y:18, r:12, face:Math.PI/2, moving:false }, look, 0); ctx = mainCtx; return c.toDataURL();
 }
+function portrait(look, bad) {   // a front-facing head-and-shoulders picture for the start card
+  const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = bad ? '#f6e1de' : '#e4ebf8'; g.beginPath(); g.arc(48, 48, 48, 0, 7); g.fill();
+  g.save(); g.beginPath(); g.arc(48, 48, 48, 0, 7); g.clip();
+  if (look.cape) { g.fillStyle = look.cape; g.beginPath(); g.ellipse(48, 92, 40, 26, 0, 0, 7); g.fill(); }
+  g.fillStyle = look.shirt; g.beginPath(); g.ellipse(48, 96, 30, 26, 0, 0, 7); g.fill();
+  if (bad && look.trim) { g.strokeStyle = look.trim; g.lineWidth = 3; g.beginPath(); g.ellipse(48, 96, 30, 26, 0, Math.PI, 0); g.stroke(); }
+  g.fillStyle = SKIN; g.fillRect(42, 58, 12, 12);
+  if (look.hood) { g.fillStyle = look.hood; g.beginPath(); g.ellipse(48, 44, 25, 27, 0, 0, 7); g.fill(); }
+  g.fillStyle = SKIN; g.beginPath(); g.ellipse(48, 46, 17, 19, 0, 0, 7); g.fill();
+  if (!look.hood) { g.fillStyle = look.hair; g.beginPath(); g.ellipse(48, 36, 19, 13, 0, Math.PI, 0); g.fill();
+    g.beginPath(); g.ellipse(48, 34, 18, 9, 0, 0, 7); g.fill(); }
+  g.fillStyle = '#16181d'; for (const x of [41, 55]) { g.beginPath(); g.arc(x, 46, 2.2, 0, 7); g.fill(); }
+  g.strokeStyle = '#16181d'; g.lineWidth = 2; g.lineCap = 'round';
+  if (bad) { g.beginPath(); g.moveTo(37, 40); g.lineTo(44, 42.5); g.moveTo(59, 40); g.lineTo(52, 42.5); g.stroke();
+    g.beginPath(); g.arc(48, 59, 5, Math.PI*1.15, Math.PI*1.85); g.stroke(); }
+  else { g.beginPath(); g.arc(48, 51, 6, Math.PI*.2, Math.PI*.8); g.stroke(); }
+  if (look.crown) { g.fillStyle = '#f2b934'; g.strokeStyle = '#9a6f10'; g.lineWidth = 1.5; g.beginPath();
+    g.moveTo(32, 30); g.lineTo(34, 16); g.lineTo(41, 24); g.lineTo(48, 12); g.lineTo(55, 24); g.lineTo(62, 16); g.lineTo(64, 30); g.closePath(); g.fill(); g.stroke(); }
+  g.restore(); return c.toDataURL();
+}
+/* pause: Escape, P or the pause button */
+function pauseGame() {
+  if (state !== 'play') return; state = 'paused'; keys.up = keys.down = keys.left = keys.right = 0;
+  showCard(`<h1>Paused</h1><p>${MD().name} mode · ${goalText()}</p><div class="row-btns"><button id="go">Resume</button><button id="quit" class="ghost">Back to start</button></div>`);
+  $('go').onclick = resumeGame; $('quit').onclick = () => { state = 'title'; titleCard(); };
+}
+function resumeGame() { if (state !== 'paused') return; state = 'play'; $('overlay').classList.add('hidden'); $('hud').style.display = 'block'; lastShown = ''; uiKey = ''; }
+/* the top of the screen: panels first, then the boss's health, then messages, never on top of each other */
+function layoutUI() {
+  const vis = el => el.style.display !== 'none' && getComputedStyle(el).display !== 'none';
+  const hudEl = $('hud'), miniEl = $('mini'), b = $('boss'), t = $('toast'), zm = $('zoom');
+  const hud = vis(hudEl) ? hudEl.getBoundingClientRect() : { bottom:16, right:16 }, mini = vis(miniEl) ? miniEl.getBoundingClientRect() : { bottom:16, left:vw - 16 };
+  const narrow = vw < 700, bossOn = vis(b), side = Math.max(hud.right, vw - mini.left) + 12;
+  let y;
+  if (narrow) {
+    const top = Math.max(hud.bottom, mini.bottom) + 10;
+    Object.assign(b.style, { left:'16px', right:'16px', width:'auto', transform:'none', top:top + 'px' });
+    y = top + (bossOn ? b.offsetHeight + 8 : 0);
+  } else {
+    Object.assign(b.style, { left:'50%', right:'auto', transform:'translateX(-50%)', top:'16px', width:Math.max(220, Math.min(340, vw - 2*side)) + 'px' });
+    y = bossOn ? 16 + b.offsetHeight + 8 : 16;
+  }
+  let room = vw - 2*side;
+  if (isTouch) { zm.style.top = y + 'px'; room = Math.min(room, vw - 2*(16 + 40 + 12)); }   // pause and sound buttons sit at the right edge on phones
+  if (room < 240) { y = Math.max(y, hud.bottom + 10, isTouch ? 0 : mini.bottom + 10); room = vw - (isTouch ? 2*(16 + 40 + 12) : 32); }
+  t.style.top = y + 'px'; t.style.maxWidth = Math.min(560, room) + 'px';
+}
 function titleCard() {
-  const who = (img, name) => `<div class="who"><img src="${img}" alt=""><b>${name}</b></div>`;
-  const good = [who(avatar(KEVAN_LOOK), 'Kevan the Great'), ...ALLY_DEFS.map(a => who(avatar({ shirt:a.shirt, hair:a.hair }), a.name))].join('');
-  const bad = ENEMY_DEFS.map(e => who(avatar(badLook(e)), e.name)).join('');
+  const who = (img, name, hero) => `<div class="who${hero ? ' hero' : ''}"><img src="${img}" alt=""><b>${name}</b></div>`;
+  const good = [who(portrait(KEVAN_LOOK), 'Kevan the Great', 1), ...ALLY_DEFS.map(a => who(portrait({ shirt:a.shirt, hair:a.hair }), a.name))].join('');
+  const bad = ENEMY_DEFS.map(e => who(portrait(badLook(e), true), e.name)).join('');
   showCard(`<h1>Kevan the Great</h1><p>Get Graham’s bat back from Arman the T.</p>
     <div class="teams"><div><h2>Good guys</h2><div class="friends">${good}</div></div><div><h2>Bad guys</h2><div class="friends bad">${bad}</div></div></div>
     <div class="modes">${Object.entries(MODES).map(([k, v]) => `<button data-mode="${k}" class="${k === mode ? 'on' : ''}">${v.name}</button>`).join('')}</div>
@@ -634,7 +684,7 @@ const ICON = {
 };
 function updateHud() {
   const n = allies.filter(a => a.joined).length, g = goalText(), b = currentBoss();
-  const w = Math.floor(K.water), hr = K.hop <= 0 && K.hopCool <= 0, it = (q.torch ? 't' : '') + (q.key ? 'k' : '');
+  const w = Math.floor(K.water), hr = K.hop <= 0 && K.hopCool <= 0, it = (q.torch && !q.treeBurned ? 't' : '') + (q.key && !q.gateOpen ? 'k' : '');
   const key = [hearts, maxHearts, n, g, w, hr, it, b ? b.name + b.hp : ''].join('|'); if (key === lastShown) return; lastShown = key;
   $('water').innerHTML = `Water <b>${'●'.repeat(w)}<span style="color:#cfd6df">${'●'.repeat(WATER_MAX - w)}</span></b>`;
   $('hop').textContent = hr ? 'Hop ready' : 'Hop'; $('hop').classList.toggle('ready', hr);
@@ -642,8 +692,8 @@ function updateHud() {
   $('hearts').innerHTML = '♥'.repeat(Math.max(0, hearts)) + '<span style="color:#d5d8dd">' + '♥'.repeat(maxHearts - Math.max(0, hearts)) + '</span>';
   $('allies').textContent = `Friends ${n} of ${allies.length}`; $('goal').textContent = g;
   $('items').style.display = it ? 'flex' : 'none';
-  $('items').innerHTML = (q.torch ? `<span>${ICON.torch}Torch</span>` : '') + (q.key ? `<span>${ICON.key}Key</span>` : '');
-  $('boss').style.display = b ? 'block' : 'none';
+  $('items').innerHTML = (q.torch && !q.treeBurned ? `<span>${ICON.torch}Torch</span>` : '') + (q.key && !q.gateOpen ? `<span>${ICON.key}Key</span>` : '');
+  $('boss').style.display = b ? 'flex' : 'none';
   if (b) { $('bossName').textContent = b.name; $('bossFill').style.width = (100 * Math.max(0, b.hp) / b.max) + '%'; }
 }
 
@@ -759,7 +809,7 @@ function updateArman(e, dt) {   // the final boss: stalks, winds up, charges, an
     else { e.x = nx; e.y = ny; e.moving = true; if (Math.random() < .6) parts.push({ x:e.x, y:e.y + 20, vx:(Math.random()-.5)*40, vy:(Math.random()-.5)*40, life:.4, max:.4, color:'#d9c9a0', size:3 + Math.random()*3 }); } }
   else if (e.mode === 'dizzy') { e.moving = false; if (e.t <= 0) { e.mode = 'stalk'; e.t = e.hp > e.max*.45 ? 2.2 : 1.5; } }
   if (e.mode !== 'charge' && !inEll(e.x, e.y, meadow, .92)) { e.x = px; e.y = py; }
-  if (e.mode !== 'dizzy' && dist(e, K) < 34 + K.r) hurt(e);
+  if (e.mode !== 'dizzy' && dist(e, K) < 42 + K.r) hurt(e);
 }
 function updateBeast(b, dt) {   // walks at you, opens its mouth, then breathes fire; only the open mouth takes water
   b.t -= dt; const fast = b.hp <= b.max*.4, F = MD().fire, FIRE_LEN = F.len, FIRE_ARC = F.arc;
@@ -809,7 +859,7 @@ function takeBat() {
   if (q.fenceUp) { q.fenceUp = false;   // Arman bursts out through his own fence
     for (let i = 0; i < 40; i++) { const a = i/40*Math.PI*2; burst(meadow.x + Math.cos(a)*meadow.rx, meadow.y + Math.sin(a)*meadow.ry, '#8a6a44', 3, 70); } }
   enemies.forEach(e => { if (!e.boss && !e.active) Object.assign(e, { active:true, x:e.wp[0][0], y:e.wp[0][1], mode:'patrol', stun:0 }); });
-  Object.assign(arman, { mode:'chaser', stun:2.5, soaked:true, r:20, look:{ ...arman.look, size:1.75 } });   // same size on screen, slimmer for squeezing through the woods
+  Object.assign(arman, { mode:'chaser', stun:2.5, soaked:true, r:20, look:{ ...arman.look, size:2.2 } });   // same size on screen, slimmer for squeezing through the woods
   shake = .3; toast('Got the bat! Arman’s crew is after you. Run home!');
 }
 
@@ -852,7 +902,7 @@ function update(dt) {
   for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.x += s.vx*dt; s.y += s.vy*dt; s.d += SHOT_SPEED*dt;
     if (Math.random() < .7) parts.push({ x:s.x, y:s.y, vx:(Math.random()-.5)*30, vy:(Math.random()-.5)*30, life:.25, max:.25, color:'#9fd2f2', size:s.friend ? 1.8 : 2.4 });
     const b = currentBoss();
-    if (bossHittable(b) && Math.hypot(b.x - s.x, b.y - s.y) < (b.kind === 'arman' ? 36 : b.r + 6)) { shots.splice(i, 1); bossHit(b, s); continue; }
+    if (bossHittable(b) && Math.hypot(b.x - s.x, b.y - s.y) < (b.kind === 'arman' ? 46 : b.r + 6)) { shots.splice(i, 1); bossHit(b, s); continue; }
     const e = minions().find(e => e.stun <= 0 && Math.hypot(e.x - s.x, e.y - s.y) < (e.boss ? 36 : 22));
     if (e) { soak(e, Math.atan2(s.vy, s.vx), !s.friend); shots.splice(i, 1); continue; }
     if (s.d > SHOT_RANGE || collides(s.x, s.y, 3)) { splash(s.x, s.y); shots.splice(i, 1); } }
@@ -1171,20 +1221,27 @@ const clampView = (v, lo, hi) => hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min
 let curZ = 1, zOut = 0;
 function draw(dt) {
   const L = inside, fe = focus ? Math.max(0, Math.min(1, (focus.max - focus.t) / .12, focus.t / .2)) : 0;
-  const want = FIGHT.includes(arman.mode) ? Math.max(zs(), Math.min(1.1, vw / 900)) : zs();   // move in close for the Arman fight
+  const narrow = vw < 700, portrait = vh > vw*1.15;
+  const want = FIGHT.includes(arman.mode) ? Math.max(zs(), narrow ? .85 : Math.min(1.1, vw / 900)) : zs();   // move in close for the Arman fight
   zOut = zOut ? zOut + (want - zOut) * Math.min(1, 3*dt) : want;
   const intro = state === 'intro', ip = intro ? Math.max(0, Math.min(1, (introT - INTRO_HOLD) / INTRO_DROP)) : 1, ie = ip*ip*(3 - 2*ip);
-  const IB = [345 - 340, 200 - 200, 2230 + 230, 1673 + 260], fitZ = Math.min(vw / (IB[2] - IB[0]), vh / (IB[3] - IB[1]));   // frame the quest spots
-  const base = L ? Math.min(1.5, vw / (L.w + 40), vh / (L.h + 40)) : intro ? Math.exp(Math.log(fitZ)*(1 - ie) + Math.log(zs())*ie) : zOut;
+  const IB = portrait ? [345 - 50, 200 - 140, 2230 + 50, 1673 + 180] : [345 - 340, 200 - 200, 2230 + 230, 1673 + 260], fitZ = Math.min(vw / (IB[2] - IB[0]), vh / (IB[3] - IB[1]));   // frame the quest spots
+  // levels: fit the whole room below the top panels; on a phone, zoom in and follow Kevan instead
+  let levelZ = 0, follow = false;
+  if (L) { levelZ = Math.min(1.5, vw / (L.w + 40), (vh - (narrow ? 0 : 100)) / (L.h + 40));
+    if (levelZ < .6) { levelZ = Math.min(.9, Math.max(levelZ, vw / 520)); follow = true; } }
+  const base = L ? levelZ : intro ? Math.exp(Math.log(fitZ)*(1 - ie) + Math.log(zs())*ie) : zOut;
   const z = base * (1 + (L ? .35 : .7)*fe), t = performance.now() / 1000, sc = z * dpr, viewW = vw / z, viewH = vh / z; curZ = z;
   const fx = focus ? focus.x : K.x, fy = focus ? focus.y : K.y, k = Math.min(1, (focus ? 10 : 6) * dt);
   if (intro) { cam.x = (IB[0] + IB[2])/2*(1 - ie) + K.x*ie; cam.y = (IB[1] + IB[3])/2*(1 - ie) + K.y*ie; }
   else { cam.x += (fx - cam.x)*k; cam.y += (fy - cam.y)*k; }
   const [b0, b1, b2, b3] = L ? [-20, -20, L.w + 20, L.h + 20] : [X0, Y0, X1, Y1];
-  let tx = clampView(cam.x - viewW/2, b0, b2 - viewW), ty = clampView(cam.y - viewH/2, b1, b3 - viewH);
+  const lift = isTouch && !intro ? 70 / z : 0;   // on phones, keep Kevan above the thumb controls
+  let tx = clampView(cam.x - viewW/2, b0, b2 - viewW), ty = clampView(cam.y + lift - viewH/2, b1, b3 - viewH);
+  if (L && !follow) ty -= 50 / z;   // sit the room below the top panels
   if (shake > 0) { tx += (Math.random() - .5)*shake*30; ty += (Math.random() - .5)*shake*30; }
   const cx = Math.round(tx * sc) / sc, cy = Math.round(ty * sc) / sc;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = L ? '#141110' : '#7f9c66'; ctx.fillRect(0, 0, vw, vh);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = L ? '#141110' : '#9fbd83'; ctx.fillRect(0, 0, vw, vh);
   ctx.setTransform(sc, 0, 0, sc, -cx*sc, -cy*sc);
   if (L) ctx.drawImage(L.bg, 0, 0, L.w, L.h);
   else { for (const tl of tiles) { if (tl.x > cx + viewW || tl.x + tl.w < cx || tl.y > cy + viewH || tl.y + tl.h < cy) continue;
@@ -1273,17 +1330,17 @@ function snapCam() { cam.x = K.x; cam.y = K.y; }
 /* ---------- opening signposts ---------- */
 function drawSignposts(z, a, t) {
   const fs = 15 / z, r = 13 / z, posts = [
-    [CORNER.x + CORNER.w/2, CORNER.y + CORNER.h/2, '1', 'Corner house'],
+    [CORNER.x + CORNER.w/2, CORNER.y + CORNER.h/2, '1', 'Corner house', 0, 1],
     [RED_TREE.x, RED_TREE.y, '2', 'Red tree'],
     [meadow.x, meadow.y, '3', 'Arman’s hideout'],
     [homeZone.x + homeZone.w/2, homeZone.y + homeZone.h/2, '', 'Start here', 1] ];
   ctx.save(); ctx.globalAlpha = a; ctx.textBaseline = 'middle';
-  for (const [x, y, n, label, below] of posts) {
+  for (const [x, y, n, label, below, leftAlign] of posts) {
     const cy = y + (below ? 50 : -46)/z + Math.sin(t*2.4 + x)*3/z, col = n ? '#e3b341' : '#2f5fd0';
     ctx.strokeStyle = 'rgba(22,24,29,.85)'; ctx.lineWidth = 2/z; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, cy + (below ? -r : r)); ctx.stroke();
     ctx.fillStyle = 'rgba(22,24,29,.85)'; ctx.beginPath(); ctx.arc(x, y, 3.5/z, 0, 7); ctx.fill();
     ctx.font = `600 ${fs}px system-ui,-apple-system,sans-serif`;
-    const tw = ctx.measureText(label).width, w = r*2 + 8/z + tw + 12/z, x0 = x - w/2;
+    const tw = ctx.measureText(label).width, w = r*2 + 8/z + tw + 12/z, x0 = leftAlign ? x - r - 3/z : x - w/2;
     ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(x0, cy - r - 3/z, w, r*2 + 6/z, r + 3/z); ctx.fill();
     ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
@@ -1380,6 +1437,7 @@ function setMuted(m) {
 }
 setMuted(AU.muted);
 $('mute').onclick = e => { audioStart(); setMuted(!AU.muted); e.currentTarget.blur(); };
+$('pause').onclick = e => { e.currentTarget.blur(); pauseGame(); };
 // on-screen buttons never keep keyboard focus, so Space only ever fires the water blaster
 document.querySelectorAll('#zoom button').forEach(b => { b.tabIndex = -1; b.addEventListener('mousedown', e => e.preventDefault()); });
 addEventListener('keyup', e => { if (e.key === ' ' && state === 'play') e.preventDefault(); });
@@ -1459,6 +1517,8 @@ placeJoy(...joyHome());
 const map = { ArrowUp:'up', w:'up', W:'up', ArrowDown:'down', s:'down', S:'down', ArrowLeft:'left', a:'left', A:'left', ArrowRight:'right', d:'right', D:'right' };
 addEventListener('keydown', e => { if (map[e.key]) { keys[map[e.key]] = 1; e.preventDefault(); }
   if (state === 'intro') { skipIntro(); return; }
+  if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (state === 'play') pauseGame(); else if (state === 'paused') resumeGame(); return; }
+  if (e.key === 'Enter' && state === 'paused') { resumeGame(); return; }
   if (e.key === 'Enter' && state !== 'play') startGame();
   if (e.key === ' ' && state === 'play') { e.preventDefault(); if (!e.repeat) shoot(); }
   if (e.key === 'Shift' && state === 'play' && !e.repeat) hop();
@@ -1487,7 +1547,7 @@ function frame(now, manual) {
   const drag = Math.pow(.9, gdt * 60);
   for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.x += p.vx*gdt; p.y += p.vy*gdt; if (!p.fire) { p.vx *= drag; p.vy *= drag; } if ((p.life -= gdt) <= 0) parts.splice(i, 1); }
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
-  draw(dt); drawMini(now / 1000); if (!manual) requestAnimationFrame(frame);
+  draw(dt); drawMini(now / 1000); layoutUI(); if (!manual) requestAnimationFrame(frame);
 }
 resize(); newGame(); titleCard(); requestAnimationFrame(frame);
 window.G = { collides, get K() { return K; }, get enemies() { return enemies; }, get allies() { return allies; }, bat: () => bat,
