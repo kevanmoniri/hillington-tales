@@ -123,7 +123,7 @@
 (() => {
 'use strict';
 /* world bounds: the original neighborhood sits at 0..2600 x 0..1900; the rest was added around it */
-const X0 = -300, Y0 = -650, X1 = 3400, Y1 = 2700;
+const X0 = -300, Y0 = -1300, X1 = 3400, Y1 = 2700;
 const cv = document.getElementById('c'), mainCtx = cv.getContext('2d');
 let ctx = mainCtx;
 let dpr = 1, vw = 0, vh = 0, SCALE = 1.3, Z = .5;
@@ -152,13 +152,13 @@ const angDiff = (a, b) => { const d = a - b; return Math.atan2(Math.sin(d), Math
 /* ---------- the neighborhood ---------- */
 const hill      = [[230,1420],[900,1450],[1500,1530],[2000,1660],[2300,1700],[2600,1640],[2850,1560],[3080,1500]];  // Hillington Ct
 const hillEnd   = { x:3080, y:1500, r:70 };
-const adams     = [[620,-650],[500,-300],[430,0],[330,300],[250,800],[230,1420],[150,1900],[80,2700]];             // Adams Hill Rd
+const adams     = [[800,-1300],[690,-900],[620,-650],[500,-300],[430,0],[330,300],[250,800],[230,1420],[150,1900],[80,2700]];             // Adams Hill Rd
 const southCt   = [[1170,1490],[1150,1700],[1090,1900]];                                                          // the court south of the house
 const southEnd  = { x:1070, y:1960, r:62 };
-const northLane = [[2000,-650],[2120,-380],[2450,-270],[3000,-330],[3400,-300]];
+const northLane = [[1740,-1300],[1900,-900],[2000,-650],[2120,-380],[2450,-270],[3000,-330],[3400,-300]];
 const poolDrive = [[2050,1672],[2010,1880],[1960,2010]];
-const wod       = [[668,-650],[3400,1132]];                                                                       // W&OD Trail
-const meadowlark= [[1400,-186],[1380,-400],[1420,-650]];
+const wod       = [[-300,-1281],[3400,1132]];                                                                       // W&OD Trail
+const meadowlark= [[1400,-186],[1380,-400],[1420,-650],[1450,-900],[1480,-1300]];
 const trail     = [[1650,1490],[1600,1250],[1680,1000],[1760,780],[1800,620]];
 const link      = [[1420,1100],[1660,1065]];
 const shortcut  = [[1250,990],[1290,850],[1380,720],[1440,590],[1495,470]];                                       // hidden
@@ -166,6 +166,10 @@ const lawn      = { x:1230, y:1110, rx:230, ry:130 };
 const meadow    = { x:1850, y:430,  rx:380, ry:230 };
 const creek = (() => { const [a, b] = wod, L = Math.hypot(b[0]-a[0], b[1]-a[1]), ux = (b[0]-a[0])/L, uy = (b[1]-a[1])/L, pts = [];
   for (let d = 150; d <= L + 90; d += 90) { const off = 120 + Math.sin(d/140)*30; pts.push([a[0] + ux*d + uy*off, a[1] + uy*d - ux*off]); } return pts; })();
+// Difficult Run: a wider creek north of the W&OD, crossed by the Meadowlark Connector Trail. Kevan can wade in it.
+const difficultRun = [[-300,-560],[200,-620],[520,-700],[800,-720],[1100,-650],[1400,-600],[1650,-660],[1720,-760],[1760,-900],[1790,-1300]];
+const inRun = (x, y) => polyDist(x, y, difficultRun) < 22;
+const POLE = { x:1150, y:lerpPoly(difficultRun, 0, 1150) };
 const pools = [{ x:700, y:1765, w:84, h:50 }, { x:2025, y:2065, w:70, h:48 }];
 const bench = { x:2866, y:786, w:32, h:14 };
 const homeZone = { x:960, y:1346, w:300, h:82 };
@@ -262,7 +266,7 @@ const spots = [...ALLY_DEFS.map(a => [a.x, a.y]), ...ENEMY_DEFS.flatMap(e => e.w
 function cleared(x, y) {
   return polyDist(x,y,hill) < 300 || polyDist(x,y,adams) < 190 || polyDist(x,y,southCt) < 230 || polyDist(x,y,northLane) < 190 ||
     polyDist(x,y,poolDrive) < 60 || polyDist(x,y,wod) < 80 || polyDist(x,y,meadowlark) < 45 || polyDist(x,y,trail) < 62 ||
-    polyDist(x,y,link) < 62 || polyDist(x,y,shortcut) < 34 || polyDist(x,y,creek) < 26 ||
+    polyDist(x,y,link) < 62 || polyDist(x,y,shortcut) < 34 || polyDist(x,y,creek) < 26 || polyDist(x,y,difficultRun) < 50 ||
     inEll(x,y,lawn,1.08) || inEll(x,y,meadow,1.08) || Math.hypot(x-hillEnd.x, y-hillEnd.y) < 300 ||
     Math.hypot(x-southEnd.x, y-southEnd.y) < 260 || Math.hypot(x-1930, y-2080) < 190 || Math.hypot(x-2870, y-790) < 70 ||
     spots.some(s => Math.hypot(x-s[0], y-s[1]) < 80);
@@ -358,6 +362,12 @@ function drawStatic(g, b, R) {
   for (const f of flowers) { if (!inB(f.x, f.y, 10)) continue; g.fillStyle = f.c; g.beginPath(); g.arc(f.x, f.y, 1.8, 0, 7); g.fill(); }
   // Piney Branch creek
   line(creek, 26, '#7d9f86'); line(creek, 20, '#6f9fbf'); line(creek, 11, '#8dbbd6'); line(creek, 3, 'rgba(255,255,255,.35)');
+  // Difficult Run: muddy banks, deeper water, a few rocks
+  line(difficultRun, 64, '#a69873'); line(difficultRun, 52, '#7d9f86'); line(difficultRun, 44, '#5a8fb6'); line(difficultRun, 28, '#6fa6c9');
+  line(difficultRun, 10, '#93c2dd'); g.setLineDash([10, 22]); line(difficultRun, 2, 'rgba(255,255,255,.5)'); g.setLineDash([]);
+  { const rr = mulberry32(61); for (let i = 0; i < 26; i++) { const k = Math.floor(rr()*(difficultRun.length - 1)), a = difficultRun[k], b = difficultRun[k+1], t = rr();
+      const x = a[0] + (b[0]-a[0])*t, y = a[1] + (b[1]-a[1])*t + (rr() - .5)*40; if (!inB(x, y, 20)) continue;
+      g.fillStyle = rr() < .5 ? '#8d8a80' : '#a19d92'; g.beginPath(); g.ellipse(x, y, 4 + rr()*6, 3 + rr()*4, rr()*3, 0, 7); g.fill(); } }
   // dirt trails (the shortcut is faint and mostly under canopy)
   for (const p of [trail, link, meadowlark]) line(p, 36, '#c4ad80');
   for (const p of [trail, link, meadowlark]) line(p, 26, '#d6c297');
@@ -414,8 +424,8 @@ const MAP_LABELS = (() => {
   return [
     ['Hillington Ct', 560, 1444, .045, road], ['Hillington Ct', 1780, 1595, .25, road], ['Hillington Ct', 2720, 1600, -.31, road],
     ['Adams Hill Rd', 268, 620, -1.41, road], ['Adams Hill Rd', 465, -150, -1.34, road],
-    ['W&OD Trail', ...W(700, 0), wa, '#fff'], ['W&OD Trail', ...W(2350, 0), wa, '#fff'], ['Piney Branch', ...W(1500, 160), wa, '#3b6a8a'],
-    ['Meadowlark Connector Trail', 1440, -470, 0, land, 'left'], ['Patriarch Bench', bench.x + 16, bench.y + 44, 0, land],
+    ['W&OD Trail', ...W(1855, 0), wa, '#fff'], ['W&OD Trail', ...W(3505, 0), wa, '#fff'], ['Piney Branch', ...W(2655, 160), wa, '#3b6a8a'],
+    ['Meadowlark Connector Trail', 1440, -300, 0, land, 'left'], ['Difficult Run', 958, -730, .23, '#3b6a8a'], ['Patriarch Bench', bench.x + 16, bench.y + 44, 0, land],
     ['Arman’s hideout', meadow.x, meadow.y - 196, 0, '#56652f'],
   ].map(([t, x, y, a, col, al]) => col === road   // street names sit on the grass beside the road, not under the players
     ? [t, x - Math.sin(a)*64, y + Math.cos(a)*64, a, land, al] : [t, x, y, a, col, al]);
@@ -476,6 +486,7 @@ function scheduleTiles() {
 
 /* ---------- game state ---------- */
 let state = 'title', K, allies, enemies, arman, bat, hearts, maxHearts, elapsed, toastT = 0, hist, lastShown = '', focus = null, lastFocus = -9;
+let fishLog = [], deer = [];
 let q = { fenceUp:true }, inside = null, hints = {}, shortcutFound = false, portalLock = null, fade = 0, shake = 0, hurtFlash = 0, burnT = 0, justKO = false;
 const cam = { x:HOME_SPAWN[0], y:HOME_SPAWN[1] }, parts = [], shots = [], clods = [], volley = [];
 const keys = { up:0, down:0, left:0, right:0 };
@@ -494,7 +505,7 @@ const mkEnemy = d => ({ ...d, look:{ ...badLook(d), size:1 }, x:d.wp[0][0], y:d.
 function newGame() {
   hearts = maxHearts = MD().hearts; elapsed = 0; parts.length = shots.length = clods.length = volley.length = 0; focus = null; shortcutFound = false;
   q = { torch:false, treeBurned:false, houseDone:false, tunnelDone:false, key:false, gateOpen:false, fenceUp:true, cageOpen:false };
-  hints = {}; inside = null; portalLock = null; burnT = 0; fade = 0; justKO = false;
+  hints = {}; inside = null; portalLock = null; burnT = 0; fade = 0; justKO = false; fishLog = []; makeDeer();
   allies = ALLY_DEFS.map(d => ({ ...d, look:{ shirt:d.shirt, hair:d.hair }, hx:d.x, hy:d.y, r:12, face:Math.PI/2, joined:false, moving:false }));
   bat = { x:BAT_HOME[0], y:BAT_HOME[1] };
   K = { x:HOME_SPAWN[0], y:HOME_SPAWN[1], r:12, face:-Math.PI/2, inv:0, hasBat:false, moving:false,
@@ -573,11 +584,12 @@ function levelCollides(L, x, y, r) {
 function makeBoss(kind, D) {
   if (kind === 'beast') return { kind, name:'Basement Beast', x:D.w/2, y:200, r:48, face:Math.PI/2, hp:Math.round(8*MD().hp), max:Math.round(8*MD().hp), mode:'walk', t:2.4, mouth:0, bias:1, flash:0, moving:false };
   const [x, y] = D.holes[1];
-  return { kind, name:'Big Mole', hole:1, x, y, r:28, face:Math.PI/2, hp:Math.round(10*MD().hp), max:Math.round(10*MD().hp), up:0, upMax:1.9, pop:0, tele:3.5, threw:false, flash:0 };
+  return { kind, name:'Big Mole', hole:1, x, y, r:32, face:Math.PI/2, hp:Math.round(10*MD().hp), max:Math.round(10*MD().hp), up:0, upMax:1.9, pop:0, tele:3.5, threw:false, flash:0 };
 }
 function resetCrew() { hist = [{ x:K.x, y:K.y }]; allies.forEach(a => { if (a.joined) { a.x = K.x; a.y = K.y; } }); }
 function clearScene() { shots.length = clods.length = volley.length = parts.length = 0; focus = null; }
 function enterLevel(id) {
+  if (K.riding) dismount(2);
   const D = LEVEL_DEFS[id];
   if (!D.bg) D.bg = renderLevelBG(id, D);
   inside = { id, ...D, minions:[mkEnemy(D.minion)], boss:makeBoss(D.boss, D), reward:null };
@@ -673,26 +685,36 @@ function endGame() {
   const got = goals.filter(g => g[0]).length;
   showCard(`<h1>Graham has his bat back.</h1><p class="mode">${MD().name} mode</p>
     <div class="stars" aria-label="${got} of 3 stars">${'★'.repeat(got)}<span class="off">${'★'.repeat(3 - got)}</span></div>
-    <ul class="goals">${goals.map(([ok, txt]) => `<li class="${ok ? 'got' : ''}">${txt}</li>`).join('')}</ul>
+    <ul class="goals">${goals.map(([ok, txt]) => `<li class="${ok ? 'got' : ''}">${txt}</li>`).join('')}</ul>${fishLog.length ? `<p>Caught in Difficult Run: ${catchSummary()}.</p>` : ''}
     <button id="go">Play again</button>`);
   $('go').onclick = startGame; sfx('win');
 }
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); toastT = 2.4 + msg.length / 40; }
+const BTN = {
+  splash:'<svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5c3.6 4.6 6.5 8.3 6.5 11.8a6.5 6.5 0 0 1-13 0C5.5 10.8 8.4 7.1 12 2.5z"/></svg>Splash',
+  fish:'<svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M3 12c3-4 8-5.5 12-3l4-3v12l-4-3c-4 2.5-9 1-12-3z"/><circle cx="8" cy="11" r="1.2" fill="#2f5fd0"/></svg>Fish',
+  hop:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg>Hop',
+  off:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg>Jump off',
+};
 const ICON = {
+  fish:'<svg width="16" height="16" viewBox="0 0 24 24" fill="#3d8fd6"><path d="M3 12c3-4 8-5.5 12-3l4-3v12l-4-3c-4 2.5-9 1-12-3z"/></svg>',
   torch:'<svg width="16" height="16" viewBox="0 0 16 16"><rect x="6.9" y="7.5" width="2.4" height="8" rx="1" fill="#8a5a26"/><path d="M8.1 1c2.2 2.1 3.2 3.6 3.2 5.3a3.2 3.2 0 0 1-6.4 0c0-1.3.8-2.1 1.5-2.8.2 1 .7 1.6 1.2 1.7C7.3 3.8 7.6 2.4 8.1 1z" fill="#f29a38"/></svg>',
   key:'<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="4.8" cy="8" r="3.1" fill="none" stroke="#c99a1e" stroke-width="2"/><path d="M8 8h6.6M12.2 8v2.6M14.4 8v2" stroke="#c99a1e" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
 };
 function updateHud() {
   const n = allies.filter(a => a.joined).length, g = goalText(), b = currentBoss();
-  const w = Math.floor(K.water), hr = K.hop <= 0 && K.hopCool <= 0, it = (q.torch && !q.treeBurned ? 't' : '') + (q.key && !q.gateOpen ? 'k' : '');
-  const key = [hearts, maxHearts, n, g, w, hr, it, b ? b.name + b.hp : ''].join('|'); if (key === lastShown) return; lastShown = key;
+  const w = Math.floor(K.water), hr = K.hop <= 0 && K.hopCool <= 0, it = (q.torch && !q.treeBurned ? 't' : '') + (q.key && !q.gateOpen ? 'k' : '') + (q.pole ? 'f' + fishLog.length : ''), cf = canFish();
+  const key = [hearts, maxHearts, n, g, w, hr, it, cf, !!K.riding, b ? b.name + b.hp : ''].join('|'); if (key === lastShown) return; lastShown = key;
   $('water').innerHTML = `Water <b>${'●'.repeat(w)}<span style="color:#cfd6df">${'●'.repeat(WATER_MAX - w)}</span></b>`;
   $('hop').textContent = hr ? 'Hop ready' : 'Hop'; $('hop').classList.toggle('ready', hr);
   $('bHop').classList.toggle('wait', !hr); $('bSplash').classList.toggle('wait', w < 1);
   $('hearts').innerHTML = '♥'.repeat(Math.max(0, hearts)) + '<span style="color:#d5d8dd">' + '♥'.repeat(maxHearts - Math.max(0, hearts)) + '</span>';
   $('allies').textContent = `Friends ${n} of ${allies.length}`; $('goal').textContent = g;
   $('items').style.display = it ? 'flex' : 'none';
-  $('items').innerHTML = (q.torch && !q.treeBurned ? `<span>${ICON.torch}Torch</span>` : '') + (q.key && !q.gateOpen ? `<span>${ICON.key}Key</span>` : '');
+  $('items').innerHTML = (q.torch && !q.treeBurned ? `<span>${ICON.torch}Torch</span>` : '') + (q.key && !q.gateOpen ? `<span>${ICON.key}Key</span>` : '')
+    + (q.pole ? `<span>${ICON.fish}${fishLog.length ? 'Fish ' + fishLog.length : 'Fishing pole'}</span>` : '');
+  $('bSplash').innerHTML = cf ? BTN.fish : BTN.splash; $('bSplash').setAttribute('aria-label', cf ? 'Fish' : 'Splash');
+  $('bHop').innerHTML = K.riding ? BTN.off : BTN.hop;
   $('boss').style.display = b ? 'flex' : 'none';
   if (b) { $('bossName').textContent = b.name; $('bossFill').style.width = (100 * Math.max(0, b.hp) / b.max) + '%'; }
 }
@@ -706,6 +728,7 @@ const vulnerable = b => b.kind === 'beast' ? b.mode === 'roar' && b.mouth > .5 :
 function targets() { const t = minions().filter(e => e.stun <= 0), b = currentBoss(); if (bossHittable(b)) t.push(b); return t; }
 function fire(x, y, a, friend) { shots.push({ x:x + Math.cos(a)*16, y:y + Math.sin(a)*16, vx:Math.cos(a)*SHOT_SPEED, vy:Math.sin(a)*SHOT_SPEED, d:0, friend }); }
 function shoot() {
+  if (state === 'play' && canFish()) { fishAction(); return; }
   if (state !== 'play' || K.water < 1) return;
   K.water--; K.shootT = .2; sfx('shoot');
   let a = K.face, best = null, bd = 1e9;   // gentle aim help toward a bad guy roughly in front of Kevan
@@ -746,6 +769,10 @@ function bossDown(b) {
 /* ---------- getting hurt: lose a heart; lose them all and you rest at home ---------- */
 function hurt(src) {
   if (K.inv > 0 || K.hop > 0 || state !== 'play') return false;
+  if (K.riding) {   // the buck takes the hit: whoever ran into you goes flying, and the buck bolts
+    const d = K.riding; dismount(3); d.mode = 'flee'; d.t = 1.6; K.inv = 1.2; shake = .2;
+    if (src && src.stun !== undefined && src.kind !== 'beast' && src.kind !== 'mole') { src.stun = Math.max(src.stun, 2.2); src.soaked = false; }
+    burst(K.x, K.y, '#c9a46b', 14, 120); toast('The buck bowled them over and ran off!'); return false; }
   hearts--; K.inv = MD().safe; hurtFlash = .4; shake = .2; sfx('hurt');
   const a = Math.atan2(K.y - src.y, K.x - src.x);
   for (let s = 0; s < 8; s++) { const nx = K.x + Math.cos(a)*5, ny = K.y + Math.sin(a)*5; if (collides(nx, ny, K.r)) break; K.x = nx; K.y = ny; }
@@ -754,7 +781,7 @@ function hurt(src) {
   return true;
 }
 function knockedOut() {
-  justKO = true; inside = null; hearts = maxHearts; sfx('rest');
+  justKO = true; inside = null; hearts = maxHearts; sfx('rest'); if (K.riding) dismount(2); K.fishing = null;
   K.x = HOME_SPAWN[0]; K.y = HOME_SPAWN[1]; K.inv = 2; K.hop = 0; K.face = -Math.PI/2;
   if (K.hasBat) { K.hasBat = false; bat.x = BAT_HOME[0]; bat.y = BAT_HOME[1]; Object.assign(arman, { mode:'down', x:1850, y:470, stun:0 }); }
   if (FIGHT.includes(arman.mode)) Object.assign(arman, { mode:'pace', hp:arman.max, x:arman.wp[0][0], y:arman.wp[0][1] });
@@ -764,7 +791,7 @@ function knockedOut() {
 
 /* ---------- hop: a quick jump forward; nobody can tag you mid-air ---------- */
 const HOP_TIME = .5, HOP_COOL = 1.2;
-function hop() { if (state !== 'play' || K.hop > 0 || K.hopCool > 0) return; K.hop = HOP_TIME; K.hopCool = HOP_COOL; sfx('hop'); burst(K.x, K.y + 6, '#e8e2cf', 8, 60); }
+function hop() { if (state !== 'play' || K.hop > 0 || K.hopCool > 0) return; if (K.riding) dismount(1.5); K.hop = HOP_TIME; K.hopCool = HOP_COOL; sfx('hop'); burst(K.x, K.y + 6, '#e8e2cf', 8, 60); }
 const hopLift = () => K.hop > 0 ? Math.sin(Math.PI * (1 - K.hop / HOP_TIME)) * 18 : 0;
 
 /* ---------- movement and bad guys ---------- */
@@ -863,6 +890,118 @@ function takeBat() {
   shake = .3; toast('Got the bat! Arman’s crew is after you. Run home!');
 }
 
+/* ---------- fishing in Difficult Run ---------- */
+const CATCH = [['bluegill', 34], ['bass', 26], ['trout', 18], ['catfish', 12], ['eel', 10]];
+const canFish = () => q.pole && !inside && !K.riding && !K.hasBat && inRun(K.x, K.y)
+  && !enemies.some(e => e.active && (e.mode === 'chase' || e.mode === 'chaser') && e.stun <= 0 && dist(e, K) < 320);
+function fishAction() {
+  if (!K.fishing) {   // cast: the bobber lands in the water in front of Kevan
+    let bx = null, by = null;
+    for (let d = 90; d >= 30; d -= 10) { const x = K.x + Math.cos(K.face)*d, y = K.y + Math.sin(K.face)*d; if (inRun(x, y)) { bx = x; by = y; break; } }
+    if (bx === null) { bx = K.x + Math.cos(K.face)*28; by = K.y + Math.sin(K.face)*28; }
+    K.fishing = { x:bx, y:by, t:1.4 + Math.random()*2.6, bite:0 }; sfx('cast'); splash(bx, by, 6);
+    hintOnce('fish1', isTouch ? 'Wait for the bobber to dip, then tap Fish again.' : 'Wait for the bobber to dip, then press Space again.'); return;
+  }
+  if (K.fishing.bite > 0) {
+    let r = Math.random()*100, name = CATCH[0][0]; for (const [n, w] of CATCH) { if ((r -= w) <= 0) { name = n; break; } }
+    const f = K.fishing; K.fishing = null; fishLog.push(name); sfx('item'); splash(f.x, f.y, 20); lastFocus = elapsed;
+    focus = { t:.9, max:.9, x:(K.x + f.x)/2, y:(K.y + f.y)/2, word: name === 'eel' ? 'AN EEL!' : 'CATCH!', color:'#bfe3fa', label:`Kevan caught ${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}` };
+  } else { toast('Too early! The fish swam off.'); K.fishing = null; }
+}
+function updateFishing(dt) {
+  const f = K.fishing; if (!f) return;
+  if (f.bite > 0) { if ((f.bite -= dt) <= 0) { K.fishing = null; toast('It got away. Cast again!'); } return; }
+  if ((f.t -= dt) <= 0) { f.bite = .9 * MD().win + .25; sfx('bite'); splash(f.x, f.y, 8); }
+}
+function catchSummary() {
+  const n = {}; for (const f of fishLog) n[f] = (n[f] || 0) + 1;
+  const plural = (k, c) => c === 1 || k === 'bass' || k === 'trout' || k === 'catfish' ? k : k + 's';
+  return Object.entries(n).map(([k, c]) => `${c} ${plural(k, c)}`).join(', ');
+}
+function drawLine(t) {
+  const f = K.fishing, tx = K.x + Math.cos(K.face)*24, ty = K.y + Math.sin(K.face)*24 - 4, dip = f.bite > 0;
+  ctx.strokeStyle = '#6b4a1f'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(K.x + Math.cos(K.face)*8, K.y + Math.sin(K.face)*8); ctx.lineTo(tx, ty); ctx.stroke();
+  const by = f.y + (dip ? 3 : Math.sin(t*3)*1.2);
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo((tx + f.x)/2, Math.max(ty, by) + 10, f.x, by); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 2; i++) { const ph = (t*(dip ? 2.5 : .8) + i*.5) % 1; ctx.globalAlpha = 1 - ph; ctx.beginPath(); ctx.ellipse(f.x, f.y + 2, 5 + ph*14, 3 + ph*7, 0, 0, 7); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(f.x, by, dip ? 2.6 : 4, 0, 7); ctx.fill();
+  if (!dip) { ctx.fillStyle = '#d8453b'; ctx.beginPath(); ctx.arc(f.x, by, 4, Math.PI, 0); ctx.fill(); }
+  if (dip) pill(ctx, '!', f.x, f.y - 22, '#d8453b', 14 / Math.min(1, curZ));
+}
+function drawPole(t) {
+  ctx.save(); ctx.translate(POLE.x, POLE.y); const lift = glowSpot(0, 0, t); ctx.translate(0, lift); ctx.rotate(-.6);
+  ctx.strokeStyle = '#6b4a1f'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(22, 0); ctx.stroke();
+  ctx.fillStyle = '#34353a'; ctx.beginPath(); ctx.arc(-10, 3, 3.6, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(22, 0); ctx.quadraticCurveTo(26, 8, 20, 12); ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------- deer: they wander the woods and bolt when you get close; the buck on the back lawn can be ridden ---------- */
+function makeDeer() {
+  deer = []; const r = mulberry32(91);
+  deer.push({ x:1400, y:1070, face:2.5, mode:'graze', t:2, r:12, buck:true, bias:1, home:{ x:lawn.x + 60, y:lawn.y } });
+  for (let i = 0; i < 600 && deer.length < 8; i++) { const x = X0 + 150 + r()*(X1 - X0 - 300), y = Y0 + 150 + r()*(Y1 - Y0 - 300);
+    if (cleared(x, y) || collides(x, y, 16) || deer.some(d => Math.hypot(d.x - x, d.y - y) < 450) || Math.hypot(x - HOME_SPAWN[0], y - HOME_SPAWN[1]) < 350) continue;
+    deer.push({ x, y, face:r()*6.28, mode:'graze', t:r()*3, r:11, buck:false, bias:1, home:{ x, y } }); }
+}
+function dismount(cool) {
+  const d = K.riding; if (!d) return; K.riding = null; d.mode = 'graze'; d.t = 2 + Math.random()*2; d.cool = cool; d.moving = false;
+}
+function updateDeer(dt) {
+  for (const d of deer) {
+    if (d === K.riding) continue;
+    if (d.cool > 0) d.cool -= dt;
+    const dk = dist(d, K);
+    if (d.buck && !K.riding && d.mode !== 'flee' && !(d.cool > 0) && dk < 30 && K.hop <= 0) {
+      K.riding = d; d.mode = 'ridden'; burst(d.x, d.y, '#c9a46b', 14, 90); sfx('join');
+      hintOnce('ride', isTouch ? 'Riding the buck! Tap Jump off to get down.' : 'Riding the buck! Press Shift to jump off.'); continue; }
+    if (!d.buck && dk < 170 && d.mode !== 'flee') { d.mode = 'flee'; d.t = 1.3 + Math.random()*.6; }
+    d.moving = false;
+    if (d.mode === 'flee') { const a = Math.atan2(d.y - K.y, d.x - K.x); d.moving = steer(d, d.x + Math.cos(a)*100, d.y + Math.sin(a)*100, 250, dt);
+      if ((d.t -= dt) <= 0) { d.mode = 'graze'; d.t = 2 + Math.random()*3; } }
+    else if (d.mode === 'walk') { d.moving = steer(d, d.tx, d.ty, 55, dt); d.t -= dt;
+      if (Math.hypot(d.tx - d.x, d.ty - d.y) < 12 || d.t <= 0) { d.mode = 'graze'; d.t = 2 + Math.random()*4; } }
+    else if ((d.t -= dt) <= 0) { const a = Math.random()*6.28, rr = 40 + Math.random()*90;
+      d.tx = d.home.x + Math.cos(a)*rr*(d.buck ? 1.4 : 1); d.ty = d.home.y + Math.sin(a)*rr*(d.buck ? .6 : 1); d.mode = 'walk'; d.t = 5; }
+  }
+}
+function drawDeer(d, t) {
+  const s = d.buck ? 1.65 : 1, st = d.moving ? Math.sin(t*16 + d.home.x) : 0, graze = !d.moving && d.mode !== 'ridden' && d.mode !== 'flee';
+  ctx.save(); ctx.translate(d.x, d.y);
+  if (d.buck && !K.riding && d.mode !== 'flee') { const p = .5 + Math.sin(t*3)*.5; ctx.strokeStyle = `rgba(255,255,255,${.4 + p*.4})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, 4, 30 + p*3, 18 + p*2, 0, 0, 7); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(22,34,18,.3)'; ctx.beginPath(); ctx.ellipse(2, 5, 20*s, 10*s, d.face, 0, 7); ctx.fill();
+  ctx.rotate(d.face); ctx.scale(s, s);
+  ctx.fillStyle = '#4a3423'; for (const [lx, ly, ph] of [[9, -5, 1], [9, 5, -1], [-9, -5, -1], [-9, 5, 1]]) { ctx.beginPath(); ctx.arc(lx + st*ph*3, ly, 2.2, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#a06a3c'; ctx.beginPath(); ctx.ellipse(0, 0, 15, 8, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#8a5a31'; ctx.beginPath(); ctx.ellipse(-1, 0, 11, 3.6, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f4efe6'; ctx.beginPath(); ctx.ellipse(-15, 0, 3.6, 3, 0, 0, 7); ctx.fill();
+  const hx = graze ? 14 + Math.sin(t*2 + d.home.y)*1 : 18;
+  ctx.fillStyle = '#a8723f'; ctx.beginPath(); ctx.ellipse(hx, 0, 6, 4.5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#4a3423'; ctx.beginPath(); ctx.arc(hx + 5.5, 0, 1.6, 0, 7); ctx.fill();
+  for (const sg of [-1, 1]) { ctx.fillStyle = '#93633a'; ctx.beginPath(); ctx.ellipse(hx - 2, sg*5, 3.2, 1.8, sg*.5, 0, 7); ctx.fill(); }
+  if (d.buck) { ctx.strokeStyle = '#e3d3b0'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(hx - 1, sg*2.5); ctx.quadraticCurveTo(hx - 6, sg*10, hx - 11, sg*12);
+      ctx.moveTo(hx - 5, sg*7.5); ctx.lineTo(hx - 3, sg*12); ctx.moveTo(hx - 8.5, sg*10.5); ctx.lineTo(hx - 8, sg*15); ctx.stroke(); } }
+  ctx.restore();
+}
+
+/* ---------- arrow at the screen edge pointing to an off-screen boss ---------- */
+function edgeArrow(sx, sy, t) {
+  const top = 150, bot = isTouch ? 230 : 40, m = 34;
+  if (sx > m && sx < vw - m && sy > top && sy < vh - bot) return;
+  const ccx = vw/2, ccy = (top + vh - bot)/2, a = Math.atan2(sy - ccy, sx - ccx);
+  const hw = vw/2 - m, hh = Math.max(40, (vh - bot - top)/2), k = Math.min(hw/Math.max(1e-6, Math.abs(Math.cos(a))), hh/Math.max(1e-6, Math.abs(Math.sin(a))));
+  const px = ccx + Math.cos(a)*k, py = ccy + Math.sin(a)*k, p = 1 + Math.sin(t*8)*.08;
+  ctx.save(); ctx.translate(px, py); ctx.scale(p, p);
+  ctx.fillStyle = '#d8453b'; ctx.beginPath(); ctx.moveTo(Math.cos(a)*26, Math.sin(a)*26); ctx.lineTo(Math.cos(a + 2.5)*14, Math.sin(a + 2.5)*14); ctx.lineTo(Math.cos(a - 2.5)*14, Math.sin(a - 2.5)*14); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, 15, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = '800 16px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', 0, 1);
+  ctx.restore();
+}
+
 function update(dt) {
   elapsed += dt; justKO = false;
   if (shake > 0) shake -= dt; if (hurtFlash > 0) hurtFlash -= dt;
@@ -872,7 +1011,10 @@ function update(dt) {
   if (K.hop > 0 && !len) { dx = Math.cos(K.face); dy = Math.sin(K.face); len = 1; }
   K.moving = !!len;
   if (len) { dx /= len; dy /= len; K.face = Math.atan2(dy, dx);
-    const step = KEVAN_SPEED * (K.hasBat ? .92 : 1) * (K.hop > 0 ? 1.5 : 1) * dt, air = K.hop > 0;
+    const wading = !inside && K.hop <= 0 && !K.riding && inRun(K.x, K.y);
+    const step = KEVAN_SPEED * (K.hasBat ? .92 : 1) * (K.hop > 0 ? 1.5 : 1) * (wading ? .6 : 1) * (K.riding ? 1.55 : 1) * dt, air = K.hop > 0;
+    if (wading && Math.random() < .35) parts.push({ x:K.x + (Math.random()-.5)*16, y:K.y + 6, vx:(Math.random()-.5)*40, vy:(Math.random()-.5)*20, life:.5, max:.5, color:'#d6ecf7', size:2 + Math.random()*2 });
+    if (K.fishing) { K.fishing = null; }   // walking off reels the line in
     const tryMove = (ax, ay) => { let moved = false;
       if (Math.abs(ax) > .05 && !collides(K.x + ax*step, K.y, K.r, air)) { K.x += ax*step; moved = true; }
       if (Math.abs(ay) > .05 && !collides(K.x, K.y + ay*step, K.r, air)) { K.y += ay*step; moved = true; } return moved; };
@@ -923,6 +1065,10 @@ function update(dt) {
     return;
   }
 
+  if (!q.pole && dist(K, POLE) < 26) { q.pole = true; burst(POLE.x, POLE.y, '#f2b934', 18, 110); sfx('item');
+    toast(isTouch ? 'Found a fishing pole! Stand in the creek and tap Fish.' : 'Found a fishing pole! Stand in the creek and press Space to fish.'); }
+  if (inRun(K.x, K.y)) hintOnce('run', q.pole ? 'Difficult Run.' : 'Difficult Run. Something is glinting in the water.');
+  updateFishing(dt); updateDeer(dt);
   if (!shortcutFound && polyDist(K.x, K.y, shortcut) < 22 && K.y > 600 && K.y < 900) {
     shortcutFound = true; burst(K.x, K.y, '#f2d24a', 18, 110); toast('You found a secret shortcut through the woods!'); }
   if (portalLock && dist(K, portalLock) > 50) portalLock = null;
@@ -1032,7 +1178,10 @@ function drawBeast(b, t) {
   ctx.restore();
 }
 function drawMole(m, t) {
-  if (m.up <= 0) return;
+  if (m.up <= 0) {   // warning ring at the hole it's about to pop out of
+    if (m.tele < 1.2) { const p = .5 + Math.sin(t*14)*.5; ctx.strokeStyle = `rgba(242,185,52,${.5 + p*.5})`; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(m.x, m.y + 4, 40 + p*8, 28 + p*6, 0, 0, 7); ctx.stroke(); }
+    return; }
   const k = Math.min(1, m.pop * 1.2), r = m.r;
   ctx.save(); ctx.translate(m.x, m.y);
   ctx.fillStyle = '#5d4631'; ctx.beginPath(); ctx.ellipse(0, 4, 40, 28, 0, 0, 7); ctx.fill();
@@ -1277,10 +1426,14 @@ function draw(dt) {
       ctx.fillStyle = '#fff'; ctx.font = '700 13px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', e.x, top - 18.5); } } });
   if (L && L.boss) { const b = L.boss; ents.push({ y:b.y, f:() => b.kind === 'beast' ? drawBeast(b, t) : drawMole(b, t) }); }
   if (L && L.reward) ents.push({ y:L.reward.y, f:() => drawItem(L.reward, t) });
+  if (!L) { for (const d of deer) if (d !== K.riding) ents.push({ y:d.y, f:() => drawDeer(d, t) });
+    if (!q.pole) ents.push({ y:POLE.y, f:() => drawPole(t) }); }
   if (!L && !K.hasBat) ents.push({ y:bat.y, f:() => { if (q.cageOpen) drawBat(bat.x, bat.y, -.5, false, t); else drawCage(t); } });
   ents.push({ y:K.y + .5, f:() => {
     if (K.inv > 0 && Math.floor(K.inv*10) % 2) ctx.globalAlpha = .45;
-    const lift = hopLift();
+    if (K.riding) { K.riding.x = K.x; K.riding.y = K.y; K.riding.face = K.face; K.riding.moving = K.moving; drawDeer(K.riding, t); }
+    const lift = hopLift() + (K.riding ? 6 : 0);
+    if (K.fishing) drawLine(t);
     drawPerson(K, KEVAN_LOOK, t, { name: elapsed < 3 ? 'Kevan the Great' : null, pillBg:'#2f5fd0', lift, blaster: K.shootT > 0 ? 1 : -1 });
     if (K.hasBat) drawBat(K.x + Math.cos(K.face - 1.3)*13, K.y - lift + Math.sin(K.face - 1.3)*13, K.face - .2, true, t);
     ctx.globalAlpha = 1; } });
@@ -1302,6 +1455,8 @@ function draw(dt) {
     ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#2f5fd0'; ctx.stroke(); ctx.restore(); }
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  { const B = L ? L.boss : FIGHT.includes(arman.mode) ? arman : null;   // where's the boss? point to it when it's off screen
+    if (B && state === 'play' && (B.kind !== 'mole' || B.up > 0 || B.tele < 1.2)) edgeArrow((B.x - cx)*z, (B.y - cy)*z, t); }
   if (L) { const kx = (K.x - cx)*z, ky = (K.y - cy)*z, gr = ctx.createRadialGradient(kx, ky, 190*z, kx, ky, 640*z);   // dungeon darkness
     gr.addColorStop(0, 'rgba(8,6,4,0)'); gr.addColorStop(1, `rgba(8,6,4,${L.dark})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }
   else { const gr = ctx.createRadialGradient(vw/2, vh/2, Math.max(vw, vh)*.38, vw/2, vh/2, Math.max(vw, vh)*.8);
@@ -1394,6 +1549,8 @@ const SFX = {
   pop: () => { tone(160, .12, { type:'sine', vol:.14, slide:2.2 }); hiss(.18, { f:700, to:300, vol:.1 }); },
   charge: () => tone(95, .6, { type:'sawtooth', vol:.07, slide:2.2, att:.05 }),
   fire: () => { hiss(1.2, { f:600, to:1800, vol:.22, att:.12, type:'bandpass', q:.6 }); hiss(1.2, { f:180, vol:.18, type:'lowpass', att:.1 }); },
+  cast: () => { hiss(.25, { f:1800, to:600, vol:.1 }); tone(700, .08, { type:'sine', vol:.05, delay:.2 }); },
+  bite: () => { tone(900, .08, { type:'sine', vol:.12 }); tone(1250, .12, { type:'sine', vol:.12, delay:.1 }); },
   bonk: () => { tone(70, .3, { type:'sine', vol:.3, slide:.5 }); hiss(.2, { f:240, vol:.2, type:'lowpass' }); },
   whoosh: () => { hiss(1.1, { f:250, to:2600, vol:.26, att:.15 }); tone(110, 1, { type:'sawtooth', vol:.04, slide:.6, att:.2 }); },
   unlock: () => { tone(1500, .04, { type:'square', vol:.04 }); tone(NOTE(81), .18, { vol:.13, delay:.07 }); tone(NOTE(88), .34, { vol:.12, delay:.16 }); },
@@ -1553,7 +1710,7 @@ resize(); newGame(); titleCard(); requestAnimationFrame(frame);
 window.G = { collides, get K() { return K; }, get enemies() { return enemies; }, get allies() { return allies; }, bat: () => bat,
   start: startGame, snapCam, trees: () => trees.length, bounds: { X0, Y0, X1, Y1 }, shoot, hop, shortcut, get focus() { return focus; },
   get q() { return q; }, get inside() { return inside; }, get arman() { return arman; }, enterLevel, leaveLevel, step, DOOR, RED_TREE, GATES,
-  get hearts() { return hearts; }, set hearts(v) { hearts = v; }, get zoom() { return curZ; },
+  get hearts() { return hearts; }, set hearts(v) { hearts = v; }, get zoom() { return curZ; }, get deer() { return deer; },
   tick(n = 1) { for (let i = 0; i < n; i++) { last = performance.now() - 1000/60; frame(performance.now(), true); } } };   // test hook: run frames by hand
 })();
 </script>

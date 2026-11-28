@@ -1,6 +1,6 @@
 # Kevan the Great
 
-A top-down adventure game set in the Hillington Ct neighborhood. Kevan and his friends get Graham's bat back from Arman the T: clear the corner house basement, burn the red tree, beat the tunnels, then take on Arman in his hideout.
+A top-down adventure game set in the Hillington Ct neighborhood. Kevan and his friends get Graham's bat back from Arman the T: clear the corner house basement, burn the red tree, beat the tunnels, then take on Arman in his hideout. On the side: wade into Difficult Run to fish, and ride the buck on the back lawn.
 
 - Launch: say "launch kevan-the-great" (serves `index.html` on port 8765), or open `index.html` in a browser.
 - Play online: private link at https://claude.ai/artifact/JcjkF3ff2f9kFZjbFghTbZ (ask Claude to republish it after changes to `index.html`).
