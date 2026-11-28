@@ -90,6 +90,13 @@
     box-shadow:0 2px 10px rgba(0,0,0,.25); border:3px solid #fff; background:#7fa06a; }
   .stars { font-size:40px; letter-spacing:6px; color:#e3b341; line-height:1; margin:4px 0 14px; }
   .stars .off { color:#dfe2e6; }
+  .total { font-size:44px; font-weight:700; line-height:1; margin:6px 0 14px; letter-spacing:-1px; display:flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; }
+  .total span { color:#e3b341; font-size:38px; }
+  table.tally { width:100%; border-collapse:collapse; margin:0 0 18px; font-variant-numeric:tabular-nums; }
+  table.tally td { padding:5px 0; color:var(--muted); border-bottom:1px solid #f0f1f3; }
+  table.tally td:last-child { text-align:right; width:40px; }
+  table.tally tr.got td { color:var(--ink); font-weight:600; }
+  table.tally tr.got td:last-child { color:#b88a14; }
   .goals { list-style:none; padding:0; margin:0 0 22px; }
   .goals li { display:flex; gap:8px; align-items:center; margin-bottom:4px; color:var(--muted); }
   .goals li.got { color:var(--ink); font-weight:600; }
@@ -513,7 +520,7 @@ function scheduleTiles() {
 
 /* ---------- game state ---------- */
 let state = 'title', K, allies, enemies, arman, bat, hearts, maxHearts, elapsed, toastT = 0, hist, lastShown = '', focus = null, lastFocus = -9;
-let fishLog = [], deer = [], ko = null;   // ko: the spiral when Kevan runs out of hearts
+let fishLog = [], deer = [], ko = null, rests = 0;   // ko: the spiral when Kevan runs out of hearts
 let q = { fenceUp:true }, inside = null, hints = {}, shortcutFound = false, portalLock = null, fade = 0, shake = 0, hurtFlash = 0, burnT = 0, justKO = false;
 const cam = { x:HOME_SPAWN[0], y:HOME_SPAWN[1] }, parts = [], shots = [], clods = [], volley = [];
 const keys = { up:0, down:0, left:0, right:0 };
@@ -582,7 +589,7 @@ function boardTable(m, n, me) {
   const rows = ranking(m).slice(0, n);
   if (!rows.length) return `<p class="empty">No ${MODES[m].name} runs yet.</p>`;
   return `<table class="board">${rows.map((r, i) => `<tr class="${me && r.name.trim().toLowerCase() === me.trim().toLowerCase() ? 'me' : ''}">
-    <td class="rk">${i + 1}</td><td class="nm">${esc(r.name)}</td><td class="st">${'★'.repeat(Math.max(0, Math.min(4, r.stars | 0)))}</td><td class="tm">${clock(r.time)}</td></tr>`).join('')}</table>`;
+    <td class="rk">${i + 1}</td><td class="nm">${esc(r.name)}</td><td class="st">★ ${Math.max(0, r.stars | 0)}</td><td class="tm">${clock(r.time)}</td></tr>`).join('')}</table>`;
 }
 let playerName = ''; try { playerName = localStorage.getItem('ht-name') || ''; } catch (e) {}
 
@@ -592,7 +599,7 @@ const mkEnemy = d => ({ ...d, look:{ ...badLook(d), size:1 }, x:d.wp[0][0], y:d.
 function newGame() {
   hearts = maxHearts = MD().hearts; elapsed = 0; parts.length = shots.length = clods.length = volley.length = 0; focus = null; shortcutFound = false;
   q = { torch:false, treeBurned:false, houseDone:false, tunnelDone:false, key:false, gateOpen:false, fenceUp:true, cageOpen:false, capsule:false };
-  hints = {}; inside = null; portalLock = null; burnT = 0; fade = 0; justKO = false; ko = null; fishLog = []; makeDeer(); makeWoods();
+  hints = {}; inside = null; portalLock = null; burnT = 0; fade = 0; justKO = false; ko = null; rests = 0; fishLog = []; makeDeer(); makeWoods();
   allies = ALLY_DEFS.map(d => ({ ...d, look:{ shirt:d.shirt, hair:d.hair }, hx:d.x, hy:d.y, r:12, face:Math.PI/2, joined:false, moving:false }));
   bat = { x:BAT_HOME[0], y:BAT_HOME[1] };
   K = { x:HOME_SPAWN[0], y:HOME_SPAWN[1], r:12, face:-Math.PI/2, inv:0, hasBat:false, moving:false,
@@ -791,19 +798,25 @@ function leaderboardCard(m, back) {
   };
   boardView = render; render(); loadSupa();
 }
+// time sets the base stars; potions, fishing, friends and never resting add more, so a fast run isn't always the best one
+const TIERS = [{ under:60, name:'Lightning', stars:5 }, { under:180, name:'Speedrunner', stars:4 }, { under:300, name:'Quick', stars:3 },
+  { under:600, name:'Steady', stars:2 }, { under:Infinity, name:'Made it', stars:1 }];
 function endGame() {
   state = 'won'; focus = null;
-  const t = Math.round(elapsed), timeStars = t < 300 ? 3 : t < 420 ? 2 : 1, got = timeStars + (q.capsule ? 1 : 0);
-  const goals = [[true, `Finished in ${clock(t)}`], [t < 420, 'Under 7 minutes'], [t < 300, 'Under 5 minutes']];
-  if (q.capsule) goals.push([true, 'Found the time capsule']);
+  const t = Math.round(elapsed), tier = TIERS.find(x => t < x.under), pots = potions.filter(p => p.got).length, joined = allies.filter(a => a.joined).length;
+  const lines = [[`${tier.name} · ${clock(t)}`, tier.stars], [`Heart potions · ${pots} of ${potions.length}`, pots], ['Caught a fish', fishLog.length ? 1 : 0],
+    ['Caught an eel', fishLog.includes('eel') ? 1 : 0], [`All ${allies.length} friends`, joined === allies.length ? 1 : 0], ['Never needed a rest', rests ? 0 : 1]];
+  if (q.capsule) lines.push(['Found the time capsule', 2]);   // the secret: only listed once someone finds it
+  const got = lines.reduce((s, l) => s + l[1], 0);
   const run = { name:playerName || 'Kevan', mode, stars:got, time:t, capsule:!!q.capsule, at:Date.now() };
   saveRun(run);
   const render = () => {
     const rows = ranking(mode), me = rows.findIndex(r => r.name.trim().toLowerCase() === run.name.toLowerCase());
     const best = rows[me], isBest = best && best.time === run.time && best.stars === run.stars;
     showCard(`<h1>Graham has his bat back.</h1><p class="mode">${esc(run.name)} · ${MD().name} mode${me >= 0 ? ` · ${isBest ? 'Rank' : 'Best rank'} #${me + 1}` : ''}</p>
-      <div class="stars" aria-label="${got} stars">${'★'.repeat(timeStars)}<span class="off">${'★'.repeat(3 - timeStars)}</span>${q.capsule ? '★' : ''}</div>
-      <ul class="goals">${goals.map(([ok, txt]) => `<li class="${ok ? 'got' : ''}">${txt}</li>`).join('')}</ul>${fishLog.length ? `<p>Caught in Difficult Run: ${catchSummary()}.</p>` : ''}
+      <div class="total" aria-label="${got} stars"><span>★</span>${got}</div>
+      <table class="tally">${lines.map(([txt, n]) => `<tr class="${n ? 'got' : ''}"><td>${txt}</td><td>${n ? '+' + n : '0'}</td></tr>`).join('')}</table>
+      ${fishLog.length ? `<p>Caught in Difficult Run: ${catchSummary()}.</p>` : ''}
       <h2 class="lbh">${MD().name} leaderboard</h2>${boardTable(mode, 5, run.name)}
       <div class="row-btns"><button id="go">Play again</button><button id="lb" class="ghost">Full leaderboard</button></div>`);
     $('go').onclick = () => { boardView = null; state = 'title'; titleCard(); }; $('lb').onclick = () => leaderboardCard(mode, render);
@@ -872,11 +885,12 @@ function splash(x, y, n = 10) { for (let i = 0; i < n; i++) { const a = Math.ran
   parts.push({ x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, life, max:life, color: Math.random() < .5 ? '#5fb0e6' : '#bfe3fa', size:1.8 + Math.random()*2.2 }); } }
 function soak(e, a, mine) {
   const ux = Math.cos(a), uy = Math.sin(a);
+  if (e.move && (e.move.ph === 'wind' || e.move.ph === 'rec')) e.move = null;   // a splash breaks up the move
   if (!e.boss) { e.wet = (e.wet || 0) + (mine ? 1 : .5);   // it takes a few splashes now; until then he's only slowed down
     if (e.wet < MD().soak) { e.slow = .9; splash(e.x, e.y, 10); sfx('block');
       for (let s = 0; s < 3 && !collides(e.x + ux*5, e.y + uy*5, e.r); s++) { e.x += ux*5; e.y += uy*5; }
       if (mine) hintOnce('wet', 'He’s wet but still coming. Splash him again!'); return; }
-    e.wet = 0; }
+    e.wet = 0; e.move = null; }
   for (let s = 0; s < 8 && !collides(e.x + ux*6, e.y + uy*6, e.r); s++) { e.x += ux*6; e.y += uy*6; }
   e.stun = e.boss ? 1.6 : SOAK_TIME; e.soaked = true; if (!e.boss) e.mode = 'patrol'; splash(e.x, e.y, 26); sfx('splash');
   if (mine && elapsed - lastFocus > 3) { lastFocus = elapsed;
@@ -920,11 +934,11 @@ function knockedOut() {   // the screen spins and spirals shut, then Kevan wakes
   if (ko) return; justKO = true; ko = { t:KO_TIME }; K.moving = false; sfx('ko'); keys.up = keys.down = keys.left = keys.right = 0; reelHeld = false;
 }
 function finishKO() {
-  ko = null; justKO = true; inside = null; hearts = maxHearts; sfx('rest'); if (K.riding) dismount(2); K.stuck = 0;
+  ko = null; rests++; justKO = true; inside = null; hearts = maxHearts; sfx('rest'); if (K.riding) dismount(2); K.stuck = 0;
   K.x = HOME_SPAWN[0]; K.y = HOME_SPAWN[1]; K.inv = 2; K.hop = 0; K.face = -Math.PI/2;
   if (K.hasBat) { K.hasBat = false; bat.x = BAT_HOME[0]; bat.y = BAT_HOME[1]; Object.assign(arman, { mode:'down', x:1850, y:470, stun:0 }); }
   if (FIGHT.includes(arman.mode)) Object.assign(arman, { mode:'pace', hp:arman.max, x:arman.wp[0][0], y:arman.wp[0][1] });
-  enemies.forEach(e => { if (!e.boss) Object.assign(e, { x:e.wp[0][0], y:e.wp[0][1], i:0, mode:'patrol', stun:0, soaked:false, wet:0, slow:0 }); });
+  enemies.forEach(e => { if (!e.boss) Object.assign(e, { x:e.wp[0][0], y:e.wp[0][1], i:0, mode:'patrol', stun:0, soaked:false, wet:0, slow:0, move:null, mcool:2.5 }); });
   clearScene(); resetCrew(); fade = .7; snapCam(); toast('Kevan needed a rest. Back to home base with full hearts.');
 }
 
@@ -947,8 +961,49 @@ function patrol(e, spd, dt) {
   if (Math.hypot(w[0]-e.x, w[1]-e.y) < 26 || e.wt > 7) { e.i = (e.i + 1) % e.wp.length; e.wt = 0; e.moving = false; }
   else e.moving = steer(e, w[0], w[1], spd, dt);
 }
+/* each bad guy has one signature move: a tell (they flash and shout it), the move, then a dizzy moment to splash them.
+   Cole cartwheels at you, Ellie does a flying spin kick, Aryan slide-tackles low (hop over it), Baba spins like a whirlwind. */
+const MOVES = { Cole:{ k:'cartwheel', word:'CARTWHEEL!', wind:.5, dur:.75 }, Ellie:{ k:'flykick', word:'FLYING KICK!', wind:.55, dur:.7 },
+  Aryan:{ k:'slide', word:'SLIDE TACKLE!', wind:.45, dur:.5 }, Baba:{ k:'whirl', word:'WHIRLWIND!', wind:.55, dur:1.7 } };
+const MOVE_HINT = { cartwheel:'Cole cartwheels in a straight line. Step to the side.', flykick:'Ellie lands on the red ring. Get out of it!',
+  slide:'Aryan slides low. Hop over it!', whirl:'Baba’s whirlwind chases you. Run, then splash him while he’s dizzy.' };
+function startMove(e, M) {
+  const a = Math.atan2(K.y - e.y, K.x - e.x);
+  e.move = { k:M.k, word:M.word, ph:'wind', t:M.wind / Math.sqrt(MD().mspd), dur:M.dur, a, spin:0 };
+  e.mcool = (mode === 'hard' ? 3.2 : mode === 'medium' ? 4.2 : 5.5) + Math.random()*1.5; e.moving = false; sfx('tell');
+  hintOnce('move-' + M.k, MOVE_HINT[M.k]);
+}
+function updateMove(e, dt) {
+  const m = e.move;
+  if (m.ph === 'wind') { m.t -= dt; e.moving = false;
+    if (m.k !== 'flykick') m.a = Math.atan2(K.y - e.y, K.x - e.x);   // aims right up to the last moment
+    else { m.a = Math.atan2(K.y - e.y, K.x - e.x); const d = Math.min(dist(e, K), 230); m.tx = e.x + Math.cos(m.a)*d; m.ty = e.y + Math.sin(m.a)*d;
+      for (let k = 0; k < 20 && collides(m.tx, m.ty, e.r); k++) { m.tx -= Math.cos(m.a)*10; m.ty -= Math.sin(m.a)*10; } }
+    e.face = m.a;
+    if (m.t <= 0) { m.ph = 'go'; m.t = m.dur; m.sx = e.x; m.sy = e.y; sfx(m.k === 'whirl' ? 'whirl' : 'whoosh2'); }
+    return; }
+  if (m.ph === 'go') { m.t -= dt; m.spin += dt*(m.k === 'whirl' ? 26 : 16); e.moving = true; let reach = 0;
+    if (m.k === 'cartwheel' || m.k === 'slide') { const sp = m.k === 'slide' ? 560 : 440, nx = e.x + Math.cos(m.a)*sp*dt, ny = e.y + Math.sin(m.a)*sp*dt;
+      if (collides(nx, ny, e.r)) m.t = 0; else { e.x = nx; e.y = ny; }
+      reach = m.k === 'slide' ? 24 : 28;
+      if (Math.random() < .7) parts.push({ x:e.x + (Math.random()-.5)*16, y:e.y + 8, vx:(Math.random()-.5)*50, vy:(Math.random()-.5)*30, life:.45, max:.45, color:'#d9c9a0', size:2.5 + Math.random()*3 }); }
+    else if (m.k === 'flykick') { const p = 1 - Math.max(0, m.t) / m.dur; e.x = m.sx + (m.tx - m.sx)*p; e.y = m.sy + (m.ty - m.sy)*p; m.lift = Math.sin(Math.PI*p)*46;
+      if (m.t <= 0) { m.lift = 0; shake = .2; sfx('bonk'); for (let i = 0; i < 18; i++) { const a = i/18*Math.PI*2; parts.push({ x:e.x + Math.cos(a)*14, y:e.y + Math.sin(a)*10, vx:Math.cos(a)*170, vy:Math.sin(a)*120, life:.4, max:.4, color:'#d9c9a0', size:3 }); }
+        if (dist(e, K) < 52) hurt(e); } }
+    else { e.moving = steer(e, K.x, K.y, e.speed*1.15*MD().mspd, dt); reach = 30;
+      if (Math.random() < .8) { const a = Math.random()*6.28; parts.push({ x:e.x + Math.cos(a)*24, y:e.y + Math.sin(a)*16, vx:-Math.sin(a)*120, vy:Math.cos(a)*80, life:.35, max:.35, color:'rgba(230,230,220,.8)', size:2 }); } }
+    if (reach && dist(e, K) < reach + K.r && hurt(e)) m.t = 0;
+    if (justKO) return;
+    if (m.t <= 0) { m.ph = 'rec'; m.t = .9 / Math.sqrt(MD().mspd); e.moving = false; }
+    return; }
+  if ((m.t -= dt) <= 0) e.move = null;   // dizzy for a moment: the time to splash him
+}
 function updateMinion(e, dt, hot) {   // easy while you look for the bat, hard once you have it
   if (e.stun > 0) { e.stun -= dt; e.moving = false; if (e.stun <= 0) e.soaked = false; return; }
+  if (e.move) { updateMove(e, dt); return; }
+  const M = MOVES[e.name]; e.mcool = (e.mcool ?? 2.5) - dt;
+  if (M && e.mode === 'chase' && e.mcool <= 0 && !(e.slow > 0) && K.inv <= 0 && !ko) { const d0 = dist(e, K);
+    if (d0 > 70 && d0 < 250) { startMove(e, M); return; } }
   if (e.slow > 0) { e.slow -= dt; if (Math.random() < .35) parts.push({ x:e.x + (Math.random()-.5)*14, y:e.y - 6, vx:0, vy:30, life:.4, max:.4, color:'#5fb0e6', size:2 }); }
   const d = dist(e, K), range = hot && e.boss ? 1e9 : e.range * (inside ? 1 : hot ? 1.5 : .8),
     spd = e.speed * (inside ? .95 : hot ? 1.2 : .8) * (e.boss ? MD().spd : MD().mspd) * (e.slow > 0 ? .45 : 1);
@@ -1798,16 +1853,33 @@ function draw(dt) {
       ctx.save(); ctx.globalAlpha = .28; ctx.strokeStyle = '#d8453b'; ctx.lineWidth = R*1.2; ctx.lineCap = 'butt'; ctx.setLineDash([16, 12]);
       ctx.beginPath(); ctx.moveTo(e.x + Math.cos(e.ca)*R, e.y + Math.sin(e.ca)*R); ctx.lineTo(e.x + Math.cos(e.ca)*260, e.y + Math.sin(e.ca)*260); ctx.stroke(); ctx.restore(); }
     if (wet) { ctx.fillStyle = 'rgba(80,150,205,.35)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + 5, R*1.45, R*.85, 0, 0, 7); ctx.fill(); }
-    const q2 = big && e.mode === 'windup' ? { ...e, x:e.x + Math.sin(t*70)*2 } : e;
-    drawPerson(q2, e.look, t, { name:e.name, pillBg:'rgba(150,32,26,.85)', scary:big, flash: e.flash > 0 ? e.flash / .18 * .7 : 0 });
+    const mv = e.move;
+    if (mv && (mv.ph === 'wind' || (mv.ph === 'go' && mv.k === 'flykick'))) {   // the tell: where the move is headed
+      const p = .5 + Math.sin(t*30)*.5;
+      ctx.save(); ctx.globalAlpha = .26 + p*.12; ctx.fillStyle = ctx.strokeStyle = '#d8453b';
+      if (mv.k === 'flykick') { ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.ellipse(mv.tx, mv.ty, 52, 36, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha *= .5; ctx.fill(); }
+      else if (mv.k === 'whirl') { ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, 34 + p*6, 0, 7); ctx.stroke(); }
+      else { ctx.lineWidth = mv.k === 'slide' ? 18 : 28; ctx.lineCap = 'butt'; ctx.setLineDash([14, 10]); ctx.beginPath();
+        ctx.moveTo(e.x + Math.cos(mv.a)*16, e.y + Math.sin(mv.a)*16); ctx.lineTo(e.x + Math.cos(mv.a)*(mv.k === 'slide' ? 290 : 330), e.y + Math.sin(mv.a)*(mv.k === 'slide' ? 290 : 330)); ctx.stroke(); }
+      ctx.restore(); }
+    let q2 = big && e.mode === 'windup' ? { ...e, x:e.x + Math.sin(t*70)*2 } : e, lift = 0;
+    if (mv && mv.ph === 'wind') q2 = { ...e, x:e.x + Math.sin(t*60)*1.6 };
+    if (mv && mv.ph === 'go') {
+      if (mv.k === 'cartwheel' || mv.k === 'whirl') q2 = { ...e, face:mv.spin };
+      if (mv.k === 'flykick') { q2 = { ...e, face:mv.spin }; lift = mv.lift || 0; }
+      if (mv.k === 'slide') { q2 = { ...e, face:mv.a, moving:false }; lift = -3; } }
+    if (mv && mv.ph === 'go' && (mv.k === 'whirl' || mv.k === 'cartwheel')) { ctx.strokeStyle = 'rgba(240,240,230,.55)'; ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(e.x, e.y, 20 + i*7, mv.spin + i*2, mv.spin + i*2 + 2.2); ctx.stroke(); } }
+    drawPerson(q2, e.look, t, { name:e.name, pillBg:'rgba(150,32,26,.85)', scary:big, lift, flash: e.flash > 0 ? e.flash / .18 * .7 : mv && mv.ph === 'wind' ? .35 + Math.sin(t*30)*.25 : 0 });
     const top = e.y - R - 15;
+    if (mv && mv.ph === 'wind') pill(ctx, mv.word, e.x, top - 38, '#d8453b', 13 / Math.min(1, curZ));
     if (wet) { ctx.fillStyle = '#5fb0e6';
       for (let i = 0; i < 4; i++) { const ph = (t*1.6 + i*.25) % 1; ctx.globalAlpha = 1 - ph;
         ctx.beginPath(); ctx.arc(e.x - 12 + i*8, e.y - 8 + ph*20, 2.2, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
-    else if (e.stun > 0 || e.mode === 'dizzy') { const n = big ? 4 : 3, rr = big ? 22 : 10;
+    else if (e.stun > 0 || e.mode === 'dizzy' || (mv && mv.ph === 'rec')) { const n = big ? 4 : 3, rr = big ? 22 : 10;
       for (let i = 0; i < n; i++) { const a = t*5 + i*Math.PI*2/n; ctx.fillStyle = '#f2d24a';
         ctx.beginPath(); ctx.arc(e.x + Math.cos(a)*rr, top - 14 + Math.sin(a)*rr*.3, big ? 3.4 : 2.4, 0, 7); ctx.fill(); } }
-    else if (e.mode === 'chase' || e.mode === 'chaser' && !e.stun) { ctx.fillStyle = '#d8453b'; ctx.beginPath(); ctx.arc(e.x, top - 19, 8, 0, 7); ctx.fill();
+    else if (!mv && (e.mode === 'chase' || e.mode === 'chaser' && !e.stun)) { ctx.fillStyle = '#d8453b'; ctx.beginPath(); ctx.arc(e.x, top - 19, 8, 0, 7); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.font = '700 13px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', e.x, top - 18.5); } } });
   if (L && L.boss) { const b = L.boss; ents.push({ y:b.y, f:() => b.kind === 'beast' ? drawBeast(b, t) : drawMole(b, t) }); }
   if (L && L.reward) ents.push({ y:L.reward.y, f:() => drawItem(L.reward, t) });
@@ -1962,6 +2034,9 @@ const SFX = {
   win: () => [60, 64, 67, 72, 67, 72, 76].forEach((m, i) => tone(NOTE(m), i === 6 ? .9 : .18, { vol:.13, delay:i*.12 })),
   hiss: () => hiss(.55, { f:5200, vol:.08, type:'highpass', att:.05 }),
   snap: () => { tone(1100, .05, { type:'square', vol:.08 }); tone(420, .12, { type:'square', vol:.06, delay:.03, slide:.5 }); },
+  tell: () => { tone(330, .1, { type:'square', vol:.05 }); tone(495, .14, { type:'square', vol:.05, delay:.1 }); },
+  whoosh2: () => hiss(.4, { f:600, to:2400, vol:.18, att:.03 }),
+  whirl: () => { hiss(1.5, { f:900, to:1600, vol:.14, type:'bandpass', q:2, att:.1 }); tone(180, 1.4, { type:'triangle', vol:.05, slide:1.6 }); },
   ko: () => { tone(520, 1.5, { type:'triangle', vol:.12, slide:.18, att:.02 }); tone(390, 1.5, { type:'sine', vol:.08, slide:.2, delay:.12 }); },
 };
 function sfx(n) { if (AU.c && !AU.muted) try { SFX[n](); } catch (e) {} }
