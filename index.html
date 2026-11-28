@@ -677,7 +677,7 @@ function titleCard() {
   const who = (img, name, hero) => `<div class="who${hero ? ' hero' : ''}"><img src="${img}" alt=""><b>${name}</b></div>`;
   const good = [who(portrait(KEVAN_LOOK), 'Kevan the Great', 1), ...ALLY_DEFS.map(a => who(portrait({ shirt:a.shirt, hair:a.hair }), a.name))].join('');
   const bad = ENEMY_DEFS.map(e => who(portrait(badLook(e), true), e.name)).join('');
-  showCard(`<h1>Kevan the Great</h1><p>Get Graham’s bat back from Arman the T.</p>
+  showCard(`<h1>Hillington Tales</h1><p>Kevan the Great has to get Graham’s bat back from Arman the T.</p>
     <div class="teams"><div><h2>Good guys</h2><div class="friends">${good}</div></div><div><h2>Bad guys</h2><div class="friends bad">${bad}</div></div></div>
     <div class="modes">${Object.entries(MODES).map(([k, v]) => `<button data-mode="${k}" class="${k === mode ? 'on' : ''}">${v.name}</button>`).join('')}</div>
     <button id="go">Start</button><p class="keys">${isTouch ? 'Thumb pad on the left to move · Splash and Hop on the right · pinch to zoom' : 'Arrows move · Space water blaster · Shift hop'}</p>`, true);
