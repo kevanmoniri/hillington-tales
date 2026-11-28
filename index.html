@@ -799,11 +799,13 @@ function leaderboardCard(m, back) {
   boardView = render; render(); loadSupa();
 }
 // time sets the base stars; potions, fishing, friends and never resting add more, so a fast run isn't always the best one
-const TIERS = [{ under:60, name:'Lightning', stars:5 }, { under:180, name:'Speedrunner', stars:4 }, { under:300, name:'Quick', stars:3 },
-  { under:600, name:'Steady', stars:2 }, { under:Infinity, name:'Made it', stars:1 }];
+// bands set from a measured best-case run (about 1:16 on Easy, 2:38 on Hard, with no bonuses); harder modes get more time
+const TIERS = [{ under:120, name:'Lightning', stars:5 }, { under:180, name:'Speedrunner', stars:4 }, { under:300, name:'Quick', stars:3 },
+  { under:480, name:'Steady', stars:2 }, { under:Infinity, name:'Made it', stars:1 }];
+const TIME_SCALE = { easy:1, medium:1.25, hard:1.5 };
 function endGame() {
   state = 'won'; focus = null;
-  const t = Math.round(elapsed), tier = TIERS.find(x => t < x.under), pots = potions.filter(p => p.got).length, joined = allies.filter(a => a.joined).length;
+  const t = Math.round(elapsed), tier = TIERS.find(x => t < x.under * TIME_SCALE[mode]), pots = potions.filter(p => p.got).length, joined = allies.filter(a => a.joined).length;
   const lines = [[`${tier.name} · ${clock(t)}`, tier.stars], [`Heart potions · ${pots} of ${potions.length}`, pots], ['Caught a fish', fishLog.length ? 1 : 0],
     ['Caught an eel', fishLog.includes('eel') ? 1 : 0], [`All ${allies.length} friends`, joined === allies.length ? 1 : 0], ['Never needed a rest', rests ? 0 : 1]];
   if (q.capsule) lines.push(['Found the time capsule', 2]);   // the secret: only listed once someone finds it
