@@ -82,6 +82,11 @@
   .sound button { background:transparent; color:var(--muted); padding:7px 10px; font-size:13px; border-radius:8px; }
   .sound button:hover { background:#e2e5e9; }
   .sound button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  table.pts { width:100%; border-collapse:collapse; margin:0 0 22px; font-size:14px; }
+  table.pts td { padding:7px 0; border-bottom:1px solid #eceef1; vertical-align:top; }
+  table.pts td:last-child { text-align:right; white-space:nowrap; padding-left:12px; color:var(--muted); }
+  table.pts tr.max td { font-weight:600; color:var(--ink); border-bottom:0; }
+  table.pts .sub, table.tally .sub { font-size:12px; font-weight:400; color:var(--muted); margin-top:2px; }
   .card p.scoring { color:var(--ink); font-size:14px; line-height:1.45; margin:0 0 22px; }
   .card p.story { color:var(--ink); font-size:16px; line-height:1.45; }
   table.ctl { width:100%; border-collapse:collapse; margin:0 0 20px; font-size:14px; }
@@ -106,6 +111,7 @@
   .stars .off { color:#dfe2e6; }
   .total { font-size:44px; font-weight:700; line-height:1; margin:6px 0 14px; letter-spacing:-1px; display:flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; }
   .total span { color:#e3b341; font-size:38px; }
+  .total small { font-size:18px; font-weight:500; color:var(--muted); letter-spacing:0; align-self:flex-end; margin:0 0 5px 4px; }
   table.tally { width:100%; border-collapse:collapse; margin:0 0 18px; font-variant-numeric:tabular-nums; }
   table.tally td { padding:5px 0; color:var(--muted); border-bottom:1px solid #f0f1f3; }
   table.tally td:last-child { text-align:right; width:40px; }
@@ -830,7 +836,13 @@ function howToCard(back) {   // the story, then the controls; back: where "Back"
     <p class="story">Arman the T stole Graham’s bat. Graham called the one person who can get it back: Kevan the Great.</p>
     <table class="ctl">${ctl}</table>
     <h2 class="lbh">Stars</h2>
-    <p class="scoring">Finish fast for up to 5 stars. Earn one more for each heart potion, a fish, an eel, finding all 7 friends, and never needing a rest. There’s also one secret.</p>
+    <table class="pts">
+      <tr><td>Finish time<div class="sub">${MODES[mode].name}: 5 stars under ${clock(TIERS[mode][0])}, fewer as it takes longer</div></td><td>up to 5</td></tr>
+      <tr><td>Heart potions in the woods</td><td>1 each, 3 in all</td></tr>
+      <tr><td>Catch a fish</td><td>1</td></tr><tr><td>Catch 3 fish</td><td>1</td></tr>
+      <tr><td>Find all 7 friends</td><td>1</td></tr><tr><td>Never need a rest</td><td>1</td></tr>
+      <tr><td>A secret somewhere</td><td>2</td></tr>
+      <tr class="max"><td>Most you can get</td><td>14</td></tr></table>
     <div class="row-btns"><button id="go">${back ? 'Back' : 'Let’s go'}</button></div>`);
   $('go').onclick = () => back ? back() : startGame();
 }
@@ -846,23 +858,28 @@ function leaderboardCard(m, back) {
 }
 // time sets the base stars; potions, fishing, friends and never resting add more, so a fast run isn't always the best one
 // bands set from a measured best-case run (about 1:16 on Easy, 2:38 on Hard, with no bonuses); harder modes get more time
-const TIERS = [{ under:120, name:'Lightning', stars:5 }, { under:180, name:'Speedrunner', stars:4 }, { under:300, name:'Quick', stars:3 },
-  { under:480, name:'Steady', stars:2 }, { under:Infinity, name:'Made it', stars:1 }];
-const TIME_SCALE = { easy:1, medium:1.25, hard:1.5 };
+// time sets up to 5 stars; bonuses add up to 9 more, for 14 in all. Cutoffs are set so a near-perfect run that grabs
+// every bonus (measured with a test bot: about 3:00 on Easy, 4:25 on Hard) just makes Lightning.
+const TIERS = { easy:[210, 270, 390, 570], medium:[255, 330, 480, 690], hard:[315, 405, 585, 840] };   // seconds: under these for 5, 4, 3, 2 stars
+const TIER_NAMES = ['Lightning', 'Speedrunner', 'Quick', 'Steady', 'Made it'];
+const MAX_STARS = 14;
+function timeTier(t, m) { const c = TIERS[m], i = c.findIndex(x => t < x); const k = i < 0 ? 4 : i;
+  return { name:TIER_NAMES[k], stars:5 - k, next: k > 0 ? { name:TIER_NAMES[k - 1], under:c[k - 1] } : null }; }
 function endGame() {
   state = 'won'; focus = null;
-  const t = Math.round(elapsed), tier = TIERS.find(x => t < x.under * TIME_SCALE[mode]), pots = potions.filter(p => p.got).length, joined = allies.filter(a => a.joined).length;
-  const lines = [[`${tier.name} · ${clock(t)}`, tier.stars], [`Heart potions · ${pots} of ${potions.length}`, pots], ['Caught a fish', fishLog.length ? 1 : 0],
-    ['Caught an eel', fishLog.includes('eel') ? 1 : 0], [`All ${allies.length} friends`, joined === allies.length ? 1 : 0], ['Never needed a rest', rests ? 0 : 1]];
-  if (q.capsule) lines.push(['Found the time capsule', 2]);   // the secret: only listed once someone finds it
+  const t = Math.round(elapsed), tier = timeTier(t, mode), pots = potions.filter(p => p.got).length, joined = allies.filter(a => a.joined).length, nf = fishLog.length;
+  const lines = [[`${tier.name} · ${clock(t)}`, tier.stars, tier.next ? `${tier.next.name} is under ${clock(tier.next.under)}` : 'The fastest band'],
+    [`Heart potions · ${pots} of ${potions.length}`, pots], ['Caught a fish', nf ? 1 : 0], [`Caught 3 fish · ${Math.min(nf, 3)} of 3`, nf >= 3 ? 1 : 0],
+    [`All friends · ${joined} of ${allies.length}`, joined === allies.length ? 1 : 0], ['Never needed a rest', rests ? 0 : 1],
+    q.capsule ? ['Found the time capsule', 2] : ['Secret · ???', 0]];   // the secret is named only once someone finds it
   const got = lines.reduce((s, l) => s + l[1], 0);
   const run = { name:playerName || 'Kevan', mode, stars:got, time:t, capsule:!!q.capsule, at:Date.now() };
   saveRun(run);
   const render = () => {
     const me = ranking(mode).findIndex(r => r.name === run.name && r.at === run.at);
     showCard(`<h1>Graham has his bat back.</h1><p class="mode">${esc(run.name)} · ${MD().name} mode${me >= 0 ? ` · Rank #${me + 1}` : ''}</p>
-      <div class="total" aria-label="${got} stars"><span>★</span>${got}</div>
-      <table class="tally">${lines.map(([txt, n]) => `<tr class="${n ? 'got' : ''}"><td>${txt}</td><td>${n ? '+' + n : '0'}</td></tr>`).join('')}</table>
+      <div class="total" aria-label="${got} of ${MAX_STARS} stars"><span>★</span>${got}<small>of ${MAX_STARS}</small></div>
+      <table class="tally">${lines.map(([txt, n, sub]) => `<tr class="${n ? 'got' : ''}"><td>${txt}${sub ? `<div class="sub">${sub}</div>` : ''}</td><td>${n ? '+' + n : '0'}</td></tr>`).join('')}</table>
       ${fishLog.length ? `<p>Caught in Difficult Run: ${catchSummary()}.</p>` : ''}
       <h2 class="lbh">${MD().name} leaderboard</h2>${boardTable(mode, 5, run)}
       <div class="row-btns"><button id="go">Play again</button><button id="lb" class="ghost">Full leaderboard</button></div>`);
