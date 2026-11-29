@@ -907,13 +907,13 @@ function updateHud() {
   const n = allies.filter(a => a.joined).length, g = goalText(), b = currentBoss();
   const w = Math.floor(K.water), hr = K.hop <= 0 && K.hopCool <= 0, it = (q.torch && !q.treeBurned ? 't' : '') + (q.key && !q.gateOpen ? 'k' : '') + (q.pole ? 'f' + fishLog.length : ''), cf = canFish();
   const key = [hearts, maxHearts, n, g, w, hr, it, cf, !!K.riding, !!(inside && inside.fish), !!(inside && inside.fish && inside.fishes.some(f => f.state === 'fight')), inside && inside.hook, b ? b.name + b.hp : ''].join('|'); if (key === lastShown) return; lastShown = key;
-  $('water').innerHTML = `Water <b>${'●'.repeat(w)}<span style="color:#cfd6df">${'●'.repeat(WATER_MAX - w)}</span></b>`;
+  $('water').innerHTML = mode === 'easy' ? 'Water <b>unlimited</b>' : `Water <b>${'●'.repeat(w)}<span style="color:#cfd6df">${'●'.repeat(WATER_MAX - w)}</span></b>`;
   $('hop').textContent = hr ? 'Hop ready' : 'Hop'; $('hop').classList.toggle('ready', hr);
   if (!isTouch && (cf || (inside && inside.fish))) {   // on a keyboard, fishing gets its keys spelled out, like the phone buttons
     const fishing = inside && inside.fish, fighting = fishing && inside.fishes.some(f => f.state === 'fight'), out = fishing && inside.hook === 'bank';
     $('water').innerHTML = `<kbd>Space</kbd> ${!fishing ? 'Fish' : fighting ? 'Hold to reel' : out ? 'Cast' : 'Hook it'}`;
     $('hop').innerHTML = fishing ? (out ? '<kbd>←</kbd><kbd>→</kbd> Aim · <kbd>Shift</kbd> Climb out' : '<kbd>Shift</kbd> Climb out') : ''; $('hop').classList.remove('ready'); }
-  $('bHop').classList.toggle('wait', !hr); $('bSplash').classList.toggle('wait', w < 1);
+  $('bHop').classList.toggle('wait', !hr); $('bSplash').classList.toggle('wait', w < 1 && mode !== 'easy');
   $('hearts').innerHTML = '♥'.repeat(Math.max(0, hearts)) + '<span style="color:#d5d8dd">' + '♥'.repeat(maxHearts - Math.max(0, hearts)) + '</span>';
   $('allies').textContent = `Friends ${n} of ${allies.length}`; $('goal').textContent = g;
   $('items').style.display = it ? 'flex' : 'none';
@@ -940,11 +940,13 @@ function fire(x, y, a, friend) { shots.push({ x:x + Math.cos(a)*16, y:y + Math.s
 function shoot() {
   if (state === 'play' && inside && inside.fish) { reel(); return; }
   if (state === 'play' && canFish()) { fishAction(); return; }
-  if (state !== 'play' || K.water < 1) return;
-  K.water--; K.shootT = .2; sfx('shoot');
+  const endless = mode === 'easy';   // Easy: the blaster never runs dry
+  if (state !== 'play' || (!endless && K.water < 1)) return;
+  if (!endless) K.water--; K.shootT = .2; sfx('shoot');
   let a = K.face, best = null, bd = 1e9;   // gentle aim help toward a bad guy roughly in front of Kevan
-  for (const e of targets()) { const d = dist(e, K);
-    if (d < SHOT_RANGE + 40 && Math.abs(angDiff(Math.atan2(e.y - K.y, e.x - K.x), K.face)) < (isTouch ? .9 : .5) && d < bd) { bd = d; best = e; } }
+  for (const e of targets()) { const d = dist(e, K), minion = !e.boss && e.kind !== 'snake' && e.kind !== 'fox' && e !== currentBoss();
+    const cone = minion ? (isTouch ? .3 : .12) : (isTouch ? .9 : .5);   // bad guys need a real aim; bosses and animals get a little help
+    if (d < SHOT_RANGE + 40 && Math.abs(angDiff(Math.atan2(e.y - K.y, e.x - K.x), K.face)) < cone && d < bd) { bd = d; best = e; } }
   if (best) a = Math.atan2(best.y - K.y, best.x - K.x);
   fire(K.x, K.y, a, false);
   allies.filter(x => x.joined).sort((x, y) => x.joinedAt - y.joinedAt).slice(0, 3).forEach((f, i) => volley.push({ f, t:.1*(i + 1) }));
@@ -1092,7 +1094,7 @@ function cageDetour(e) {   // if the cage is between Arman and Kevan, a point to
   return pts.sort((a, b) => (dist(a, e) + dist(a, K)) - (dist(b, e) + dist(b, K)))[0];
 }
 function updateArman(e, dt) {   // the final boss: stalks, winds up, charges, and gets dizzy when he stops
-  if (e.mode === 'down') { e.moving = false; return; }
+  if (e.mode === 'down') { e.moving = false; e.flash = 0; return; }
   const arena = inEll(K.x, K.y, meadow, .97);
   if (e.mode === 'pace') { patrol(e, 50, dt);
     if (q.gateOpen && arena && K.inv <= 0) { e.mode = 'stalk'; e.t = 1.4;
@@ -1532,13 +1534,31 @@ function drawPotion(p, t) {
   ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(-2.5, 0, 2, 3, -.4, 0, 7); ctx.fill();
   ctx.restore();
 }
-function drawCapsule(t) {   // a rusty tin lid poking out of the leaves; it glints now and then, nothing more
+function drawCapsule(t) {   // a shiny brass time capsule poking out of the ground, glinting; nobody points you to it
   ctx.save(); ctx.translate(CAPSULE.x, CAPSULE.y);
-  ctx.fillStyle = 'rgba(60,44,26,.45)'; ctx.beginPath(); ctx.ellipse(0, 2, 12, 6, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#8f8a7e'; ctx.strokeStyle = '#5d584d'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(0, 0, 8, 4.5, -.2, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#9c6a3a'; ctx.beginPath(); ctx.ellipse(3, 1, 3, 1.5, -.2, 0, 7); ctx.fill();
-  const g = (t % 4.5) / 4.5; if (g < .12) { const a = 1 - Math.abs(g/.06 - 1); ctx.strokeStyle = `rgba(255,255,240,${a})`; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(-3, -6); ctx.lineTo(-3, 0); ctx.moveTo(-6, -3); ctx.lineTo(0, -3); ctx.stroke(); }
+  const pulse = .5 + Math.sin(t*2.4)*.5;
+  const gl = ctx.createRadialGradient(0, 0, 2, 0, 0, 30); gl.addColorStop(0, `rgba(255,214,110,${.28 + pulse*.18})`); gl.addColorStop(1, 'rgba(255,214,110,0)');
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, 30, 0, 7); ctx.fill();   // a warm glow on the ground
+  ctx.fillStyle = '#6b5038'; ctx.beginPath(); ctx.ellipse(-2, 5, 15, 6, 0, 0, 7); ctx.fill();   // dug-up dirt
+  ctx.fillStyle = '#7d6044'; for (const [x, y] of [[-14, 4], [10, 7], [-6, 9], [13, 2]]) { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 7); ctx.fill(); }
+  ctx.rotate(-.5);
+  const body = ctx.createLinearGradient(0, -6, 0, 6); body.addColorStop(0, '#fff1c2'); body.addColorStop(.35, '#e2b54a'); body.addColorStop(1, '#8a6118');
+  ctx.fillStyle = body; ctx.beginPath(); ctx.roundRect(-12, -6, 22, 12, 4); ctx.fill();   // the brass tube
+  ctx.strokeStyle = '#6e4a10'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#c23b3b'; ctx.fillRect(-3, -6, 4, 12);   // a red band
+  ctx.fillStyle = '#ffe9a6'; ctx.beginPath();   // a little star on the band
+  for (let i = 0; i < 10; i++) { const a = i/10*Math.PI*2 - Math.PI/2, r = i % 2 ? 1.1 : 2.6; ctx.lineTo(-1 + Math.cos(a)*r, Math.sin(a)*r); } ctx.closePath(); ctx.fill();
+  const cap = ctx.createLinearGradient(0, -7, 0, 7); cap.addColorStop(0, '#f6e3a8'); cap.addColorStop(1, '#9c7424');
+  ctx.fillStyle = cap; ctx.beginPath(); ctx.ellipse(10, 0, 3.4, 7, 0, 0, 7); ctx.fill(); ctx.stroke();   // the screw-top lid
+  ctx.fillStyle = '#6e4a10'; for (const y of [-4, 0, 4]) { ctx.beginPath(); ctx.arc(10.6, y, .8, 0, 7); ctx.fill(); }
+  const sweep = (t*.6) % 2.2; if (sweep < 1) { ctx.save(); ctx.beginPath(); ctx.roundRect(-12, -6, 22, 12, 4); ctx.clip();   // a shine sliding along it
+    const x = -16 + sweep*32; const sh = ctx.createLinearGradient(x - 5, 0, x + 5, 0); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.5, 'rgba(255,255,255,.75)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sh; ctx.fillRect(x - 5, -7, 10, 14); ctx.restore(); }
+  ctx.rotate(.5);
+  for (let i = 0; i < 3; i++) { const ph = (t*.7 + i/3) % 1, a = i*2.1 + t*.4, r = 14 + ph*10;   // sparkles drifting up
+    const x = Math.cos(a)*r, y = Math.sin(a)*r*.5 - ph*16, s2 = (1 - ph)*3.2; ctx.fillStyle = `rgba(255,236,160,${1 - ph})`;
+    ctx.beginPath(); ctx.moveTo(x, y - s2); ctx.lineTo(x + s2*.35, y); ctx.lineTo(x, y + s2); ctx.lineTo(x - s2*.35, y); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - s2, y); ctx.lineTo(x, y + s2*.35); ctx.lineTo(x + s2, y); ctx.lineTo(x, y - s2*.35); ctx.closePath(); ctx.fill(); }
   ctx.restore();
 }
 
@@ -1594,13 +1614,13 @@ function update(dt) {
 
   // friends fire a moment after Kevan, at whatever bad guy is closest to them
   for (let i = volley.length - 1; i >= 0; i--) { const v = volley[i]; if ((v.t -= dt) > 0) continue; volley.splice(i, 1);
-    let best = null, bd = 380; for (const e of targets()) { const d = dist(e, v.f); if (d < bd) { bd = d; best = e; } }
+    let best = null, bd = 380; for (const e of (inside ? [currentBoss()].filter(bossHittable) : targets())) { const d = dist(e, v.f); if (d < bd) { bd = d; best = e; } }   // in a level, friends only help with the boss
     if (best) { fire(v.f.x, v.f.y, Math.atan2(best.y - v.f.y, best.x - v.f.x), true); hintOnce('crew', 'Your friends splash with you. More friends, more water.'); } }
   for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.x += s.vx*dt; s.y += s.vy*dt; s.d += SHOT_SPEED*dt;
     if (Math.random() < .7) parts.push({ x:s.x, y:s.y, vx:(Math.random()-.5)*30, vy:(Math.random()-.5)*30, life:.25, max:.25, color:'#9fd2f2', size:s.friend ? 1.8 : 2.4 });
     const b = currentBoss();
     if (bossHittable(b) && (b.kind === 'arman' ? Math.abs(s.x - b.x) < 20*armanK(b.look) && s.y > b.y - armanHeight(b.look) && s.y < b.y + 14 : Math.hypot(b.x - s.x, b.y - s.y) < b.r + 6)) { shots.splice(i, 1); bossHit(b, s); continue; }
-    const e = minions().find(e => e.stun <= 0 && Math.hypot(e.x - s.x, e.y - s.y) < (e.boss ? 36 : 22));
+    const e = minions().find(e => e.stun <= 0 && Math.hypot(e.x - s.x, e.y - s.y) < (e.boss ? 36 : 17));
     if (e) { soak(e, Math.atan2(s.vy, s.vx), !s.friend); shots.splice(i, 1); continue; }
     const sn = !inside && snakes.find(n => n.stun <= 0 && Math.hypot(n.x - s.x, n.y - s.y) < 20);
     if (sn) { sn.stun = 2.4; sn.mode = 'flee'; splash(sn.x, sn.y, 16); sfx('splash'); shots.splice(i, 1); continue; }
@@ -1709,12 +1729,30 @@ function drawPerson(p, L, t, opts = {}) {
 const MON_FUR = '#5b3f8c', MON_DARK = '#3b2763', MON_BELLY = '#8f77c2', MON_HORN = '#efe3c4', MON_EYE = '#ffd84a';
 const armanK = L => 1.5 * (L.size || 1.6) / 1.6;   // drawing scale: 1.5 world px per unit at fight size
 const armanHeight = L => 112 * armanK(L);           // feet to horn tips, in world px
-function drawArman(p, L, t, opts = {}) {
+const armanBuf = document.createElement('canvas'), armanBx = armanBuf.getContext('2d');
+function drawArman(p, L, t, opts = {}) {   // drawn into its own buffer, so a hit flash or the dizzy glow follows his outline
+  const k = armanK(L), m = ctx.getTransform(), S = Math.hypot(m.a, m.b), BW = 260*k, BH = 150*k, bw = Math.ceil(BW*S), bh = Math.ceil(BH*S);
+  if (armanBuf.width < bw || armanBuf.height < bh) { armanBuf.width = bw; armanBuf.height = bh; }
+  armanBx.setTransform(1, 0, 0, 1, 0, 0); armanBx.clearRect(0, 0, armanBuf.width, armanBuf.height);
+  armanBx.setTransform(S, 0, 0, S, BW/2*S, 135*k*S);   // his feet sit at this point in the buffer
+  const main = ctx; ctx = armanBx; drawArmanBody(p, L, t, opts); ctx = main;
+  const dizzy = p.mode === 'dizzy', pulse = .5 + Math.sin(t*12)*.5;
+  armanBx.setTransform(1, 0, 0, 1, 0, 0); armanBx.globalCompositeOperation = 'source-atop';
+  if (dizzy) { armanBx.fillStyle = `rgba(255,214,64,${.25 + pulse*.3})`; armanBx.fillRect(0, 0, bw, bh); }
+  if (opts.flash) { armanBx.fillStyle = `rgba(255,255,255,${Math.min(1, opts.flash)})`; armanBx.fillRect(0, 0, bw, bh); }
+  armanBx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = 'rgba(22,34,18,.3)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 2, 24*k, 7*k, 0, 0, 7); ctx.fill();   // shadow at his feet
+  if (dizzy) { ctx.save(); ctx.shadowColor = `rgba(255,200,40,${.6 + pulse*.4})`; ctx.shadowBlur = (10 + pulse*10) * S; }
+  ctx.drawImage(armanBuf, 0, 0, bw, bh, p.x - BW/2, p.y - 135*k, BW, BH);
+  if (dizzy) ctx.restore();
+  const down = p.mode === 'down', lift = opts.lift || 0;
+  if (opts.name && state !== 'intro') pill(ctx, opts.name, p.x, p.y - lift - (down ? 30*k : armanHeight(L)) - 36, opts.pillBg || 'rgba(22,24,29,.68)', 12 / Math.min(1, curZ));
+}
+function drawArmanBody(p, L, t, opts) {
   const k = armanK(L), dir = Math.cos(p.face) >= 0 ? 1 : -1, lift = opts.lift || 0;
   const step = p.moving ? Math.sin(t*8) : 0, down = p.mode === 'down', windup = p.mode === 'windup', charge = p.mode === 'charge';
   const breathe = Math.sin(t*2.2)*.8, look = dir*1.6;   // drawn facing you; the eyes glance the way he's heading
-  ctx.save(); ctx.translate(p.x, p.y);
-  ctx.fillStyle = 'rgba(22,34,18,.3)'; ctx.beginPath(); ctx.ellipse(0, 2, 24*k, 7*k, 0, 0, 7); ctx.fill();   // shadow at his feet
+  ctx.save();
   ctx.translate(0, -lift); ctx.scale(k, k);
   if (down) ctx.rotate(-1.3*dir);              // beaten: flat on his back
   else if (charge) ctx.rotate(.3*dir);          // leaning into the charge
@@ -1754,9 +1792,7 @@ function drawArman(p, L, t, opts = {}) {
   const roar = windup || charge || (focus && focus.word === 'RAAAAH!');
   ctx.fillStyle = '#2a0f1e'; ctx.beginPath(); ctx.ellipse(0, hy + 5, 6.5, roar ? 3.6 : 1.8, 0, 0, 7); ctx.fill();   // mouth
   ctx.fillStyle = MON_HORN; for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sg*3.2 - 1.2, hy + 3.4); ctx.lineTo(sg*3.2 + 1.2, hy + 3.4); ctx.lineTo(sg*3.2, hy + 6.6); ctx.closePath(); ctx.fill(); }
-  if (opts.flash) { ctx.globalAlpha = opts.flash; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-16, -110, 32, 110, 10); ctx.fill(); ctx.globalAlpha = 1; }
   ctx.restore();
-  if (opts.name && state !== 'intro') pill(ctx, opts.name, p.x, p.y - lift - (down ? 30*k : armanHeight(L)) - 36, opts.pillBg || 'rgba(22,24,29,.68)', 12 / Math.min(1, curZ));
 }
 function drawBeast(b, t) {
   const r = b.r, st = b.moving ? Math.sin(t*7) : 0, quake = b.mode === 'roar' ? Math.sin(t*60)*1.2 : 0;
@@ -2523,6 +2559,7 @@ window.G = { collides, get K() { return K; }, get enemies() { return enemies; },
   get q() { return q; }, get inside() { return inside; }, get arman() { return arman; }, enterLevel, leaveLevel, step, DOOR, RED_TREE, GATES,
   get hearts() { return hearts; }, set hearts(v) { hearts = v; }, get zoom() { return curZ; }, get deer() { return deer; }, POLE, get fishLog() { return fishLog; },
   renderSound, get snakes() { return snakes; }, get foxes() { return foxes; }, get traps() { return traps; }, get potions() { return potions; }, CAPSULE, get ko() { return ko; }, endGame,
+  drawCapsuleAt(g, sc) { ctx = g; g.setTransform(sc, 0, 0, sc, g.canvas.width/2 - CAPSULE.x*sc, g.canvas.height/2 - CAPSULE.y*sc); drawCapsule(performance.now()/1000); g.setTransform(1, 0, 0, 1, 0, 0); ctx = mainCtx; },
   drawArmanAt(g, face, size, moving, mode) { ctx = g; drawArman({ x:g.canvas.width/2, y:g.canvas.height - 20, r:30, face, moving, mode }, { size }, performance.now()/1000, {}); ctx = mainCtx; },
   keys, MODES, get clods() { return clods; }, get elapsed() { return elapsed; }, set elapsed(v) { elapsed = v; }, set name(v) { playerName = v; }, get state() { return state; }, ranking,
   tick(n = 1) { for (let i = 0; i < n; i++) { last = performance.now() - 1000/60; frame(performance.now(), true); } } };   // test hook: run frames by hand

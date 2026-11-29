@@ -14,3 +14,5 @@ A top-down adventure game set in the Hillington Ct neighborhood, starring Kevan 
 - The Basement Beast's open mouth gets a pulsing gold target and a "Mouth open: splash it!" label the first time it roars each game, since that's the only moment water works on it.
 - Arman the T is a giant purple monster (curved horns, glowing eyes, long clawed arms), drawn standing upright about four times Kevan's height. Splashes hit him anywhere on his body. Characters are placeholders; his look was changed so it isn't a heavy-set person.
 - How to play lists every way to earn stars and the 14-star maximum; the end screen shows "of 14", each line of the tally, and the cutoff for the next time band.
+- Easy mode has unlimited water; Medium and Hard keep 3 splashes that refill. Bad guys only get soaked by a splash aimed at them (no aim help, and in levels your friends only splash the boss). Arman glows gold while he's dizzy, the only time splashes hurt him.
+- The hidden time capsule is a glowing brass tube with a red band, half dug up.
