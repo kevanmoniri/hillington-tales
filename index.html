@@ -929,7 +929,7 @@ function howToCard(back) {   // the story, then the controls; back: where "Back"
   const pts = hill ? `
       <tr><td>Finish time<div class="sub">the clock starts on the sled. 5 stars under ${clockT(HILL_TIERS[0])}</div></td><td>up to 5</td></tr>
       <tr><td>Presents on the hill</td><td>1 per ${GIFTS_PER_STAR}, 2 in all</td></tr>
-      <tr><td>The whole crew makes it down</td><td>1</td></tr><tr><td>No wipeouts</td><td>1</td></tr><tr><td>Knock down Arman at the bottom</td><td>1</td></tr>
+      <tr><td>The whole crew makes it down</td><td>1</td></tr><tr><td>Hit all 8 jumps</td><td>1</td></tr><tr><td>Knock down Arman at the bottom</td><td>1</td></tr>
       <tr class="max"><td>Most you can get</td><td>${HILL_MAX}</td></tr>` : `
       <tr><td>Finish time<div class="sub">${MODES[mode].name}: 5 stars under ${clock(TIERS[mode][0])}, fewer as it takes longer</div></td><td>up to 5</td></tr>
       <tr><td>Heart potions in the woods</td><td>1 each, 3 in all</td></tr>
@@ -992,6 +992,7 @@ const BONUS_IC = {   // small line icons for the bonus rows
   heart:'<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
   secret:'<path d="M12 3l2.2 5.6L20 9.3l-4.4 3.9 1.3 5.8L12 16l-4.9 3 1.3-5.8L4 9.3l5.8-.7z"/>',
   gift:'<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-1.5-3.5-5.5-4-5.5-1.5S10 9 12 9zM12 9c1.5-3.5 5.5-4 5.5-1.5S14 9 12 9z"/>',
+  jump:'<path d="M3 19h6l9-9"/><path d="M14 6l5-2-1 5"/><path d="M3 15h4"/>',
   sled:'<path d="M4 14h13a3 3 0 0 0 3-3M6 14l-1 4h14"/><path d="M8 14v-3h7v3"/>' };
 function winCard(o) {   // the end screen for either adventure: score, time band, bonus tally, then the leaderboard
   const { run, tier, bonuses, max, fmt } = o, bonus = bonuses.reduce((s, l) => s + l.n, 0), got = tier.stars + bonus, other = adv === 'hill' ? 'bat' : 'hill';
@@ -1036,6 +1037,7 @@ const BTN = {
   off:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg>Jump off',
 };
 const ICON = {
+  helmet:'<svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 11a6 6 0 0 1 12 0z" fill="#e3b341"/><rect x="1.5" y="10.5" width="13" height="2.4" rx="1.2" fill="#b8860b"/></svg>',
   fish:'<svg width="16" height="16" viewBox="0 0 24 24" fill="#3d8fd6"><path d="M3 12c3-4 8-5.5 12-3l4-3v12l-4-3c-4 2.5-9 1-12-3z"/></svg>',
   torch:'<svg width="16" height="16" viewBox="0 0 16 16"><rect x="6.9" y="7.5" width="2.4" height="8" rx="1" fill="#8a5a26"/><path d="M8.1 1c2.2 2.1 3.2 3.6 3.2 5.3a3.2 3.2 0 0 1-6.4 0c0-1.3.8-2.1 1.5-2.8.2 1 .7 1.6 1.2 1.7C7.3 3.8 7.6 2.4 8.1 1z" fill="#f29a38"/></svg>',
   key:'<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="4.8" cy="8" r="3.1" fill="none" stroke="#c99a1e" stroke-width="2"/><path d="M8 8h6.6M12.2 8v2.6M14.4 8v2" stroke="#c99a1e" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
@@ -2675,7 +2677,7 @@ placeJoy(...joyHome());
 
 /* ---------- Adventure 2: Dead Man's Hill ----------
    Christmas break. Graham, Quinny, Cole and Kayla take Leroy and Ivy sledding on Dead Man's Hill, the big slope between the
-   Hillington Ct houses and the W&OD Trail. Arman the T and his crew (Kevan the Great is on his side this time) want the hill
+   Hillington Ct houses (it drops away behind them, on the north side of the street) and the W&OD Trail. Arman the T and his crew (Kevan the Great is on his side this time) want the hill
    to themselves. It starts in the same neighborhood, snowed in: you begin at the top of the hill and can walk anywhere, and
    the run starts when you get on a sled. On the way down the bad guys sled in from the trees and stay on you until you
    knock them out, and Arman waits at the bottom. The run is its own scene: x runs across the slope (the open run is
@@ -2683,8 +2685,8 @@ placeJoy(...joyHome());
    It's the same hill every time, so times are comparable. */
 let adv = 'bat'; try { adv = localStorage.getItem('ht-adv') || 'bat'; } catch (e) {} if (adv !== 'hill') adv = 'bat';
 const ADV = { bat:{ name:'Graham’s Bat', blurb:'Get it back from Arman the T' }, hill:{ name:'Dead Man’s Hill', blurb:'Christmas sledding with the dogs' } };
-const HILL = { w:760, len:18000, bank:70, trail:170, wood:310, flat:2400 };   // wood: how far the sledding woods reach past the run; flat: the slow stretch at the bottom
-const HILL_TOP = { x:1615, y:1290 }, TOWN_SPAWN = [1650, 1440];   // on the neighborhood map: where the sleds wait, and where you start
+const HILL = { w:760, len:22000, bank:70, trail:170, wood:310, flat:2400 };   // wood: how far the sledding woods reach past the run; flat: the slow stretch at the bottom
+const HILL_TOP = { x:1230, y:1000 }, TOWN_SPAWN = [1230, 1080];   // on the neighborhood map: the top of the hill, behind the houses on the north side of Hillington, and where you start
 const HILL_CREW = [
   { name:'Graham', shirt:'#8a9a5b', hair:'#4a3426', hood:'#b8322c', sled:'#c23b3b' },
   { name:'Quinny', shirt:'#5f9e80', hair:'#3b2a20', hood:'#e3b341', sled:'#2f5fd0', ox:-95, oy:-70 },
@@ -2698,8 +2700,8 @@ const HILL_RIDERS = [[.07, 'Ellie', 'thrower', -1], [.16, 'Aryan', 'ram'], [.25,
   [.45, 'Ellie', 'thrower', 1], [.46, 'Baba', 'thrower', -1], [.56, 'Aryan', 'ram'], [.65, 'Kevan the Great', 'swipe', 1], [.74, 'Aryan', 'ram']];
 const CALL = { thrower:'cuts in from the trees!', swipe:'wants the hill. Watch for the swerve!', ram:'is coming down behind you!' };
 const TELL = { Ellie:'tell_flykick', Baba:'tell_whirl', Aryan:'tell_slide', 'Kevan the Great':'tell_kevan' };
-const HILL_TIERS = [55, 60, 68, 80];   // seconds: under these for 5, 4, 3, 2 stars (set from test bot runs, see README)
-const HILL_MAX = 10, GIFTS_PER_STAR = 6, AIR_TIME = .95, SLED_HOP = .5, SP_BASE = 300, SP_FAST = 400, SP_SLOW = 160;
+const HILL_TIERS = [48, 53, 60, 72];   // seconds: under these for 5, 4, 3, 2 stars (set from test bot runs, see README)
+const HILL_MAX = 10, GIFTS_PER_STAR = 6, AIR_TIME = .95, SLED_HOP = .5, SP_BASE = 330, SP_FAST = 540, SP_SLOW = 170;
 // how hard the bad guys push: time between throws, Aryan's speed, how often a friend hops a snowball, how long a dog rests, hits to stop a rider, how long a rider stays
 const HILL_PACE = { easy:{ gap:2.6, ram:.9, dodge:.6, dog:5, hp:2, stay:8 }, medium:{ gap:1.8, ram:1.05, dodge:.35, dog:8, hp:2, stay:10 }, hard:{ gap:1.35, ram:1.2, dodge:.2, dog:10, hp:3, stay:11 } };   // stay: seconds a rider sticks with you
 const HILL_MAP = (() => {
@@ -2707,7 +2709,9 @@ const HILL_MAP = (() => {
   const at = fs => fs.map(f => Math.round(L * f)), flags = at([.25, .5, .75]), end = L - HILL.flat;
   const add = o => { obs.push(o); (byY[Math.floor(o.y / 200)] ||= []).push(o); };
   const near = (x, y, d) => { for (let b = Math.floor((y - d) / 200); b <= Math.floor((y + d) / 200); b++) for (const o of byY[b] || []) if (Math.hypot(o.x - x, o.y - y) < o.r + d) return true; return false; };
-  for (const y of at([.13, .33, .53, .7])) ramps.push({ x:170 + R()*(W - 340), y, w:86, h:44 });
+  for (const y of at([.07, .17, .27, .37, .47, .57, .67, .78])) ramps.push({ x:170 + R()*(W - 340), y, w:86, h:44 });
+  // something floating over every jump, only reachable in the air: presents, extra hearts and helmets
+  const air = ramps.map((r, i) => ({ x:r.x, y:r.y + 200, kind:['gift', 'heart', 'gift', 'helmet', 'gift', 'heart', 'gift', 'helmet'][i] }));
   for (let i = 0; i < 7; i++) ice.push({ x:170 + R()*(W - 340), y:1400 + i*2000 + R()*400, rx:70 + R()*40, ry:110 + R()*50 });
   const woodsGifts = at([.29, .5, .79]).map((y, i) => ({ x:i % 2 ? W + 150 : -150, y, woods:true }));
   const busy = (x, y) => ramps.some(r => Math.abs(x - r.x) < 120 && y > r.y - 140 && y < r.y + 440) || flags.some(f => Math.abs(y - f) < 80)
@@ -2726,13 +2730,13 @@ const HILL_MAP = (() => {
     if (y > L + 70 && y < L + 270) continue;   // keep the W&OD Trail clear
     const x = sd < 0 ? -WD - 22 - k*55 - R()*30 : W + WD + 22 + k*55 + R()*30;
     deco.push({ x, y:y + R()*20, r:16 + R()*10, lights:R() < .06, seed:R()*6 }); }
-  for (const r of ramps) gifts.push({ x:r.x, y:r.y + 250 });   // one present down the line from each jump
   gifts.push(...woodsGifts);
-  while (gifts.length < 12) { const x = B + 70 + R()*(W - 2*B - 140), y = 900 + R()*(end - 1500);
+  while (gifts.length < 8) { const x = B + 70 + R()*(W - 2*B - 140), y = 900 + R()*(end - 1500);
     if (!near(x, y, 60) && !busy(x, y) && !gifts.some(g => Math.abs(g.y - y) < 600)) gifts.push({ x, y }); }
+  gifts.push(...air.filter(a => a.kind === 'gift').map(a => ({ x:a.x, y:a.y, air:true })));
   gifts.sort((a, b) => a.y - b.y).forEach((g, i) => g.color = ['#c23b3b', '#2f8a4a', '#2f5fd0', '#e3b341'][i % 4]);
   for (let y = 300; y < L; y += 140 + R()*120) moguls.push({ x:B + 30 + R()*(W - 2*B - 60), y, rx:40 + R()*50, ry:16 + R()*12 });
-  return { obs, byY, ramps, ice, gifts, deco, moguls, flags, end };
+  return { obs, byY, ramps, ice, gifts, deco, moguls, flags, end, air:air.filter(a => a.kind !== 'gift') };
 })();
 function obsNear(y, d) { const out = []; for (let b = Math.floor((y - d) / 200); b <= Math.floor((y + d) / 200); b++) { const a = HILL_MAP.byY[b]; if (a) out.push(...a); } return out; }
 let S = null;   // the Christmas adventure: the walk in the snowy neighborhood, then the run down the hill
@@ -2748,14 +2752,14 @@ function newHill() {   // set up the snowy neighborhood, standing at the top of 
 }
 const makeFlakes = () => Array.from({ length:70 }, () => ({ x:Math.random(), y:Math.random(), r:.8 + Math.random()*1.6, v:.025 + Math.random()*.03, ph:Math.random()*6 }));
 function startHill() { newHill(); audioStart(); state = 'play'; $('overlay').classList.add('hidden'); $('hud').style.display = 'block'; lastShown = ''; uiKey = '';
-  toast('Christmas break. Arman’s crew wants Dead Man’s Hill. Grab a sled at the top.'); }
+  toast('Christmas break. Arman’s crew wants Dead Man’s Hill. Grab a sled at the top of the hill.'); }
 function beginSled() {   // get on the sleds: the run starts, and so does the clock
   const W = HILL.w;
   Object.assign(S, { phase:'sled', count:3.3, goT:0, done:0, wipes:0, flag:0, lastFlag:-60, restT:0, lead:.68, snap:true, call:null, dark:0,
     me:{ ...sledder(HILL_CREW[0], W/2, -60), hopCool:0, inv:0, crash:0, shootT:0 },
     crew:HILL_CREW.slice(1).map(d => ({ ...sledder(d, W/2 + d.ox, -60 + d.oy), ox:d.ox, oy:d.oy, out:0 })),
     dogs:HILL_DOGS.map(d => ({ ...d, x:W/2 + d.side*150, y:-30, face:Math.PI/2, mode:'run', cool:2, tgt:null })),
-    gifts:HILL_MAP.gifts.map(g => ({ ...g, got:false })), riders:HILL_RIDERS.map(([f, who, kind, side]) => ({ at:Math.round(HILL.len*f), who, kind, side, done:false })),
+    gifts:HILL_MAP.gifts.map(g => ({ ...g, got:false })), air:HILL_MAP.air.map(a => ({ ...a, got:false })), jumps:new Set(), smashed:new Set(), riders:HILL_RIDERS.map(([f, who, kind, side]) => ({ at:Math.round(HILL.len*f), who, kind, side, done:false })),
     foes:[], balls:[], arm:{ x:W/2, y:HILL.len - 300, r:30, face:Math.PI/2, mode:'wait', hp:0, max:0, t:1.2, flash:0, moving:false, look:{ size:1.6 } } });
   K = S.me; elapsed = 0; parts.length = 0; fade = .7; lastShown = '';
 }
@@ -2783,7 +2787,16 @@ function hillThrow() {
   if (best !== null) a = best;
   me.shootT = .28; S.balls.push({ x:me.x + Math.cos(a)*14, y:me.y + Math.sin(a)*14, vx:me.vx + Math.cos(a)*SP, vy:me.vy + Math.sin(a)*SP, life:.75, good:true }); sfx('throw');
 }
+function bump(me, o) {   // hitting something costs speed, not a heart: you bounce off it, or plow straight through a snowman
+  if (o.kind === 'snowman') { S.smashed.add(o); me.vy *= .75; sfx('thud'); burst(o.x, o.y, '#ffffff', 26, 160); burst(o.x, o.y - 6, '#f08a24', 3, 80);
+    if (!S.said.snowman) { S.said.snowman = 1; toast('Smashed right through a snowman!'); } return; }
+  const dx = me.x - o.x, nx = Math.abs(dx) < 1 ? (Math.random() < .5 ? -1 : 1) : Math.sign(dx);
+  me.x = o.x + nx*(o.r + 13); me.vx = nx*(170 + Math.abs(me.vx)*.4); me.vy *= .55; me.bump = .3; shake = Math.max(shake, .08); sfx('bonk');
+  burst(me.x - nx*8, me.y, '#ffffff', o.kind === 'pine' ? 16 : 8, 90);
+  if (!S.said.bump) { S.said.bump = 1; toast('Bonk! Bouncing off slows you down.'); }
+}
 function hillWipe(why) {
+  if (S.me.shield) { const me = S.me; me.shield = 0; me.inv = 1.2; sfx('block'); sfx('unlock'); burst(me.x, me.y - 8, '#f2d24a', 20, 130); toast('Your helmet took the hit!'); lastShown = ''; return; }
   const me = S.me; me.crash = 1.1; me.inv = 2.4; me.vy *= .12; me.vx = 0; me.hop = 0; S.wipes++; hearts--; shake = .16; hurtFlash = .35;
   sfx('bonk'); sfx('thud'); burst(me.x, me.y, '#ffffff', 24, 150); burst(me.x, me.y, '#cfdcea', 10, 90);
   if (hearts <= 0) { rests++; S.restT = .55; fade = 1.1; toast('Too many wipeouts. Back up to the last flag.'); sfx('rest'); }
@@ -2804,7 +2817,7 @@ function addTrail(s) { const tr = s.trail, l = tr[tr.length - 1];
   if (!grounded(s)) { if (l) tr.push(null); return; }
   if (!l || Math.hypot(s.x - l[0], s.y - l[1]) > 12) { tr.push([s.x, s.y]); if (tr.length > 140) tr.shift(); } }
 function pushOut(s, pad) {   // keep a sledder or dog from overlapping a tree or rock
-  for (const o of obsNear(s.y, 60)) { const dx = s.x - o.x, dy = s.y - o.y, d = Math.hypot(dx, dy), m = o.r + pad;
+  for (const o of obsNear(s.y, 60)) { if (S.smashed && S.smashed.has(o)) continue; const dx = s.x - o.x, dy = s.y - o.y, d = Math.hypot(dx, dy), m = o.r + pad;
     if (d < m) { const k = (m - d) / (d || 1); s.x += dx*k; s.y += dy*k*.3; } } }
 function dodgeX(s, tx) {   // where to steer to get around anything coming up
   const B = HILL.bank, W = HILL.w;
@@ -2862,12 +2875,12 @@ function updateHill(dt) {
     if (c1 !== c0) { sfx(c1 > 0 ? 'tick' : 'go'); if (c1 <= 0) S.goT = .8; } if (S.count > 0) return; }
   if (S.restT > 0) { if ((S.restT -= dt) <= 0) hillRest(); return; }
   if (!S.done) elapsed += dt; else if ((S.done += dt) > 2.8) { hillFinish(); return; }
-  for (const k of ['hop', 'air', 'inv', 'crash', 'shootT', 'hopCool']) if (me[k] > 0) me[k] -= dt;
+  for (const k of ['hop', 'air', 'inv', 'crash', 'shootT', 'hopCool', 'bump']) if (me[k] > 0) me[k] -= dt;
   let [sx, sy] = steerIn(); if (S.done) { sx = (W/2 - me.x) / 160; sy = 0; }
   const ice = grounded(me) && onIce(me), flat = me.y > HILL_MAP.end ? .55 : 1;   // the bottom of the hill flattens out
   const tv = S.done || me.crash > 0 ? 0 : (sy > .3 ? SP_FAST : sy < -.3 ? SP_SLOW : SP_BASE) * flat;   // tuck to go faster, drag your feet to slow down
-  me.vy += (tv - me.vy) * Math.min(1, dt * (tv > me.vy ? .9 : 2.6));
-  if (me.air <= 0) { const tvx = me.crash > 0 ? 0 : Math.max(-1, Math.min(1, sx)) * 250; me.vx += (tvx - me.vx) * Math.min(1, dt * (ice ? 1.1 : 7)); }
+  me.vy += (tv - me.vy) * Math.min(1, dt * (tv > me.vy ? (sy > .3 ? 1.6 : 1.1) : 2.6));   // tucking picks up speed fast
+  if (me.air <= 0 && !(me.bump > 0)) { const tvx = me.crash > 0 ? 0 : Math.max(-1, Math.min(1, sx)) * 250; me.vx += (tvx - me.vx) * Math.min(1, dt * (ice ? 1.1 : 7)); }
   me.x += me.vx*dt; me.y += me.vy*dt;
   me.spin = me.crash > 0 ? me.spin + dt*14*me.crash : me.spin * Math.pow(.001, dt);
   me.face = Math.atan2(Math.max(60, me.vy), me.vx * .8);
@@ -2875,15 +2888,16 @@ function updateHill(dt) {
   if (me.x > W + WD - me.r) { me.x = W + WD - me.r; me.vx = -Math.abs(me.vx)*.3; }
   if (grounded(me) && me.crash <= 0 && Math.random() < me.vy / 900) parts.push({ x:me.x - me.vx*.02, y:me.y - 8, vx:(Math.random() - .5)*40, vy:-me.vy*.15, life:.35, max:.35, color:'#ffffff', size:1.5 + Math.random()*2 });
   if (!S.done && me.crash <= 0) {
-    const o = me.inv <= 0 && me.air <= 0 && obsNear(me.y, 40).find(o => Math.hypot(o.x - me.x, o.y - me.y) < o.r + 10 && (o.kind === 'pine' || me.hop <= 0));
-    if (o) hillWipe({ pine:'Wipeout! Straight into a pine tree.', rock:'Wipeout! Hit a rock.', snowman:'Wipeout! Right through a snowman.', stump:'Wipeout! Caught a stump.' }[o.kind]);
-    else if (me.inv <= 0) pushOut(me, 4);
+    const o = me.air <= 0 && obsNear(me.y, 40).find(o => !S.smashed.has(o) && Math.hypot(o.x - me.x, o.y - me.y) < o.r + 10 && (o.kind === 'pine' || me.hop <= 0));
+    if (o) bump(me, o); else pushOut(me, 4);
     const rp = me.air <= 0 && me.hop <= 0 && rampUnder(me);
-    if (rp) { me.air = AIR_TIME; me.vy = Math.max(me.vy, 360); sfx('whoosh2'); burst(me.x, me.y, '#ffffff', 10, 80); }
+    if (rp) { me.air = AIR_TIME; me.vy = Math.max(me.vy, 420); S.jumps.add(rp); sfx('whoosh2'); burst(me.x, me.y, '#ffffff', 10, 80); }
   }
   addTrail(me);
-  for (const g of S.gifts) if (!g.got && Math.hypot(g.x - me.x, g.y - me.y) < 30) { g.got = true; sfx('jingle'); burst(g.x, g.y, '#f2d24a', 14, 100); burst(g.x, g.y, g.color, 8, 70);
+  for (const g of S.gifts) if (!g.got && (g.air ? me.air > 0 : true) && Math.hypot(g.x - me.x, g.y - me.y) < (g.air ? 38 : 30)) { g.got = true; sfx('jingle'); burst(g.x, g.y, '#f2d24a', 14, 100); burst(g.x, g.y, g.color, 8, 70);
     if (!S.said.gift) { S.said.gift = 1; toast('A present! Grab them on the way down.'); } }
+  for (const a of S.air) if (!a.got && me.air > 0 && Math.hypot(a.x - me.x, a.y - me.y) < 38) { a.got = true; sfx('item'); burst(a.x, a.y - 26, a.kind === 'heart' ? '#d8453b' : '#f2d24a', 18, 120); lastShown = '';
+    if (a.kind === 'heart') { hearts = Math.min(maxHearts, hearts + 1); toast('Extra heart!'); } else { me.shield = 1; toast('Helmet! It blocks the next hit.'); } }
   HILL_MAP.flags.forEach((f, i) => { if (S.flag <= i && me.y > f) { S.flag = i + 1; S.lastFlag = f; sfx('join'); if (i === 1) toast('Halfway down.'); } });
   if (!S.done && me.y >= HILL.len) { S.done = .001; sfx('beat'); for (let i = 0; i < 6; i++) burst(B + 20 + Math.random()*(W - 2*B - 40), HILL.len - 40, ['#c23b3b', '#f2d24a', '#2f8a4a', '#2f5fd0'][i % 4], 16, 160);
     toast(A.mode === 'down' ? 'Made it to the bottom! The hill is yours.' : 'Made it past Arman to the bottom!'); $('boss').style.display = 'none'; }
@@ -2986,13 +3000,13 @@ function updateHill(dt) {
 function hillHud() {
   const town = S.phase === 'town', me = town ? K : S.me, got = town ? 0 : S.gifts.filter(g => g.got).length, crew = town ? 3 : S.crew.filter(c => !c.out).length;
   const hr = me.hop <= 0 && me.hopCool <= 0, A = !town && S.arm, boss = A && armUp(A) && !S.done;
-  const key = ['hill', S.phase, hearts, maxHearts, got, crew, hr, !town && !!S.done, boss ? A.hp : -1].join('|'); if (key === lastShown) return; lastShown = key;
+  const helmet = !town && !!S.me.shield, key = ['hill', S.phase, hearts, maxHearts, got, crew, hr, !town && !!S.done, boss ? A.hp : -1, helmet].join('|'); if (key === lastShown) return; lastShown = key;
   $('hearts').innerHTML = '♥'.repeat(Math.max(0, hearts)) + '<span style="color:#d5d8dd">' + '♥'.repeat(maxHearts - Math.max(0, hearts)) + '</span>';
   $('allies').textContent = `Crew ${crew + 1} of 4`;
   $('goal').textContent = town ? 'Get on a sled at the top of the hill' : S.done ? 'Made it to the bottom!' : isTouch ? `Presents ${got} of 12` : 'Sled down to the W&OD Trail';   // phones hide the second row, so the count goes there
   $('water').innerHTML = town ? '' : `Presents <b style="color:#c23b3b;letter-spacing:0">${got}</b> of 12`;
   $('hop').textContent = hr ? 'Hop ready' : 'Hop'; $('hop').classList.toggle('ready', hr);
-  $('items').style.display = 'none';
+  $('items').style.display = helmet ? 'flex' : 'none'; $('items').innerHTML = helmet ? `<span>${ICON.helmet}Helmet</span>` : '';
   $('boss').style.display = boss ? 'flex' : 'none'; if (boss) { $('bossName').textContent = 'Arman the T'; $('bossFill').style.width = (100 * Math.max(0, A.hp) / A.max) + '%'; }
   $('bSplash').innerHTML = BTN.throw; $('bSplash').setAttribute('aria-label', 'Throw a snowball'); $('bSplash').classList.toggle('wait', town);
   $('bHop').innerHTML = BTN.hop; $('bHop').classList.toggle('wait', !hr);
@@ -3004,7 +3018,7 @@ function hillFinish() {
   const bonuses = [
     { ic:'gift', txt:'Presents', note:`${got} of ${S.gifts.length}`, n:Math.floor(got / GIFTS_PER_STAR) },
     { ic:'friends', txt:'Whole crew made it', note:`${crew} of ${S.crew.length}`, n:crew === S.crew.length ? 1 : 0 },
-    { ic:'sled', txt:'No wipeouts', note:S.wipes ? `${S.wipes} wipeout${S.wipes > 1 ? 's' : ''}` : '', n:S.wipes ? 0 : 1 },
+    { ic:'jump', txt:'Every jump', note:`${S.jumps.size} of ${HILL_MAP.ramps.length}`, n:S.jumps.size === HILL_MAP.ramps.length ? 1 : 0 },
     { ic:'secret', txt:'Knocked down Arman', n:S.arm.mode === 'down' ? 1 : 0 } ];
   const stars = tier.stars + bonuses.reduce((s, b) => s + b.n, 0);
   const run = { name:playerName || 'Graham', mode:'hill:' + mode, stars, time:t, at:Date.now() };
@@ -3046,7 +3060,21 @@ function drawObstacle(o, t) {
     ctx.fillStyle = '#34363d'; ctx.beginPath(); ctx.arc(x, y - 11, r*.24, 0, 7); ctx.fill();
     ctx.fillStyle = '#f08a24'; ctx.beginPath(); ctx.moveTo(x - 2, y - 5); ctx.lineTo(x + 2, y - 5); ctx.lineTo(x, y + 3); ctx.closePath(); ctx.fill(); }
 }
+function drawAirMark(x, y, t) {   // a soft ring on the snow under anything floating over a jump
+  const p = .5 + Math.sin(t*4 + x)*.5; ctx.strokeStyle = `rgba(126,163,204,${.35 + p*.25})`; ctx.lineWidth = 2; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.ellipse(x, y + 8, 20, 8, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+function drawAirItem(a, t) {
+  drawAirMark(a.x, a.y, t); const y = a.y - 30 + Math.sin(t*3 + a.x)*3;
+  ctx.save(); ctx.translate(a.x, y); ctx.shadowColor = 'rgba(255,220,120,.8)'; ctx.shadowBlur = 10;
+  if (a.kind === 'heart') { ctx.fillStyle = '#d8453b'; ctx.beginPath(); ctx.moveTo(0, 9); ctx.bezierCurveTo(-13, 0, -9, -11, 0, -4); ctx.bezierCurveTo(9, -11, 13, 0, 0, 9); ctx.fill(); }
+  else { ctx.fillStyle = '#e3b341'; ctx.beginPath(); ctx.arc(0, 3, 11, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;   // a helmet
+    ctx.fillStyle = '#b8860b'; ctx.beginPath(); ctx.roundRect(-12.5, 2, 25, 4.5, 2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(-4, -3, 3, 2, -.5, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function drawSnowPile(o) { ctx.fillStyle = '#fbfdff'; ctx.strokeStyle = '#d3dde8'; ctx.lineWidth = 1;
+  for (const [dx, dy, r] of [[-7, 2, 6], [5, -1, 7], [1, 6, 5]]) { ctx.beginPath(); ctx.arc(o.x + dx, o.y + dy, r, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = '#f08a24'; ctx.fillRect(o.x + 9, o.y + 4, 6, 2); }
 function drawGift(g, t) {
+  if (g.air) { drawAirMark(g.x, g.y, t); ctx.save(); ctx.translate(0, -30); }
   const bob = Math.sin(t*3 + g.x)*2.2;
   ctx.fillStyle = 'rgba(70,95,130,.2)'; ctx.beginPath(); ctx.ellipse(g.x + 2, g.y + 9, 10, 4, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(g.x, g.y - 3 + bob); ctx.rotate(-.15 + Math.sin(g.x)*.2);
@@ -3058,6 +3086,7 @@ function drawGift(g, t) {
   const p = (t*1.3 + g.y*.01) % 1; if (p < .4) { const k = Math.sin(p/.4*Math.PI), sx = g.x + 10, sy = g.y - 14 + bob;   // a twinkle
     ctx.fillStyle = `rgba(255,236,150,${k})`; ctx.beginPath(); ctx.moveTo(sx, sy - 5*k); ctx.lineTo(sx + 1.4, sy); ctx.lineTo(sx, sy + 5*k); ctx.lineTo(sx - 1.4, sy); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(sx - 5*k, sy); ctx.lineTo(sx, sy + 1.4); ctx.lineTo(sx + 5*k, sy); ctx.lineTo(sx, sy - 1.4); ctx.closePath(); ctx.fill(); }
+  if (g.air) ctx.restore();
 }
 function drawSledder(s, t, o = {}) {
   const lift = s.air > 0 ? Math.sin(Math.PI*Math.min(1, 1 - s.air/AIR_TIME))*30 : s.hop > 0 ? Math.sin(Math.PI*(1 - s.hop/SLED_HOP))*15 : 0, a = s.face + (s.spin || 0);
@@ -3174,9 +3203,10 @@ function drawHill(dt) {
   for (const r of M.ramps) if (vis(r.y)) drawRamp(r);
   for (const s of [me, ...S.crew, ...S.foes]) drawTrail(s);
   const ents = [];
-  for (const o of obsNear(ty + viewH/2, viewH/2 + 80)) if (visX(o.x)) ents.push({ y:o.y, f:() => drawObstacle(o, t) });
+  for (const o of obsNear(ty + viewH/2, viewH/2 + 80)) if (visX(o.x)) ents.push({ y:o.y, f:() => S.smashed.has(o) ? drawSnowPile(o) : drawObstacle(o, t) });
   for (const o of M.deco) if (vis(o.y) && visX(o.x)) ents.push({ y:o.y, f:() => drawPine(o.x, o.y, o.r, t, o.lights, o.seed) });
   for (const g of S.gifts) if (!g.got && vis(g.y)) ents.push({ y:g.y, f:() => drawGift(g, t) });
+  for (const a of S.air) if (!a.got && vis(a.y)) ents.push({ y:a.y, f:() => drawAirItem(a, t) });
   const intro = S.count > 0 && state === 'play', vics = new Set(S.foes.filter(e => e.mode === 'wind' && e.vic && e.kind !== 'ramwind' && e.kind !== 'swipe').map(e => e.vic));
   if (A.mode === 'wind' && A.vic) vics.add(A.vic);
   for (const c of S.crew) if (vis(c.y)) ents.push({ y:c.y, f:() => drawSledder(c, t, { name:intro || c.out ? c.name : null, ring:vics.has(c) }) });
@@ -3186,7 +3216,8 @@ function drawHill(dt) {
     { name:'Arman the T', pillBg:'rgba(150,32,26,.85)', flash:A.flash > 0 ? .7 : 0 }) });
   for (const d of S.dogs) ents.push({ y:d.y, f:() => drawDog(d, t) });
   ents.push({ y:me.y + .5, f:() => { if (me.inv > 0 && me.crash <= 0 && Math.floor(me.inv*10) % 2) ctx.globalAlpha = .45;
-    drawSledder(me, t, { name:intro ? 'Graham' : null, pill:'#2f5fd0', ring:vics.has(me) }); ctx.globalAlpha = 1; } });
+    drawSledder(me, t, { name:intro ? 'Graham' : null, pill:'#2f5fd0', ring:vics.has(me) }); ctx.globalAlpha = 1;
+    if (me.shield) { const p = .5 + Math.sin(t*5)*.5; ctx.strokeStyle = `rgba(227,179,65,${.5 + p*.4})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(me.x, me.y - 2, 22 + p*2, 0, 7); ctx.stroke(); } } });
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
   for (const e of S.foes) if (e.mode === 'wind' && (e.kind === 'ramwind' || e.kind === 'swipe')) {   // the tell: where Aryan is about to ram, or which way Kevan will swerve
     const p = .5 + Math.sin(t*30)*.5; ctx.save(); ctx.globalAlpha = .3 + p*.15; ctx.strokeStyle = '#d8453b'; ctx.lineWidth = 18; ctx.lineCap = 'butt'; ctx.setLineDash([14, 10]);
