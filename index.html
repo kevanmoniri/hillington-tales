@@ -76,6 +76,21 @@
   @keyframes nudge { 25% { transform:translateX(-5px); } 75% { transform:translateX(5px); } }
   .card p.where { margin:0 0 14px; }
   .card h2.lbh { font-size:16px; margin:0 0 6px; }
+  .soundrow { display:flex; align-items:center; gap:12px; margin:0 0 20px; font-weight:600; flex-wrap:wrap; }
+  .sound { display:flex; gap:4px; background:#eef0f3; border-radius:10px; padding:3px; }
+  .sound button { background:transparent; color:var(--muted); padding:7px 10px; font-size:13px; border-radius:8px; }
+  .sound button:hover { background:#e2e5e9; }
+  .sound button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .card p.story { color:var(--ink); font-size:16px; line-height:1.45; }
+  table.ctl { width:100%; border-collapse:collapse; margin:0 0 20px; font-size:14px; }
+  table.ctl td { padding:9px 0; border-bottom:1px solid #eceef1; vertical-align:middle; }
+  table.ctl td.k { padding-right:20px; width:200px; line-height:2; }
+  table.ctl .or { margin:0 6px 0 0; color:var(--muted); }
+  kbd { display:inline-block; min-width:14px; padding:3px 7px; margin-right:3px; border:1px solid #cfd3d9; border-bottom-width:2.5px; border-radius:6px;
+    font:600 13px system-ui,-apple-system,sans-serif; text-align:center; color:var(--ink); background:#f7f8fa; }
+  .card h2.tips { font-size:16px; margin:0 0 8px; }
+  ul.tips { margin:0 0 24px; padding-left:18px; font-size:14px; line-height:1.45; }
+  ul.tips li { margin-bottom:6px; }
   table.board { width:100%; border-collapse:collapse; margin:0 0 20px; font-variant-numeric:tabular-nums; }
   table.board td { padding:7px 6px; border-bottom:1px solid #eceef1; }
   table.board td.rk { width:28px; color:var(--muted); }
@@ -768,16 +783,19 @@ function layoutUI() {
 }
 let uiTop = 0;   // where the top panels end, so the camera and the fishing line meter can stay clear of them
 function titleCard() {
+  state = 'title';
   const who = (img, name, hero) => `<div class="who${hero ? ' hero' : ''}"><img src="${img}" alt=""><b>${name}</b></div>`;
   const good = [who(portrait(KEVAN_LOOK), 'Kevan the Great', 1), ...ALLY_DEFS.map(a => who(portrait({ shirt:a.shirt, hair:a.hair }), a.name))].join('');
   const bad = ENEMY_DEFS.map(e => who(portrait(badLook(e), true), e.name)).join('');
   showCard(`<h1>Hillington Tales</h1><p>Kevan the Great has to get Graham’s bat back from Arman the T.</p>
     <div class="setup"><label class="pname"><span>Your name</span><input id="pname" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" value="${esc(playerName)}"></label>
     <div class="modes">${Object.entries(MODES).map(([k, v]) => `<button data-mode="${k}" class="${k === mode ? 'on' : ''}">${v.name}</button>`).join('')}</div></div>
-    <div class="row-btns start"><button id="go">Start</button><button id="lb" class="ghost">Leaderboard</button></div>
+    <div class="soundrow"><span>Sound</span><div class="sound" role="group" aria-label="Sound">${Object.entries({ all:'Music and effects', sfx:'Effects only', off:'Off' }).map(([k, v]) => `<button data-s="${k}" class="${k === AU.level ? 'on' : ''}">${v}</button>`).join('')}</div></div>
+    <div class="row-btns start"><button id="go">Start</button><button id="how" class="ghost">How to play</button><button id="lb" class="ghost">Leaderboard</button></div>
     <div class="teams"><div><h2>Good guys</h2><div class="friends">${good}</div></div><div><h2>Bad guys</h2><div class="friends bad">${bad}</div></div></div>
-    <p class="keys">${isTouch ? 'Thumb pad on the left to move · Splash and Hop on the right · pinch to zoom' : 'Arrows move · Space water blaster · Shift hop'}</p>`, true);
-  $('go').onclick = tryStart; $('lb').onclick = () => leaderboardCard(mode, titleCard);
+    `, true);
+  $('go').onclick = tryStart; $('lb').onclick = () => leaderboardCard(mode, titleCard); $('how').onclick = () => howToCard(titleCard);
+  document.querySelectorAll('.sound button').forEach(b => b.onclick = () => { audioStart(); setSound(b.dataset.s); if (b.dataset.s !== 'off') sfx('join'); });
   $('pname').addEventListener('input', e => { e.target.classList.remove('need'); });
   document.querySelectorAll('.modes button').forEach(b => b.onclick = () => { mode = b.dataset.mode; try { localStorage.setItem('ktg-mode', mode); } catch (e) {}
     document.querySelectorAll('.modes button').forEach(x => x.classList.toggle('on', x === b)); });
@@ -786,7 +804,29 @@ function tryStart() {   // a name is needed for the leaderboard
   const el = $('pname'); if (!el) { startGame(); return; }
   const n = el.value.trim().replace(/\s+/g, ' ').slice(0, 16);
   if (!n) { el.classList.remove('need'); void el.offsetWidth; el.classList.add('need'); el.focus(); return; }
-  playerName = n; try { localStorage.setItem('ht-name', n); } catch (e) {} el.blur(); startGame();
+  playerName = n; try { localStorage.setItem('ht-name', n); } catch (e) {} el.blur();
+  let seen = false; try { seen = localStorage.getItem('ht-howto') === '1'; } catch (e) {}
+  if (seen) startGame(); else howToCard(null);   // the first game on a device starts with the story and the controls
+}
+function howToCard(back) {   // the story, then the controls; back: where "Back" goes (none on the way into a first game)
+  state = 'howto'; try { localStorage.setItem('ht-howto', '1'); } catch (e) {}
+  const k = t => `<kbd>${t}</kbd>`, row = (keys, what) => `<tr><td class="k">${keys}</td><td>${what}</td></tr>`;
+  const ctl = isTouch
+    ? row('Thumb pad', 'Move. Put your thumb anywhere on the left side.') + row('Splash', 'Spray your water blaster at whoever is in front of you.') +
+      row('Hop', 'Jump. Nothing can tag you in the air.') + row('Pinch', 'Zoom in and out.')
+    : row(`${k('←')}${k('↑')}${k('↓')}${k('→')}<br><span class="or">or</span>${k('W')}${k('A')}${k('S')}${k('D')}`, 'Move') +
+      row(k('Space'), 'Splash with your water blaster. It aims at whoever is in front of you.') +
+      row(k('Shift'), 'Hop. Nothing can tag you in the air.') +
+      row(`${k('P')} ${k('M')} ${k('+')}${k('−')}`, 'Pause, sound, zoom');
+  showCard(`<h1>How to play</h1>
+    <p class="story">Arman the T stole Graham’s bat and locked it in a cage at his hideout. Graham called the one person who can get it back: Kevan the Great.</p>
+    <table class="ctl">${ctl}</table>
+    <h2 class="tips">Staying alive</h2>
+    <ul class="tips"><li>Bad guys flash red and shout before they attack. That’s your moment to step aside or hop.</li>
+      <li>Bosses only get wet at the right moment: the Basement Beast when its mouth is open, the Big Mole when it pops up, Arman when he’s dizzy.</li>
+      <li>Lose all your hearts and you rest at home, then try again.</li></ul>
+    <div class="row-btns"><button id="go">${back ? 'Back' : 'Let’s go'}</button></div>`, true);
+  $('go').onclick = () => back ? back() : startGame();
 }
 function leaderboardCard(m, back) {
   const render = () => {
@@ -1985,6 +2025,13 @@ function draw(dt) {
     gr.addColorStop(0, 'rgba(8,6,4,0)'); gr.addColorStop(1, `rgba(8,6,4,${L.dark})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }
   else { const gr = ctx.createRadialGradient(vw/2, vh/2, Math.max(vw, vh)*.38, vw/2, vh/2, Math.max(vw, vh)*.8);
     gr.addColorStop(0, 'rgba(10,20,10,0)'); gr.addColorStop(1, 'rgba(10,20,10,.24)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }
+  if (L && L.boss && L.boss.kind === 'beast' && L.boss.mode === 'roar' && L.boss.mouth > .5) {   // the clue, above the darkness: a gold target on the open mouth
+    const b = L.boss, r = b.r, a = b.vface ?? b.face, sx = (b.x + Math.cos(a)*r*1.25 - cx)*z, sy = (b.y + Math.sin(a)*r*1.25 - cy)*z, p = .5 + Math.sin(t*14)*.5, R = (r*.75 + p*6)*z;
+    ctx.strokeStyle = `rgba(255,214,64,${.7 + p*.3})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sx, sy, R, 0, 7); ctx.stroke();
+    ctx.lineWidth = 3; ctx.beginPath(); for (let i = 0; i < 4; i++) { const q = i*Math.PI/2 + t*1.5;
+      ctx.moveTo(sx + Math.cos(q)*(R + 4), sy + Math.sin(q)*(R + 4)); ctx.lineTo(sx + Math.cos(q)*(R + 16), sy + Math.sin(q)*(R + 16)); } ctx.stroke();
+    pill(ctx, 'Mouth open: splash it!', (b.x - cx)*z, (b.y - cy)*z - r*1.6*z - 6, '#7a4f00', 15);
+  }
   if (hurtFlash > 0) { const gr = ctx.createRadialGradient(vw/2, vh/2, Math.min(vw, vh)*.3, vw/2, vh/2, Math.max(vw, vh)*.75);
     gr.addColorStop(0, 'rgba(200,30,30,0)'); gr.addColorStop(1, `rgba(200,30,30,${hurtFlash})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }
 
@@ -2044,7 +2091,9 @@ function drawSignposts(z, a, t) {
 
 /* ---------- sound: everything is synthesized in the browser, no audio files ---------- */
 const AU = { c:null, master:null, sfx:null, mus:null, noise:null, muted:false, mood:null, step:0, next:0 };
-try { AU.muted = localStorage.getItem('ktg-muted') === '1'; } catch (e) {}
+// sound has three settings: everything, effects only (no music), or off
+AU.level = 'all'; try { AU.level = localStorage.getItem('ktg-sound') || (localStorage.getItem('ktg-muted') === '1' ? 'off' : 'all'); } catch (e) {}
+if (!['all', 'sfx', 'off'].includes(AU.level)) AU.level = 'all'; AU.muted = AU.level === 'off';
 function audioStart() {
   try {
     if (!AU.c) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; buildAudio(new C()); setInterval(musicTick, 50); }
@@ -2065,7 +2114,7 @@ function buildAudio(ctx) {   // the sound graph: effects and music each have the
 }
 async function renderSound(what, secs) {   // test hook: play a song or a sound effect silently into memory and measure it
   const saved = { ...AU }, sr = 22050, oc = new OfflineAudioContext(1, Math.round(sr*secs), sr);
-  buildAudio(oc); AU.muted = false; AU.master.gain.value = .8;
+  buildAudio(oc); AU.muted = false; AU.level = 'all'; AU.master.gain.value = .8;
   if (SONGS[what]) { AU.force = what; AU.mood = null; AU.look = secs; musicTick(); } else SFX[what]();
   const buf = await oc.startRendering(), d = buf.getChannelData(0);
   Object.keys(AU).forEach(k => delete AU[k]); Object.assign(AU, saved);
@@ -2211,7 +2260,7 @@ function drum(kind, t, vol) {
   else hiss(.035, { f:8200, vol, type:'highpass', bus:AU.mus, delay:t - now });
 }
 function musicTick() {
-  if (!AU.c || AU.muted) { AU.mood = null; return; }
+  if (!AU.c || AU.muted || (AU.level === 'sfx' && !AU.force)) { AU.mood = null; if (AU.mus) AU.mus.gain.value = .0001; return; }
   const want = AU.force || (state === 'play' || state === 'intro' ? (inside ? (inside.fish ? 'creek' : 'cave') : (K.hasBat || FIGHT.includes(arman.mode)) ? 'chase' : 'town') : null);
   if (want !== AU.mood) { AU.mood = want; AU.step = 0; AU.next = AU.c.currentTime + .1;
     AU.mus.gain.cancelScheduledValues(AU.c.currentTime); AU.mus.gain.setValueAtTime(.0001, AU.c.currentTime); AU.mus.gain.exponentialRampToValueAtTime(.3, AU.c.currentTime + .6); }   // fade the new song in
@@ -2233,15 +2282,20 @@ function musicTick() {
     AU.step++; AU.next += s16;
   }
 }
-function setMuted(m) {
-  AU.muted = m; try { localStorage.setItem('ktg-muted', m ? '1' : '0'); } catch (e) {}
-  if (AU.master) AU.master.gain.value = m ? 0 : .8;
+const SOUND_NAME = { all:'Music and sound effects', sfx:'Sound effects only', off:'Sound off' };
+function setSound(lv, say) {
+  AU.level = lv; AU.muted = lv === 'off'; try { localStorage.setItem('ktg-sound', lv); } catch (e) {}
+  if (AU.master) AU.master.gain.value = AU.muted ? 0 : .8;
+  const waves = '<path d="M13.5 7.2a4 4 0 0 1 0 5.6M15.8 5a7 7 0 0 1 0 10"/>', one = '<path d="M13.5 7.2a4 4 0 0 1 0 5.6"/>', cross = '<path d="M13.5 7.5l5 5M18.5 7.5l-5 5"/>';
   $('mute').innerHTML = `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#16181d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M3 8h3l4-3.5v11L6 12H3z" fill="#16181d"/>${m ? '<path d="M13.5 7.5l5 5M18.5 7.5l-5 5"/>' : '<path d="M13.5 7.2a4 4 0 0 1 0 5.6M15.8 5a7 7 0 0 1 0 10"/>'}</svg>`;
-  $('mute').setAttribute('aria-label', m ? 'Turn sound on' : 'Turn sound off');
+    <path d="M3 8h3l4-3.5v11L6 12H3z" fill="#16181d"/>${lv === 'all' ? waves : lv === 'sfx' ? one : cross}</svg>`;
+  $('mute').setAttribute('aria-label', SOUND_NAME[lv] + '. Change sound');
+  document.querySelectorAll('.sound button').forEach(b => b.classList.toggle('on', b.dataset.s === lv));
+  if (say && state === 'play') toast(SOUND_NAME[lv]);
 }
-setMuted(AU.muted);
-$('mute').onclick = e => { audioStart(); setMuted(!AU.muted); e.currentTarget.blur(); };
+const nextSound = () => ({ all:'sfx', sfx:'off', off:'all' })[AU.level];
+setSound(AU.level);
+$('mute').onclick = e => { audioStart(); setSound(nextSound(), true); e.currentTarget.blur(); };
 $('pause').onclick = e => { e.currentTarget.blur(); pauseGame(); };
 // on-screen buttons never keep keyboard focus, so Space only ever fires the water blaster
 document.querySelectorAll('#zoom button').forEach(b => { b.tabIndex = -1; b.addEventListener('mousedown', e => e.preventDefault()); });
@@ -2329,10 +2383,11 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (state === 'play') pauseGame(); else if (state === 'paused') resumeGame(); return; }
   if (e.key === 'Enter' && state === 'paused') { resumeGame(); return; }
   if (e.key === 'Enter' && state === 'title') tryStart();
+  if ((e.key === 'Enter' || e.key === ' ') && state === 'howto') { e.preventDefault(); $('go').click(); return; }
   if (e.key === 'Enter' && state === 'won') { boardView = null; state = 'title'; titleCard(); return; }
   if (e.key === ' ' && state === 'play') { e.preventDefault(); reelHeld = true; if (!e.repeat) shoot(); }
   if (e.key === 'Shift' && state === 'play' && !e.repeat) hop();
-  if (e.key === 'm' || e.key === 'M') { audioStart(); setMuted(!AU.muted); }
+  if (e.key === 'm' || e.key === 'M') { audioStart(); setSound(nextSound(), true); }
   if (e.key === '-' || e.key === '_') zoomBy(.87);
   if (e.key === '=' || e.key === '+') zoomBy(1.15); });
 addEventListener('wheel', e => { if (state !== 'play') return; e.preventDefault(); if (!inside) zoomBy(Math.exp(-e.deltaY * .0015)); }, { passive:false });
