@@ -2370,13 +2370,6 @@ function hiss(dur, o = {}) {
 }
 const NOTE = m => 440 * Math.pow(2, (m - 69) / 12);
 // a cartoon voice: a buzzy throat sound shaped by two mouth filters (vowels), with the pitch bending as it shouts
-function whistle(dur, delay) {   // a pea whistle: a high note warbling fast as the ball inside rattles
-  if (!AU.c) return; const c = AU.c, t = c.currentTime + delay, o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain();
-  o.type = 'sine'; o.frequency.value = 2750; lfo.type = 'square'; lfo.frequency.value = 32; lg.gain.value = 190; lfo.connect(lg); lg.connect(o.frequency);
-  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.048, t + .015); g.gain.setValueAtTime(.048, t + dur - .03); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  o.connect(g); g.connect(AU.sfx); o.start(t); lfo.start(t); o.stop(t + dur + .05); lfo.stop(t + dur + .05);
-  hiss(dur, { f:3000, vol:.025, q:2, delay });   // a little breath in it
-}
 const VOW = { a:[820, 1250], e:[480, 1900], i:[300, 2350], o:[520, 880], u:[330, 760] };
 function yell(o) {
   if (!AU.c) return; const c = AU.c, t = c.currentTime + (o.delay || 0), dur = o.dur, out = c.createGain();
@@ -2428,7 +2421,9 @@ const SFX = {
   mv_flykick: () => { tone(380, .14, { type:'square', vol:.07, slide:1.7 }); hiss(.12, { f:2400, vol:.08, q:3 });   // "hi-"
     tone(760, .26, { type:'square', vol:.08, slide:.55, delay:.15 }); hiss(.25, { f:1800, to:600, vol:.1, q:2, delay:.15 });   // "-YAH!"
     hiss(.45, { f:500, to:2600, vol:.14, att:.05, delay:.2 }); },   // spinning through the air
-  tell_slide: () => { whistle(.09, 0); whistle(.09, .14); whistle(.42, .3); },   // Aryan: a referee's whistle, tweet-tweet-tweeeet
+  tell_slide: () => { yell({ f0:620, mid:1050, f1:760, dur:.62, v:'ie', vol:.72, size:1.35, wob:14, vib:.045, h:4200 });   // Aryan: a wild, rising shriek, "EEEEEEE!"
+    yell({ f0:1240, mid:2000, f1:1500, dur:.55, v:'i', vol:.2, size:1.6, wob:14, vib:.04, delay:.04 });   // a thin edge on top so it cuts through
+    hiss(.6, { f:3800, to:2600, vol:.05, q:2.5, att:.04 }); },   // a bit of rasp
   mv_slide: () => { hiss(.22, { f:500, to:3000, vol:.2, att:.02 });   // whoosh as he dives in
     hiss(.45, { f:2200, to:700, vol:.2, type:'bandpass', q:1.6, delay:.12 }); hiss(.45, { f:300, vol:.14, type:'lowpass', delay:.12 });   // ripping across the grass
     tone(70, .25, { type:'sine', vol:.28, slide:.55, delay:.52 }); hiss(.15, { f:400, vol:.12, type:'lowpass', delay:.52 }); },   // thud as he stops
