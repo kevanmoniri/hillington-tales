@@ -79,10 +79,19 @@
   .card p.where { margin:0 0 14px; }
   .card h2.lbh { font-size:16px; margin:0 0 6px; }
   .soundrow { display:flex; align-items:center; gap:12px; margin:0 0 20px; font-weight:600; flex-wrap:wrap; }
-  .sound { display:flex; gap:4px; background:#eef0f3; border-radius:10px; padding:3px; }
-  .sound button { background:transparent; color:var(--muted); padding:7px 10px; font-size:13px; border-radius:8px; }
-  .sound button:hover { background:#e2e5e9; }
-  .sound button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .sound, .seg { display:flex; gap:4px; background:#eef0f3; border-radius:10px; padding:3px; }
+  .sound button, .seg button { background:transparent; color:var(--muted); padding:7px 10px; font-size:13px; border-radius:8px; }
+  .sound button:hover, .seg button:hover { background:#e2e5e9; }
+  .sound button.on, .seg button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .seg { display:inline-flex; margin:0 0 14px; }
+  .advs { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0 16px; }
+  .adv { display:flex; align-items:center; gap:12px; text-align:left; background:#fff; color:var(--ink); border:1.5px solid #dfe2e6; padding:9px 12px 9px 9px; border-radius:14px; font-weight:400; }
+  .adv:hover { background:#f6f7f9; }
+  .adv.on { border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); background:#fff; }
+  .adv img { width:56px; height:56px; border-radius:10px; flex:none; }
+  .adv b { display:block; font-size:15px; font-weight:600; }
+  .adv small { display:block; font-size:13px; color:var(--muted); margin-top:2px; }
+  @media (max-width:520px) { .advs { grid-template-columns:1fr; } .adv img { width:44px; height:44px; } }
   table.pts { width:100%; border-collapse:collapse; margin:0 0 22px; font-size:14px; }
   table.pts td { padding:7px 0; border-bottom:1px solid #eceef1; vertical-align:top; }
   table.pts td:last-child { text-align:right; white-space:nowrap; padding-left:12px; color:var(--muted); }
@@ -100,7 +109,7 @@
   table.board td.rk { width:28px; color:var(--muted); }
   table.board td.nm { font-weight:600; overflow-wrap:anywhere; }
   table.board td.st { color:#e3b341; letter-spacing:1px; white-space:nowrap; }
-  table.board td.tm { text-align:right; width:52px; }
+  table.board td.tm { text-align:right; width:60px; }
   table.board tr.me td { background:#fff6db; }
   table.board tr.me td:first-child { box-shadow:inset 3px 0 0 #e3b341; }
   table.board tr.gap td { padding:0; height:10px; border-bottom:1px dashed #d5d9df; }
@@ -633,8 +642,9 @@ function loadSupa() {
     .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(rows => { BOARD.rows = rows; BOARD.shared = BOARD.supa = true; if (boardView) boardView(); }).catch(() => {});
 }
 loadSupa();
-function saveRun(run) {
+function saveRun(run, localOnly) {   // localOnly: the hill isn't on the shared board yet
   try { const r = localRuns(); r.push(run); localStorage.setItem('ht-runs', JSON.stringify(r.slice(-300))); } catch (e) {}
+  if (localOnly) return;
   if (SUPA.url) fetch(`${SUPA.url}/rest/v1/runs`, { method:'POST', headers:{ ...supaHead(), Prefer:'return=minimal' },
     body:JSON.stringify({ name:run.name, mode:run.mode, stars:run.stars, time:run.time, at:run.at }) }).then(loadSupa).catch(() => {});
   if (!BOARD.supa && BOARD.db) BOARD.db.collection('runs').add(run).catch(() => {});
@@ -647,9 +657,10 @@ function ranking(m) {   // arcade style: every run counts, even the same person 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 const clock = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2, '0')}`;
 function boardTable(m, n, mine) {   // mine: the run just finished (highlighted, and shown below the top rows if it missed them)
-  const all = ranking(m), at = mine ? all.findIndex(r => r.name === mine.name && r.at === mine.at) : -1;
-  if (!all.length) return `<p class="empty">No ${MODES[m].name} runs yet.</p>`;
-  const row = (r, i) => `<tr class="${i === at ? 'me' : ''}"><td class="rk">${i + 1}</td><td class="nm">${esc(r.name)}</td><td class="st">★ ${Math.max(0, r.stars | 0)}</td><td class="tm">${clock(r.time)}</td></tr>`;
+  const all = ranking(m).filter(r => m.startsWith('hill:') || !String(r.mode).startsWith('hill:')), at = mine ? all.findIndex(r => r.name === mine.name && r.at === mine.at) : -1;
+  const hill = m.startsWith('hill:'), fmt = hill ? clockT : clock;
+  if (!all.length) return `<p class="empty">No ${MODES[m.replace('hill:', '')].name} runs yet.</p>`;
+  const row = (r, i) => `<tr class="${i === at ? 'me' : ''}"><td class="rk">${i + 1}</td><td class="nm">${esc(r.name)}</td><td class="st">★ ${Math.max(0, r.stars | 0)}</td><td class="tm">${fmt(r.time)}</td></tr>`;
   return `<table class="board">${all.slice(0, n).map(row).join('')}${at >= n ? `<tr class="gap"><td colspan="4"></td></tr>${row(all[at], at)}` : ''}</table>`;
 }
 let playerName = ''; try { playerName = localStorage.getItem('ht-name') || ''; } catch (e) {}
@@ -811,7 +822,7 @@ function portrait(look, bad) {   // a front-facing head-and-shoulders picture fo
 /* pause: Escape, P or the pause button */
 function pauseGame() {
   if (state !== 'play') return; state = 'paused'; keys.up = keys.down = keys.left = keys.right = 0;
-  showCard(`<h1>Paused</h1><p>${MD().name} mode · ${goalText()}</p><div class="row-btns"><button id="go">Resume</button><button id="quit" class="ghost">Back to start</button></div>`);
+  showCard(`<h1>Paused</h1><p>${MD().name} mode · ${adv === 'hill' ? ADV.hill.name : goalText()}</p><div class="row-btns"><button id="go">Resume</button><button id="quit" class="ghost">Back to start</button></div>`);
   $('go').onclick = resumeGame; $('quit').onclick = () => { saveGame(); state = 'title'; titleCard(); };
 }
 function resumeGame() { if (state !== 'paused') return; state = 'play'; $('overlay').classList.add('hidden'); $('hud').style.display = 'block'; lastShown = ''; uiKey = ''; }
@@ -848,7 +859,7 @@ const SAVE_KEY = 'ht-save';
 function readSave() { try { const v = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return v && v.v === 1 && MODES[v.mode] ? v : null; } catch (e) { return null; } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
 function saveGame() {
-  if (!['play', 'paused'].includes(state) || ko || !K) return;
+  if (adv === 'hill' || !['play', 'paused'].includes(state) || ko || !K) return;   // the hill is short, so it isn't saved
   let x = K.x, y = K.y;
   if (inside) { if (inside.fish) { x = K.ox; y = K.oy; } else if (inside.id === 'house') { x = DOOR.ox; y = DOOR.oy; } else { x = RED_TREE.x; y = RED_TREE.y + 44; } }
   const sv = { v:1, mode, name:playerName, elapsed, hearts:Math.max(1, hearts), maxHearts, rests, q:{ ...q }, fishLog:[...fishLog], shortcutFound, mouthClue, hints:{ ...hints },
@@ -857,7 +868,7 @@ function saveGame() {
 }
 function continueGame() {
   const sv = readSave(); if (!sv) { titleCard(); return; }
-  mode = sv.mode; playerName = sv.name || playerName; newGame();
+  mode = sv.mode; playerName = sv.name || playerName; setAdv('bat'); newGame();
   Object.assign(q, sv.q); fishLog = sv.fishLog || []; shortcutFound = !!sv.shortcutFound; mouthClue = sv.mouthClue || 'new'; hints = sv.hints || {};
   maxHearts = sv.maxHearts; hearts = Math.min(sv.hearts, maxHearts); rests = sv.rests || 0;
   allies.forEach((a, i) => { const j = sv.allies && sv.allies[i]; if (j !== null && j !== undefined) { a.joined = true; a.joinedAt = j; } });
@@ -870,59 +881,81 @@ function continueGame() {
 setInterval(saveGame, 3000);
 addEventListener('pagehide', saveGame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); if (state === 'play') pauseGame(); } });
+function setAdv(k) { if (k === adv) return; adv = k; try { localStorage.setItem('ht-adv', k); } catch (e) {} if (k === 'hill') newHill(); else newGame(); }
 function titleCard() {
-  state = 'title';
-  const sv = readSave(); if (sv) mode = sv.mode;   // the mode buttons show the saved game's mode
+  state = 'title'; if (adv === 'hill') newHill();
+  const sv = adv === 'bat' ? readSave() : null; if (sv) mode = sv.mode;   // the mode buttons show the saved game's mode
   const who = (img, name, hero) => `<div class="who${hero ? ' hero' : ''}"><img src="${img}" alt=""><b>${name}</b></div>`;
-  const good = [who(portrait(KEVAN_LOOK), 'Kevan the Great', 1), ...ALLY_DEFS.map(a => who(portrait({ shirt:a.shirt, hair:a.hair }), a.name))].join('');
-  const bad = ENEMY_DEFS.map(e => who(e.boss ? armanPortrait() : portrait(badLook(e), true), e.name)).join('');
-  showCard(`<h1>Hillington Tales</h1><p>Kevan the Great has to get Graham’s bat back from Arman the T.</p>
-    <div class="setup"><label class="pname"><span>Your name</span><input id="pname" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" value="${esc(playerName)}"></label>
+  const hill = adv === 'hill';
+  const good = hill ? [who(portrait(sledder(HILL_CREW[0]).look), 'Graham', 1), ...HILL_CREW.slice(1).map(c => who(portrait(sledder(c).look), c.name)), ...HILL_DOGS.map(d => who(dogPortrait(d), d.name))].join('')
+    : [who(portrait(KEVAN_LOOK), 'Kevan the Great', 1), ...ALLY_DEFS.map(a => who(portrait({ shirt:a.shirt, hair:a.hair }), a.name))].join('');
+  const bad = hill ? ['Ellie', 'Baba', 'Aryan'].map(n => who(portrait(badLook(hillFoe(n)), true), n)).join('') : ENEMY_DEFS.map(e => who(e.boss ? armanPortrait() : portrait(badLook(e), true), e.name)).join('');
+  const tile = k => `<button class="adv${k === adv ? ' on' : ''}" data-adv="${k}"><img src="${advArt(k)}" alt=""><span><b>${ADV[k].name}</b><small>${ADV[k].blurb}</small></span></button>`;
+  const typed = $('pname') ? $('pname').value : playerName;
+  showCard(`<h1>Hillington Tales</h1>
+    <div class="advs" role="group" aria-label="Adventure">${tile('bat')}${tile('hill')}</div>
+    <p>${hill ? 'Christmas break: get the crew and the dogs down Dead Man’s Hill to the W&OD Trail before Arman’s crew stops you.' : 'Kevan the Great has to get Graham’s bat back from Arman the T.'}</p>
+    <div class="setup"><label class="pname"><span>Your name</span><input id="pname" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" value="${esc(typed)}"></label>
     <div class="modes">${Object.entries(MODES).map(([k, v]) => `<button data-mode="${k}" class="${k === mode ? 'on' : ''}">${v.name}</button>`).join('')}</div></div>
     <div class="soundrow"><span>Sound</span><div class="sound" role="group" aria-label="Sound">${Object.entries({ all:'Music and effects', sfx:'Effects only', off:'Off' }).map(([k, v]) => `<button data-s="${k}" class="${k === AU.level ? 'on' : ''}">${v}</button>`).join('')}</div></div>
     <div class="row-btns start">${sv ? `<button id="cont">Continue · ${clock(sv.elapsed || 0)}</button><button id="go" class="ghost">New game</button>` : '<button id="go">Start</button>'}<button id="how" class="ghost">How to play</button><button id="lb" class="ghost">Leaderboard</button></div>
     <div class="teams"><div><h2>Good guys</h2><div class="friends">${good}</div></div><div><h2>Bad guys</h2><div class="friends bad">${bad}</div></div></div>
     `, true);
-  $('go').onclick = tryStart; if ($('cont')) $('cont').onclick = continueGame; $('lb').onclick = () => leaderboardCard(mode, titleCard); $('how').onclick = () => howToCard(titleCard);
+  $('go').onclick = tryStart; if ($('cont')) $('cont').onclick = continueGame; $('lb').onclick = () => leaderboardCard(boardKey(), titleCard); $('how').onclick = () => howToCard(titleCard);
+  document.querySelectorAll('.adv').forEach(b => b.onclick = () => { setAdv(b.dataset.adv); titleCard(); });
   document.querySelectorAll('.sound button').forEach(b => b.onclick = () => { audioStart(); setSound(b.dataset.s); if (b.dataset.s !== 'off') sfx('join'); });
   $('pname').addEventListener('input', e => { e.target.classList.remove('need'); });
   document.querySelectorAll('.modes button').forEach(b => b.onclick = () => { mode = b.dataset.mode; try { localStorage.setItem('ktg-mode', mode); } catch (e) {}
     document.querySelectorAll('.modes button').forEach(x => x.classList.toggle('on', x === b)); });
 }
+const boardKey = (a = adv, m = mode) => a === 'hill' ? 'hill:' + m : m;   // leaderboard names: "easy" for the bat quest, "hill:easy" for the hill
 function tryStart() {   // a name is needed for the leaderboard
   const el = $('pname'); if (!el) { startGame(); return; }
   const n = el.value.trim().replace(/\s+/g, ' ').slice(0, 16);
   if (!n) { el.classList.remove('need'); void el.offsetWidth; el.classList.add('need'); el.focus(); return; }
   playerName = n; try { localStorage.setItem('ht-name', n); } catch (e) {} el.blur();
-  let seen = false; try { seen = localStorage.getItem('ht-howto') === '1'; } catch (e) {}
-  if (seen) startGame(); else howToCard(null);   // the first game on a device starts with the story and the controls
+  let seen = false; try { seen = localStorage.getItem(adv === 'hill' ? 'ht-howto-hill' : 'ht-howto') === '1'; } catch (e) {}
+  if (seen) (adv === 'hill' ? startHill : startGame)(); else howToCard(null);   // the first game on a device starts with the story and the controls
 }
 function howToCard(back) {   // the story, then the controls; back: where "Back" goes (none on the way into a first game)
-  state = 'howto'; try { localStorage.setItem('ht-howto', '1'); } catch (e) {}
-  const k = t => `<kbd>${t}</kbd>`, row = (keys, what) => `<tr><td class="k">${keys}</td><td>${what}</td></tr>`;
-  const ctl = isTouch
-    ? row('Thumb pad', 'Move') + row('Splash button', 'Water blaster') + row('Hop button', 'Hop')
-    : row(`${k('←')}${k('↑')}${k('↓')}${k('→')}`, 'Move') + row(k('Space'), 'Water blaster') + row(k('Shift'), 'Hop');
-  showCard(`<h1>How to play</h1>
-    <p class="story">Arman the T stole Graham’s bat. Graham called the one person who can get it back: Kevan the Great.</p>
-    <table class="ctl">${ctl}</table>
-    <h2 class="lbh">Stars</h2>
-    <table class="pts">
+  state = 'howto'; try { localStorage.setItem(adv === 'hill' ? 'ht-howto-hill' : 'ht-howto', '1'); } catch (e) {}
+  const k = t => `<kbd>${t}</kbd>`, row = (keys, what) => `<tr><td class="k">${keys}</td><td>${what}</td></tr>`, hill = adv === 'hill';
+  const ctl = hill ? (isTouch
+      ? row('Thumb pad', 'Steer. Push down to go faster, up to slow down') + row('Throw button', 'Snowball') + row('Hop button', 'Hop')
+      : row(`${k('←')}${k('→')}`, 'Steer') + row(`${k('↓')}${k('↑')}`, 'Faster, slower') + row(k('Space'), 'Snowball, thrown the way you steer') + row(k('Shift'), 'Hop'))
+    : isTouch
+      ? row('Thumb pad', 'Move') + row('Splash button', 'Water blaster') + row('Hop button', 'Hop')
+      : row(`${k('←')}${k('↑')}${k('↓')}${k('→')}`, 'Move') + row(k('Space'), 'Water blaster') + row(k('Shift'), 'Hop');
+  const pts = hill ? `
+      <tr><td>Finish time<div class="sub">5 stars under ${clockT(HILL_TIERS[0])}, fewer as it takes longer</div></td><td>up to 5</td></tr>
+      <tr><td>Presents on the hill</td><td>1 per ${GIFTS_PER_STAR}, 3 in all</td></tr>
+      <tr><td>The whole crew makes it down</td><td>1</td></tr><tr><td>No wipeouts</td><td>1</td></tr>
+      <tr class="max"><td>Most you can get</td><td>${HILL_MAX}</td></tr>` : `
       <tr><td>Finish time<div class="sub">${MODES[mode].name}: 5 stars under ${clock(TIERS[mode][0])}, fewer as it takes longer</div></td><td>up to 5</td></tr>
       <tr><td>Heart potions in the woods</td><td>1 each, 3 in all</td></tr>
       <tr><td>Catch a fish</td><td>1</td></tr><tr><td>Catch 3 fish</td><td>1</td></tr>
       <tr><td>Find all 7 friends</td><td>1</td></tr><tr><td>Never need a rest</td><td>1</td></tr>
       <tr><td>A secret somewhere</td><td>2</td></tr>
-      <tr class="max"><td>Most you can get</td><td>14</td></tr></table>
+      <tr class="max"><td>Most you can get</td><td>14</td></tr>`;
+  showCard(`<h1>How to play</h1>
+    <p class="story">${hill ? 'Christmas break. Graham, Quinny, Cole and Kayla take Leroy and Ivy sledding on Dead Man’s Hill. Arman’s crew wants the hill to themselves.'
+      : 'Arman the T stole Graham’s bat. Graham called the one person who can get it back: Kevan the Great.'}</p>
+    <table class="ctl">${ctl}</table>
+    <h2 class="lbh">Stars</h2>
+    <table class="pts">${pts}</table>
     <div class="row-btns"><button id="go">${back ? 'Back' : 'Let’s go'}</button></div>`);
-  $('go').onclick = () => back ? back() : startGame();
+  $('go').onclick = () => back ? back() : (adv === 'hill' ? startHill : startGame)();
 }
-function leaderboardCard(m, back) {
+function leaderboardCard(m, back) {   // m: a board name, like "easy" or "hill:easy"
+  let a = m.startsWith('hill:') ? 'hill' : 'bat', md = m.replace('hill:', '');
   const render = () => {
-    showCard(`<h1>Leaderboard</h1><p class="where">${BOARD.shared ? 'Everyone who plays' : 'Games played on this device'}</p>
-      <div class="modes">${Object.entries(MODES).map(([k, v]) => `<button data-mode="${k}" class="${k === m ? 'on' : ''}">${v.name}</button>`).join('')}</div>
-      ${boardTable(m, 10)}<button id="back" class="ghost">Back</button>`);
-    document.querySelectorAll('.modes button').forEach(b => b.onclick = () => { m = b.dataset.mode; render(); });
+    showCard(`<h1>Leaderboard</h1>
+      <div class="seg" role="group" aria-label="Adventure">${['bat', 'hill'].map(k => `<button data-a="${k}" class="${k === a ? 'on' : ''}">${ADV[k].name}</button>`).join('')}</div>
+      <p class="where">${a === 'bat' && BOARD.shared ? 'Everyone who plays' : 'Games played on this device'}</p>
+      <div class="modes">${Object.entries(MODES).map(([k, v]) => `<button data-mode="${k}" class="${k === md ? 'on' : ''}">${v.name}</button>`).join('')}</div>
+      ${boardTable(boardKey(a, md), 10)}<button id="back" class="ghost">Back</button>`);
+    document.querySelectorAll('.modes button').forEach(b => b.onclick = () => { md = b.dataset.mode; render(); });
+    document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { a = b.dataset.a; render(); });
     $('back').onclick = () => { boardView = null; back(); };
   };
   boardView = render; render(); loadSupa();
@@ -934,18 +967,11 @@ function leaderboardCard(m, back) {
 const TIERS = { easy:[210, 270, 390, 570], medium:[255, 330, 480, 690], hard:[315, 405, 585, 840] };   // seconds: under these for 5, 4, 3, 2 stars
 const TIER_NAMES = ['Lightning', 'Speedrunner', 'Quick', 'Steady', 'Made it'];
 const MAX_STARS = 14;
-function timeTier(t, m) { const c = TIERS[m], i = c.findIndex(x => t < x); const k = i < 0 ? 4 : i;
+function timeTier(t, m) { const c = m.startsWith('hill:') ? HILL_TIERS : TIERS[m], i = c.findIndex(x => t < x); const k = i < 0 ? 4 : i;
   return { name:TIER_NAMES[k], stars:5 - k, next: k > 0 ? { name:TIER_NAMES[k - 1], under:c[k - 1] } : null }; }
 function endGame() {
   state = 'won'; focus = null; clearSave();
   const t = Math.round(elapsed), tier = timeTier(t, mode), pots = potions.filter(p => p.got).length, joined = allies.filter(a => a.joined).length, nf = fishLog.length;
-  const I = {   // small line icons for the bonus rows
-    potion:'<path d="M9.5 3h5M10 3v5.2L5.6 16a3.2 3.2 0 0 0 2.8 4.8h7.2a3.2 3.2 0 0 0 2.8-4.8L14 8.2V3"/><path d="M7.5 14h9"/>',
-    fish:'<path d="M3 12c3-4.2 8.2-5.6 12.4-2.8L19.5 6v12l-4.1-3.2C11.2 17.6 6 16.2 3 12z"/><circle cx="8" cy="11.3" r=".9" fill="currentColor"/>',
-    fish3:'<path d="M2.5 9.5c2-2.8 5.4-3.7 8.2-1.9L13.4 5.5v8l-2.7-2.1c-2.8 1.8-6.2.9-8.2-1.9z"/><path d="M10.5 16c2-2.8 5.4-3.7 8.2-1.9l2.7-2.1v8l-2.7-2.1c-2.8 1.8-6.2.9-8.2-1.9z"/>',
-    friends:'<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14 14.6c.8-.4 1.6-.6 2.5-.6 2.2 0 3.9 1.5 4.5 4"/>',
-    heart:'<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
-    secret:'<path d="M12 3l2.2 5.6L20 9.3l-4.4 3.9 1.3 5.8L12 16l-4.9 3 1.3-5.8L4 9.3l5.8-.7z"/>' };
   const bonuses = [
     { ic:'potion', txt:'Heart potions', note:`${pots} of ${potions.length}`, n:pots },
     { ic:'fish', txt:'Caught a fish', n:nf ? 1 : 0 },
@@ -953,37 +979,53 @@ function endGame() {
     { ic:'friends', txt:'All friends', note:`${joined} of ${allies.length}`, n:joined === allies.length ? 1 : 0 },
     { ic:'heart', txt:'Never needed a rest', n:rests ? 0 : 1 },
     q.capsule ? { ic:'secret', txt:'Found the time capsule', n:2 } : { ic:'secret', txt:'Secret', note:'???', n:0 } ];   // the secret is named only once someone finds it
-  const bonus = bonuses.reduce((s, l) => s + l.n, 0), got = tier.stars + bonus;
+  const got = tier.stars + bonuses.reduce((s, l) => s + l.n, 0);
   const run = { name:playerName || 'Kevan', mode, stars:got, time:t, capsule:!!q.capsule, at:Date.now() };
   saveRun(run);
+  winCard({ title:'Graham has his bat back.', run, tier, bonuses, max:MAX_STARS, fmt:clock, extra:fishLog.length ? `<p class="catch">Caught in Difficult Run: ${catchSummary()}.</p>` : '' });
+}
+const BONUS_IC = {   // small line icons for the bonus rows
+  potion:'<path d="M9.5 3h5M10 3v5.2L5.6 16a3.2 3.2 0 0 0 2.8 4.8h7.2a3.2 3.2 0 0 0 2.8-4.8L14 8.2V3"/><path d="M7.5 14h9"/>',
+  fish:'<path d="M3 12c3-4.2 8.2-5.6 12.4-2.8L19.5 6v12l-4.1-3.2C11.2 17.6 6 16.2 3 12z"/><circle cx="8" cy="11.3" r=".9" fill="currentColor"/>',
+  fish3:'<path d="M2.5 9.5c2-2.8 5.4-3.7 8.2-1.9L13.4 5.5v8l-2.7-2.1c-2.8 1.8-6.2.9-8.2-1.9z"/><path d="M10.5 16c2-2.8 5.4-3.7 8.2-1.9l2.7-2.1v8l-2.7-2.1c-2.8 1.8-6.2.9-8.2-1.9z"/>',
+  friends:'<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14 14.6c.8-.4 1.6-.6 2.5-.6 2.2 0 3.9 1.5 4.5 4"/>',
+  heart:'<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+  secret:'<path d="M12 3l2.2 5.6L20 9.3l-4.4 3.9 1.3 5.8L12 16l-4.9 3 1.3-5.8L4 9.3l5.8-.7z"/>',
+  gift:'<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-1.5-3.5-5.5-4-5.5-1.5S10 9 12 9zM12 9c1.5-3.5 5.5-4 5.5-1.5S14 9 12 9z"/>',
+  sled:'<path d="M4 14h13a3 3 0 0 0 3-3M6 14l-1 4h14"/><path d="M8 14v-3h7v3"/>' };
+function winCard(o) {   // the end screen for either adventure: score, time band, bonus tally, then the leaderboard
+  const { run, tier, bonuses, max, fmt } = o, bonus = bonuses.reduce((s, l) => s + l.n, 0), got = tier.stars + bonus, other = adv === 'hill' ? 'bat' : 'hill';
   const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.8 6.1 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.8 3.3 1.4-6.6-5-4.5 6.6-.7z"/></svg>';
-  const track = (n, max, d0) => Array.from({ length:max }, (_, i) => `<i class="${i < n ? 'on' : ''}" style="animation-delay:${(d0 + i)*.07}s">${STAR}</i>`).join('');
+  const track = (n, m, d0) => Array.from({ length:m }, (_, i) => `<i class="${i < n ? 'on' : ''}" style="animation-delay:${(d0 + i)*.07}s">${STAR}</i>`).join('');
   const render = () => {
-    const me = ranking(mode).findIndex(r => r.name === run.name && r.at === run.at);
+    const me = ranking(run.mode).findIndex(r => r.name === run.name && r.at === run.at);
     showCard(`<div class="win-hero">
         <p class="byline">${esc(run.name)} · ${MD().name}${me >= 0 ? ` · Rank #${me + 1}` : ''}</p>
-        <h1>Graham has his bat back.</h1>
+        <h1>${o.title}</h1>
         <div class="win-score">
-          <div class="big" aria-label="${got} of ${MAX_STARS} stars">${got}<span>/${MAX_STARS}</span></div>
-          <div class="time"><b>${clock(t)}</b><span class="band">${tier.name} · +${tier.stars}</span><span class="next">${tier.next ? `${tier.next.name} is under ${clock(tier.next.under)}` : 'The fastest band'}</span></div>
+          <div class="big" aria-label="${got} of ${max} stars">${got}<span>/${max}</span></div>
+          <div class="time"><b>${fmt(run.time)}</b><span class="band">${tier.name} · +${tier.stars}</span><span class="next">${tier.next ? `${tier.next.name} is under ${fmt(tier.next.under)}` : 'The fastest band'}</span></div>
         </div>
-        <div class="track" aria-hidden="true"><span class="grp">${track(tier.stars, 5, 0)}</span><span class="grp">${track(bonus, 9, 5)}</span></div>
+        <div class="track" aria-hidden="true"><span class="grp">${track(tier.stars, 5, 0)}</span><span class="grp">${track(bonus, max - 5, 5)}</span></div>
         <div class="track-labels"><span>Time</span><span>Bonuses</span></div>
       </div>
       <div class="win-body">
-        <ul class="bonus">${bonuses.map(b => `<li class="${b.n ? 'got' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[b.ic]}</svg>
+        <ul class="bonus">${bonuses.map(b => `<li class="${b.n ? 'got' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${BONUS_IC[b.ic]}</svg>
           <span class="lbl">${b.txt}${b.note ? `<em>${b.note}</em>` : ''}</span><span class="pts">${b.n ? '+' + b.n : '—'}</span></li>`).join('')}</ul>
-        ${fishLog.length ? `<p class="catch">Caught in Difficult Run: ${catchSummary()}.</p>` : ''}
-        <h2 class="lbh">${MD().name} leaderboard</h2>${boardTable(mode, 5, run)}
-        <div class="row-btns"><button id="go">Play again</button><button id="lb" class="ghost">Full leaderboard</button></div>
+        ${o.extra || ''}
+        <h2 class="lbh">${MD().name} leaderboard</h2>${boardTable(run.mode, 5, run)}
+        <div class="row-btns"><button id="go">Play again</button><button id="next" class="ghost">Try ${ADV[other].name}</button><button id="lb" class="ghost">Full leaderboard</button></div>
       </div>`, true);
     $('card').classList.add('win');
-    $('go').onclick = () => { boardView = null; state = 'title'; titleCard(); }; $('lb').onclick = () => leaderboardCard(mode, render);
+    $('go').onclick = () => { boardView = null; state = 'title'; titleCard(); };
+    $('next').onclick = () => { boardView = null; setAdv(other); titleCard(); };
+    $('lb').onclick = () => leaderboardCard(run.mode, render);
   };
   boardView = render; render(); sfx('win');
 }
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); toastT = 2.4 + msg.length / 40; }
 const BTN = {
+  throw:'<svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="7.5"/><path d="M8.5 9.5a4.5 4.5 0 0 1 4-2.4" stroke="#2f5fd0" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Throw',
   splash:'<svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5c3.6 4.6 6.5 8.3 6.5 11.8a6.5 6.5 0 0 1-13 0C5.5 10.8 8.4 7.1 12 2.5z"/></svg>Splash',
   fish:'<svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M3 12c3-4 8-5.5 12-3l4-3v12l-4-3c-4 2.5-9 1-12-3z"/><circle cx="8" cy="11" r="1.2" fill="#2f5fd0"/></svg>Fish',
   hop:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg>Hop',
@@ -1033,6 +1075,7 @@ function targets() { const t = minions().filter(e => e.stun <= 0), b = currentBo
   if (!inside) for (const n of [...snakes, ...foxes]) if (n.stun <= 0 && dist(n, K) < 260) t.push(n); return t; }
 function fire(x, y, a, friend) { shots.push({ x:x + Math.cos(a)*16, y:y + Math.sin(a)*16, vx:Math.cos(a)*SHOT_SPEED, vy:Math.sin(a)*SHOT_SPEED, d:0, friend }); }
 function shoot() {
+  if (adv === 'hill') { hillThrow(); return; }
   if (state === 'play' && inside && inside.fish) { reel(); return; }
   if (state === 'play' && canFish()) { fishAction(); return; }
   const endless = mode === 'easy';   // Easy: the blaster never runs dry
@@ -1110,7 +1153,7 @@ function finishKO() {
 
 /* ---------- hop: a quick jump forward; nobody can tag you mid-air ---------- */
 const HOP_TIME = .5, HOP_COOL = 1.2;
-function hop() { if (state === 'play' && inside && inside.fish) { leaveFishing(); return; }
+function hop() { if (adv === 'hill') { hillHop(); return; } if (state === 'play' && inside && inside.fish) { leaveFishing(); return; }
   if (state !== 'play' || K.hop > 0 || K.hopCool > 0) return; if (K.riding) dismount(1.5); K.hop = HOP_TIME; K.hopCool = HOP_COOL; sfx('hop'); burst(K.x, K.y + 6, '#e8e2cf', 8, 60); }
 const hopLift = () => K.hop > 0 ? Math.sin(Math.PI * (1 - K.hop / HOP_TIME)) * 18 : 0;
 
@@ -2438,6 +2481,13 @@ const SFX = {
   growl: () => { yell({ f0:85, f1:80, dur:.5, v:'o', vol:.35, wob:22, vib:.12, size:.9 }); hiss(.5, { f:300, vol:.06, type:'lowpass' }); },
   arman_yell: () => { yell({ f0:95, mid:130, f1:75, dur:1.3, v:'aa', vol:.75, size:.85, h:900, wob:5, vib:.05 });   // Arman: a huge "RRAAAAAH!"
     yell({ f0:190, mid:260, f1:150, dur:1.2, v:'ao', vol:.25, size:.9, delay:.05 }); hiss(1.2, { f:260, to:120, vol:.18, type:'lowpass', att:.05 }); tone(55, 1.3, { type:'sine', vol:.25, slide:.7 }); },
+  tick: () => tone(NOTE(72), .14, { type:'square', vol:.05 }),
+  go: () => { tone(NOTE(84), .4, { type:'square', vol:.06 }); tone(NOTE(79), .4, { type:'triangle', vol:.08 }); },
+  jingle: () => { [88, 93, 96, 100].forEach((m, i) => tone(NOTE(m), .35, { type:'sine', vol:.07, delay:i*.05 })); hiss(.25, { f:9000, vol:.06, type:'highpass' }); },   // sleigh bells
+  woof: () => { yell({ f0:230, mid:260, f1:160, dur:.16, v:'ao', vol:.55, size:.95, h:700 }); yell({ f0:220, mid:250, f1:150, dur:.16, v:'ao', vol:.5, size:.95, h:700, delay:.22 }); },   // Leroy, the big one
+  yap: () => { for (let i = 0; i < 3; i++) yell({ f0:560, f1:400, dur:.09, v:'ae', vol:.42, size:1.25, delay:i*.12 }); },   // Ivy
+  throw: () => hiss(.16, { f:900, to:2600, vol:.12 }),
+  thud: () => { hiss(.25, { f:900, to:200, vol:.24, type:'lowpass' }); tone(120, .16, { type:'sine', vol:.16, slide:.6 }); },
   ko: () => { tone(520, 1.5, { type:'triangle', vol:.12, slide:.18, att:.02 }); tone(390, 1.5, { type:'sine', vol:.08, slide:.2, delay:.12 }); },
 };
 function sfx(n) { if (AU.c && !AU.muted) try { SFX[n](); } catch (e) {} }
@@ -2464,6 +2514,13 @@ const SONGS = {
          'g5 - g5 . bb5 - a5 g5', 'f5 - - . d5 . e5 .', 'f5 . e5 . d5 . a4 .', 'd5 - - - f5 . a5 .',
          'bb5 - a5 . g5 - f5 .', 'g5 - f5 . e5 - c5 .', 'a5 - - - g5 . f5 .', 'e5 - c#5 - a4 - - .'],
     bass:'0 0 12 0 0 0 12 0', kick:'x...x...x...x...', snare:'....x.......x..o', hat:'xoxoxoxoxoxoxoxo' },
+  sled: { bpm:150, swing:0, lead:'triangle', vol:{ lead:.08, bass:.11, pad:.03, arp:.025, kick:.3, snare:.1, hat:.05 },   // a bright, jingly ride down the hill
+    chords:'C C F C G G C C Am F C G F G C C',
+    mel:['e5 . g5 . c6 - b5 a5', 'g5 - e5 . c5 . d5 e5', 'f5 . a5 . c6 - a5 f5', 'e5 - - . g5 . e5 .',
+         'd5 . g5 . b5 - a5 g5', 'f5 - d5 . b4 . d5 .', 'e5 . c5 . e5 . g5 .', 'c6 - - - - . . .',
+         'a5 . c6 . a5 . e5 .', 'f5 - a5 . c6 - a5 .', 'g5 . e5 . c5 . e5 g5', 'b5 - a5 . g5 - d5 .',
+         'a5 . f5 . c5 . f5 a5', 'b5 - g5 . d5 . g5 b5', 'c6 . g5 . e5 . g5 .', 'c6 - - - . . . .'],
+    bass:'0 . 7 . 12 . 7 .', kick:'x...x...x...x...', snare:'....x.......x...', hat:'xoxoxoxoxoxoxoxo', arp:true },
   creek: { bpm:92, swing:.16, lead:'triangle', vol:{ lead:.07, bass:.08, pad:.03, arp:.03, kick:.18, hat:.018 },
     chords:'G Em C D G Em C D',
     mel:['b4 - d5 - g5 - - .', 'e5 - d5 - b4 - - .', 'c5 - e5 - g5 - e5 .', 'd5 - - - - . . .',
@@ -2499,7 +2556,7 @@ function drum(kind, t, vol) {
 }
 function musicTick() {
   if (!AU.c || AU.muted || (AU.level === 'sfx' && !AU.force)) { AU.mood = null; if (AU.mus) AU.mus.gain.value = .0001; return; }
-  const want = AU.force || (state === 'play' || state === 'intro' ? (inside ? (inside.fish ? 'creek' : 'cave') : (K.hasBat || FIGHT.includes(arman.mode)) ? 'chase' : 'town') : null);
+  const want = AU.force || (state === 'play' || state === 'intro' ? adv === 'hill' ? 'sled' : (inside ? (inside.fish ? 'creek' : 'cave') : (K.hasBat || FIGHT.includes(arman.mode)) ? 'chase' : 'town') : null);
   if (want !== AU.mood) { AU.mood = want; AU.step = 0; AU.next = AU.c.currentTime + .1;
     AU.mus.gain.cancelScheduledValues(AU.c.currentTime); AU.mus.gain.setValueAtTime(.0001, AU.c.currentTime); AU.mus.gain.exponentialRampToValueAtTime(.3, AU.c.currentTime + .6); }   // fade the new song in
   if (!want) return;
@@ -2550,7 +2607,7 @@ function buildMini() {   // the real map, every tree and house, drawn once at mi
 }
 (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => { if (!mmBase) mmBase = buildMini(); });   // build it while you read the start card
 function drawMini(t) {
-  const el = $('mini'), show = state === 'play' && !inside;
+  const el = $('mini'), show = state === 'play' && !inside && adv !== 'hill';
   if (el.style.display !== (show ? 'block' : 'none')) el.style.display = show ? 'block' : 'none';
   if (!show) return;
   const cw = el.clientWidth, ch = Math.round(cw * (Y1 - Y0) / (X1 - X0)), pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
@@ -2612,6 +2669,500 @@ for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('bSplash').ad
 addEventListener('resize', () => { if (stick.id === null) placeJoy(...joyHome()); });
 placeJoy(...joyHome());
 
+/* ---------- Adventure 2: Dead Man's Hill ----------
+   Christmas break. Graham, Quinny, Cole and Kayla take Leroy and Ivy sledding on Dead Man's Hill, the big slope between the
+   Hillington Ct houses and the W&OD Trail. Arman's crew wants the hill to themselves: Ellie and Baba throw snowballs from snow
+   forts, and Aryan comes down behind you on his sled to ram you. You steer Graham's sled; the others follow, and the dogs
+   go after the snowball throwers. The hill is its own scene: x runs across the slope (0..HILL.w), y runs downhill (0 at the
+   top, HILL.len at the finish banner just above the W&OD Trail). It's the same hill every time, so times are comparable. */
+let adv = 'bat'; try { adv = localStorage.getItem('ht-adv') || 'bat'; } catch (e) {} if (adv !== 'hill') adv = 'bat';
+const ADV = { bat:{ name:'Graham’s Bat', blurb:'Get it back from Arman the T' }, hill:{ name:'Dead Man’s Hill', blurb:'Christmas sledding with the dogs' } };
+const HILL = { w:760, len:21000, bank:70, trail:170 };
+const HILL_CREW = [
+  { name:'Graham', shirt:'#8a9a5b', hair:'#4a3426', hood:'#b8322c', sled:'#c23b3b' },
+  { name:'Quinny', shirt:'#5f9e80', hair:'#3b2a20', hood:'#e3b341', sled:'#2f5fd0', ox:-95, oy:-70 },
+  { name:'Cole',   shirt:'#3f6fb0', hair:'#2a1f1a', hood:'#283028', sled:'#3d8a4a', ox:95,  oy:-70 },
+  { name:'Kayla',  shirt:'#c2577a', hair:'#6b3e26', hood:'#f1ede6', sled:'#7a5cc4', ox:0,   oy:-135 } ];
+const HILL_DOGS = [{ name:'Leroy', fur:'#f7f5f0', edge:'#a59d90', collar:'#d8453b', side:-1, bark:'woof' }, { name:'Ivy', fur:'#8a5a2b', edge:'#5a3a1b', collar:'#3d8a4a', side:1, bark:'yap' }];
+const hillFoe = n => ENEMY_DEFS.find(e => e.name === n);
+const HILL_TIERS = [50, 55, 62, 75];   // seconds: under these for 5, 4, 3, 2 stars. A test bot that grabs most presents and wipes out once takes about 48s
+const HILL_MAX = 10, GIFTS_PER_STAR = 4, AIR_TIME = .95, SLED_HOP = .5;
+// how hard the bad guys push: time between throws, Aryan's speed, how often a friend hops a snowball, how long a dog rests
+const HILL_PACE = { easy:{ gap:2.2, ram:1, dodge:.55, dog:6 }, medium:{ gap:1.7, ram:1.1, dodge:.35, dog:8 }, hard:{ gap:1.3, ram:1.2, dodge:.2, dog:10 } };
+const HILL_MAP = (() => {
+  const R = mulberry32(1225), W = HILL.w, B = HILL.bank, obs = [], ramps = [], ice = [], gifts = [], forts = [], edge = [], moguls = [];
+  const L = HILL.len, at = fs => fs.map(f => Math.round(L * f)), flags = at([.25, .5, .75]), rams = at([.26, .52, .8]);
+  for (const y of at([.14, .36, .58, .83])) ramps.push({ x:170 + R()*(W - 340), y, w:86, h:44 });
+  for (let i = 0; i < 8; i++) ice.push({ x:170 + R()*(W - 340), y:1500 + i*2400 + R()*500, rx:70 + R()*40, ry:110 + R()*50 });
+  at([.15, .23, .32, .44, .55, .66, .76, .89]).forEach((y, i) => forts.push({ x:i % 2 ? W - B + 6 : B - 6, y, side:i % 2 ? 1 : -1, who:i % 2 ? 'Baba' : 'Ellie' }));
+  const busy = (x, y) => ramps.some(r => Math.abs(x - r.x) < 120 && y > r.y - 140 && y < r.y + 440) || flags.some(f => Math.abs(y - f) < 80)
+    || ice.some(e => ((x - e.x)/(e.rx + 40))**2 + ((y - e.y)/(e.ry + 40))**2 < 1) || forts.some(f => Math.abs(y - f.y) < 120 && Math.abs(x - f.x) < 200);
+  const clearOf = (x, y, pad) => !obs.some(o => Math.hypot(o.x - x, o.y - y) < o.r + pad);
+  for (let y = 650; y < HILL.len - 450; y += 120 + R()*100) {
+    const n = 1 + (R() < .5 ? 1 : 0) + (y > HILL.len*.45 && R() < .35 ? 1 : 0);
+    for (let k = 0; k < n; k++) { const x = B + 40 + R()*(W - 2*B - 80), yy = y + R()*40, roll = R();
+      const kind = roll < .5 ? 'pine' : roll < .68 ? 'rock' : roll < .85 ? 'snowman' : 'stump', r = { pine:19, rock:14, snowman:14, stump:11 }[kind];
+      if (busy(x, yy) || !clearOf(x, yy, 150)) continue;   // obstacles never sit closer than a sled can squeeze between
+      obs.push({ kind, x, y:yy, r, lights:kind === 'pine' && R() < .4, seed:R()*6 }); } }
+  for (const r of ramps) gifts.push({ x:r.x, y:r.y + 250 });   // one gift down the line from each jump
+  for (const i of [1, 5]) { const f = forts[i]; gifts.push({ x:f.x - f.side*150, y:f.y + 20 }); }   // two right by a fort
+  while (gifts.length < 12) { const x = B + 70 + R()*(W - 2*B - 140), y = 900 + R()*(HILL.len - 1700);
+    if (clearOf(x, y, 60) && !busy(x, y) && !gifts.some(g => Math.abs(g.y - y) < 700)) gifts.push({ x, y }); }
+  gifts.sort((a, b) => a.y - b.y).forEach((g, i) => g.color = ['#c23b3b', '#2f8a4a', '#2f5fd0', '#e3b341'][i % 4]);
+  for (let y = -160; y < HILL.len + 1000; y += 30 + R()*16) for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) {
+    if (y > HILL.len + 70 && y < HILL.len + 270) continue;   // keep the W&OD Trail clear
+    const off = 16 + k*62 + R()*40, x = sd < 0 ? B - off : W - B + off, r = 15 + R()*11;
+    if (forts.some(f => Math.hypot(f.x - x, f.y - y) < 70)) continue;
+    edge.push({ x, y:y + R()*20, r, lights:R() < .08, seed:R()*6 }); }
+  for (let y = 300; y < HILL.len; y += 70 + R()*60) moguls.push({ x:B + 30 + R()*(W - 2*B - 60), y, rx:40 + R()*50, ry:16 + R()*12 });
+  return { obs, ramps, ice, gifts, forts, edge, moguls, flags, rams };
+})();
+let S = null;   // the run down the hill
+const sledder = (d, x, y) => ({ name:d.name, look:{ shirt:d.shirt, hair:d.hair, hood:d.hood }, sled:d.sled, x, y, vx:0, vy:0, face:Math.PI/2, spin:0, r:12, hop:0, air:0, trail:[] });
+function newHill() {
+  const M = HILL_MAP, W = HILL.w;
+  hearts = maxHearts = MD().hearts; elapsed = 0; rests = 0; parts.length = 0; focus = null; shake = hurtFlash = fade = 0;
+  S = { count:3.3, goT:0, done:0, wipes:0, flag:0, lastFlag:-60, restT:0, lead:.6, snap:true, said:{},
+    me:{ ...sledder(HILL_CREW[0], W/2, -60), hopCool:0, inv:0, crash:0, shootT:0 },
+    crew:HILL_CREW.slice(1).map(d => ({ ...sledder(d, W/2 + d.ox, -60 + d.oy), ox:d.ox, oy:d.oy, out:0 })),
+    dogs:HILL_DOGS.map(d => ({ ...d, x:W/2 + d.side*150, y:-30, face:Math.PI/2, mode:'run', cool:2, tgt:null })),
+    gifts:M.gifts.map(g => ({ ...g, got:false })), forts:M.forts.map(f => ({ ...f, look:{ ...badLook(hillFoe(f.who)), size:1 }, mode:'idle', t:0, down:0, vic:null })),
+    rams:M.rams.map(at => ({ at, done:false })), foes:[], balls:[],
+    flakes:Array.from({ length:110 }, () => ({ x:Math.random(), y:Math.random(), r:1 + Math.random()*2.2, v:.03 + Math.random()*.05, ph:Math.random()*6 })) };
+  K = S.me;
+}
+function startHill() { newHill(); audioStart(); state = 'play'; $('overlay').classList.add('hidden'); $('hud').style.display = 'block'; lastShown = ''; uiKey = '';
+  toast('Christmas break on Dead Man’s Hill. Race the crew down to the W&OD Trail.'); }
+function hillHop() { const me = S && S.me;
+  if (state !== 'play' || !me || S.count > 0 || S.done || me.hop > 0 || me.hopCool > 0 || me.crash > 0 || me.air > 0) return;
+  me.hop = SLED_HOP; me.hopCool = 1.1; sfx('hop'); burst(me.x, me.y + 8, '#ffffff', 8, 60); }
+const steerIn = () => { let x = keys.right - keys.left, y = keys.down - keys.up; if (Math.hypot(stick.x, stick.y) > .25) { x = stick.x; y = stick.y; } return [x, y]; };
+// a thrown ball keeps the thrower's speed, so aim where the target will be relative to you when it gets there
+function leadAim(from, fv, to, tv, speed) {
+  let dx = to.x - from.x, dy = to.y - from.y; const ux = (tv ? tv.vx : 0) - fv.vx, uy = (tv ? tv.vy : 0) - fv.vy;
+  for (let i = 0; i < 2; i++) { const T = Math.hypot(dx, dy) / speed; dx = to.x - from.x + ux*T; dy = to.y - from.y + uy*T; }
+  return Math.atan2(dy, dx);
+}
+const fortSpot = f => ({ x:f.x + f.side*14, y:f.y });   // where the thrower stands, behind the wall
+function hillThrow() {
+  if (state !== 'play' || !S || S.count > 0 || S.done) return; const me = S.me; if (me.crash > 0 || me.shootT > 0) return;
+  const [ax, ay] = steerIn(), SP = 720;
+  // straight down the hill, or down and to the side while you steer that way; hold up to throw back up the hill
+  let a = Math.atan2(ay < -.3 ? -1 : 1, Math.abs(ax) > .3 ? Math.sign(ax) : 0), best = null, bd = .4;
+  const cands = [...S.forts.filter(f => f.down <= 0 && f.mode !== 'idle').map(f => ({ p:fortSpot(f), v:null })), ...S.foes.filter(e => e.mode !== 'down' && e.mode !== 'gone').map(e => ({ p:e, v:e }))];
+  for (const c of cands) { const d = Math.hypot(c.p.x - me.x, c.p.y - me.y); if (d > 560) continue;   // a little aim help, only toward a bad guy you're already throwing at
+    const aa = leadAim(me, me, c.p, c.v, SP), off = Math.abs(angDiff(aa, a)); if (off < bd) { bd = off; best = aa; } }
+  if (best !== null) a = best;
+  me.shootT = .28; S.balls.push({ x:me.x + Math.cos(a)*14, y:me.y + Math.sin(a)*14, vx:me.vx + Math.cos(a)*SP, vy:me.vy + Math.sin(a)*SP, life:.75, good:true }); sfx('throw');
+}
+function hillWipe(why) {
+  const me = S.me; me.crash = 1.1; me.inv = 2.4; me.vy *= .12; me.vx = 0; me.hop = 0; S.wipes++; hearts--; shake = .3; hurtFlash = .4;
+  sfx('bonk'); sfx('thud'); burst(me.x, me.y, '#ffffff', 24, 150); burst(me.x, me.y, '#cfdcea', 10, 90);
+  if (hearts <= 0) { rests++; S.restT = .55; fade = 1.1; toast('Too many wipeouts. Back up to the last flag.'); sfx('rest'); }
+  else toast(why);
+}
+function crewOut(c, why) {
+  c.out = .001; c.spin = 0; c.vy *= .3; sfx('thud'); burst(c.x, c.y, '#ffffff', 18, 120);
+  toast(`${why} ${c.name} is out and walking down.`);
+}
+function hillRest() {   // out of hearts: everyone starts again from the last flag passed
+  const me = S.me, W = HILL.w; hearts = maxHearts; S.foes = []; S.balls = [];
+  Object.assign(me, { x:W/2, y:S.lastFlag, vx:0, vy:0, crash:0, inv:2, hop:0, air:0, spin:0, trail:[] });
+  for (const c of S.crew) if (!c.out) Object.assign(c, { x:W/2 + c.ox, y:me.y + c.oy, vx:0, vy:0, trail:[], hop:0, air:0 });
+  for (const d of S.dogs) Object.assign(d, { x:W/2 + d.side*150, y:me.y + 20, mode:'run', tgt:null });
+  for (const f of S.forts) { f.mode = 'idle'; f.down = 0; }
+}
+const onIce = s => HILL_MAP.ice.some(e => ((s.x - e.x)/e.rx)**2 + ((s.y - e.y)/e.ry)**2 < 1);
+const grounded = s => s.hop <= 0 && s.air <= 0;
+function rampUnder(s) { return HILL_MAP.ramps.find(r => Math.abs(s.x - r.x) < r.w/2 && s.y > r.y - r.h/2 && s.y < r.y + r.h/2); }
+function addTrail(s) { const tr = s.trail, l = tr[tr.length - 1];
+  if (!grounded(s)) { if (l) tr.push(null); return; }
+  if (!l || Math.hypot(s.x - l[0], s.y - l[1]) > 12) { tr.push([s.x, s.y]); if (tr.length > 140) tr.shift(); } }
+function pushOut(s, pad) {   // keep a sledder or dog from overlapping a tree or rock
+  for (const o of HILL_MAP.obs) { if (Math.abs(o.y - s.y) > 50) continue; const dx = s.x - o.x, dy = s.y - o.y, d = Math.hypot(dx, dy), m = o.r + pad;
+    if (d < m) { const k = (m - d) / (d || 1); s.x += dx*k; s.y += dy*k*.3; } } }
+function updateHill(dt) {
+  const P = HILL_PACE[mode], me = S.me, W = HILL.w, B = HILL.bank;
+  if (shake > 0) shake -= dt; if (hurtFlash > 0) hurtFlash -= dt; if (S.goT > 0) S.goT -= dt;
+  if (S.count > 0) { const c0 = Math.ceil(S.count); S.count -= dt; const c1 = Math.ceil(S.count);
+    if (c1 !== c0) { sfx(c1 > 0 ? 'tick' : 'go'); if (c1 <= 0) S.goT = .8; } if (S.count > 0) return; }
+  if (S.restT > 0) { if ((S.restT -= dt) <= 0) hillRest(); return; }
+  if (!S.done) elapsed += dt; else if ((S.done += dt) > 2.8) { hillFinish(); return; }
+  for (const k of ['hop', 'air', 'inv', 'crash', 'shootT', 'hopCool']) if (me[k] > 0) me[k] -= dt;
+  let [sx, sy] = steerIn(); if (S.done) { sx = (W/2 - me.x) / 160; sy = 0; }
+  const ice = grounded(me) && onIce(me);
+  const tv = S.done || me.crash > 0 ? 0 : sy > .3 ? 470 : sy < -.3 ? 190 : 340;   // tuck to go faster, drag your feet to slow down
+  me.vy += (tv - me.vy) * Math.min(1, dt * (tv > me.vy ? .9 : 2.6));
+  if (me.air <= 0) { const tvx = me.crash > 0 ? 0 : Math.max(-1, Math.min(1, sx)) * 270; me.vx += (tvx - me.vx) * Math.min(1, dt * (ice ? 1.1 : 7)); }
+  if (ice && Math.abs(me.vx) > 60 && Math.random() < .3) parts.push({ x:me.x, y:me.y + 6, vx:(Math.random() - .5)*30, vy:-20, life:.3, max:.3, color:'#dff2ff', size:2 });
+  me.x += me.vx*dt; me.y += me.vy*dt;
+  me.spin = me.crash > 0 ? me.spin + dt*14*me.crash : me.spin * Math.pow(.001, dt);
+  me.face = Math.atan2(Math.max(60, me.vy), me.vx * .8);
+  for (const s of [me, ...S.crew, ...S.foes]) {   // the banks at the edge of the run push you back in
+    if (s.x < B + s.r) { s.x = B + s.r; s.vx = Math.abs(s.vx)*.3; if (Math.random() < .5) burst(s.x - 6, s.y, '#ffffff', 3, 50); }
+    if (s.x > W - B - s.r) { s.x = W - B - s.r; s.vx = -Math.abs(s.vx)*.3; if (Math.random() < .5) burst(s.x + 6, s.y, '#ffffff', 3, 50); } }
+  if (grounded(me) && me.crash <= 0 && Math.random() < me.vy / 900) parts.push({ x:me.x - me.vx*.02, y:me.y - 8, vx:(Math.random() - .5)*40, vy:-me.vy*.15, life:.35, max:.35, color:'#ffffff', size:1.5 + Math.random()*2 });
+  if (!S.done && me.crash <= 0) {
+    const o = me.inv <= 0 && me.air <= 0 && HILL_MAP.obs.find(o => Math.abs(o.y - me.y) < 40 && Math.hypot(o.x - me.x, o.y - me.y) < o.r + 10 && (o.kind === 'pine' || me.hop <= 0));
+    if (o) hillWipe({ pine:'Wipeout! Straight into a pine tree.', rock:'Wipeout! Hit a rock.', snowman:'Wipeout! Right through a snowman.', stump:'Wipeout! Caught a stump.' }[o.kind]);
+    else if (me.inv <= 0) pushOut(me, 4);
+    const rp = me.air <= 0 && me.hop <= 0 && rampUnder(me);
+    if (rp) { me.air = AIR_TIME; me.vy = Math.max(me.vy, 390); sfx('whoosh2'); burst(me.x, me.y, '#ffffff', 10, 80); }
+  }
+  addTrail(me);
+  for (const g of S.gifts) if (!g.got && Math.hypot(g.x - me.x, g.y - me.y) < 30) { g.got = true; sfx('jingle'); burst(g.x, g.y, '#f2d24a', 14, 100); burst(g.x, g.y, g.color, 8, 70);
+    if (!S.said.gift) { S.said.gift = 1; toast('A present! Grab them on the way down.'); } }
+  HILL_MAP.flags.forEach((f, i) => { if (S.flag <= i && me.y > f) { S.flag = i + 1; S.lastFlag = f; sfx('join'); if (i === 1) toast('Halfway down.'); } });
+  if (!S.done && me.y >= HILL.len) { S.done = .001; sfx('beat'); for (let i = 0; i < 6; i++) burst(B + 20 + Math.random()*(W - 2*B - 40), HILL.len - 40, ['#c23b3b', '#f2d24a', '#2f8a4a', '#2f5fd0'][i % 4], 16, 160);
+    toast('Made it to the bottom!'); }
+
+  // friends: ride in formation behind you, steering around anything in their way
+  for (const c of S.crew) {
+    if (c.hop > 0) c.hop -= dt; if (c.air > 0) c.air -= dt;
+    if (c.out) { c.out += dt; c.vy *= Math.pow(.05, dt); c.vx *= Math.pow(.05, dt); c.x += c.vx*dt; c.y += c.vy*dt; c.spin += dt*10*Math.max(0, 1 - c.out); continue; }
+    let tx = Math.max(B + 30, Math.min(W - B - 30, me.x + c.ox));
+    for (const o of HILL_MAP.obs) { const dy = o.y - c.y; if (dy < -20 || dy > 280) continue;
+      if (Math.abs(tx - o.x) < o.r + 40) tx = o.x + (tx >= o.x ? 1 : -1) * (o.r + 46); }
+    tx = Math.max(B + 20, Math.min(W - B - 20, tx));
+    const tvx = Math.max(-330, Math.min(330, (tx - c.x) * 4)); if (c.air <= 0) c.vx += (tvx - c.vx) * Math.min(1, dt*6);
+    c.vy = Math.max(0, me.vy + (me.y + c.oy - c.y) * 2); if (S.done) c.vy = Math.max(0, (me.y + c.oy + 40 - c.y) * 2);
+    c.x += c.vx*dt; c.y += c.vy*dt; c.face = Math.atan2(Math.max(60, c.vy), c.vx*.8); c.spin *= Math.pow(.001, dt);
+    if (c.air <= 0 && c.hop <= 0 && rampUnder(c)) c.air = AIR_TIME;
+    pushOut(c, 16); addTrail(c); }
+
+  // dogs: run alongside, and go knock over a snowball thrower when one is close
+  for (const d of S.dogs) { d.cool -= dt; let tx, ty, sp;
+    if (d.mode === 'charge' && (!d.tgt || d.tgt.down > 0)) d.mode = 'back';
+    if (d.mode === 'charge') { const p = fortSpot(d.tgt); tx = p.x; ty = p.y; sp = 640;
+      if (Math.hypot(tx - d.x, ty - d.y) < 22) { const f = d.tgt; f.down = 4.5; f.mode = 'idle'; f.vic = null; d.mode = 'back'; d.tgt = null; d.cool = P.dog;
+        burst(p.x, p.y, '#ffffff', 22, 140); sfx('thud'); sfx(d.bark); toast(`${d.name} knocked ${f.who} into the snow!`); } }
+    else { tx = me.x + d.side*125 + Math.sin(elapsed*2.1 + d.side)*22; ty = me.y + 26 + Math.sin(elapsed*3.3 + d.side*2)*24; sp = me.vy + 260;
+      if (d.mode === 'back' && Math.hypot(tx - d.x, ty - d.y) < 60) d.mode = 'run';
+      const f = d.mode === 'run' && d.cool <= 0 && !S.done && S.forts.find(f => f.down <= 0 && f.mode !== 'idle' && f.y > me.y - 120 && f.y < me.y + 460 && !S.dogs.some(o => o.tgt === f));
+      if (f) { d.mode = 'charge'; d.tgt = f; sfx(d.bark);
+        if (!S.said['dog' + d.name]) { S.said['dog' + d.name] = 1; toast(`${d.name} is going after ${f.who}!`); } } }
+    const dx = tx - d.x, dy = ty - d.y, dd = Math.hypot(dx, dy), step = Math.min(dd, sp*dt);
+    if (dd > 1) { d.x += dx/dd*step; d.y += dy/dd*step; if (dd > 4) d.face = Math.atan2(dy, dx); }
+    pushOut(d, 12); d.x = Math.max(B - 40, Math.min(W - B + 40, d.x)); }
+
+  // snow forts: Ellie and Baba wind up, then throw where a sledder is headed
+  for (const f of S.forts) {
+    if (f.down > 0) { f.down -= dt; continue; }
+    if (!(f.y > me.y - 220 && f.y < me.y + 560) || S.done) { f.mode = 'idle'; f.vic = null; continue; }
+    f.t -= dt;
+    if (f.mode === 'idle') { f.mode = 'wait'; f.t = .5; }
+    else if (f.mode === 'wait' && f.t <= 0) { const alive = S.crew.filter(c => !c.out);
+      f.vic = Math.random() < .55 || !alive.length ? me : alive[Math.floor(Math.random()*alive.length)]; f.mode = 'wind'; f.t = .6; sfx('tell'); }
+    else if (f.mode === 'wind' && f.t <= 0) { const p = fortSpot(f), a = leadAim(p, { vx:0, vy:0 }, f.vic, f.vic, 470);
+      S.balls.push({ x:p.x + Math.cos(a)*12, y:p.y + Math.sin(a)*12, vx:Math.cos(a)*470, vy:Math.sin(a)*470, life:1.5, who:f.who, vic:f.vic }); sfx('throw');
+      f.mode = 'wait'; f.vic = null; f.t = P.gap * (.8 + Math.random()*.4); } }
+
+  // Aryan: sleds down behind you, lines up, then rams
+  for (const r of S.rams) if (!r.done && me.y > r.at && !S.done) { r.done = true;
+    S.foes.push({ ...sledder({ name:'Aryan', ...badLook(hillFoe('Aryan')), sled:'#2a2b31' }, me.x < W/2 ? W - B - 70 : B + 70, me.y - 560), look:{ ...badLook(hillFoe('Aryan')), size:1 }, mode:'chase', t:0 });
+    toast('Aryan is coming down behind you! Hop or hit him with a snowball.'); for (const d of S.dogs) sfx(d.bark); }
+  for (let i = S.foes.length - 1; i >= 0; i--) { const e = S.foes[i]; e.t -= dt; if (e.air > 0) e.air -= dt;
+    if (e.mode === 'chase') { e.vy = me.vy + 190*P.ram; e.vx += ((me.x - e.x) * 1.5 - e.vx) * Math.min(1, dt*3);
+      if (e.y > me.y - 200) { e.mode = 'wind'; e.t = .65; sfx('tell_slide'); } }
+    else if (e.mode === 'wind') { e.vy = me.vy; e.vx += ((me.x - e.x) * 2 - e.vx) * Math.min(1, dt*4);
+      if (e.t <= 0) { const a = Math.atan2(me.y + me.vy*.3 - e.y, me.x + me.vx*.3 - e.x); e.mode = 'ram'; e.t = .55; e.vx = Math.cos(a)*560*P.ram + me.vx*.3; e.vy = me.vy + Math.max(200, Math.sin(a)*560*P.ram); sfx('mv_slide'); } }
+    else if (e.mode === 'ram') { if (e.t <= 0) { e.mode = 'gone'; e.t = 1.6; e.vx = (e.x < W/2 ? -1 : 1) * 240; } }
+    else if (e.mode === 'gone' || e.mode === 'down') { e.vy *= Math.pow(.25, dt); e.vx *= Math.pow(.3, dt); if (e.mode === 'down') e.spin += dt*12*Math.max(0, e.t); }
+    e.x += e.vx*dt; e.y += e.vy*dt; e.face = Math.atan2(Math.max(60, e.vy), e.vx*.8); addTrail(e);
+    if (e.mode === 'ram' || e.mode === 'chase' || e.mode === 'wind') {
+      const o = HILL_MAP.obs.find(o => Math.hypot(o.x - e.x, o.y - e.y) < o.r + 10);
+      if (o) { e.mode = 'down'; e.t = 1; burst(e.x, e.y, '#ffffff', 20, 130); sfx('thud'); toast('Aryan crashed into a tree!'); }
+      else if (e.mode === 'ram') {
+        if (grounded(me) && me.inv <= 0 && me.crash <= 0 && Math.hypot(me.x - e.x, me.y - e.y) < 26) { hillWipe('Wipeout! Aryan rammed you.'); e.mode = 'gone'; e.t = 1.6; }
+        for (const c of S.crew) if (!c.out && grounded(c) && Math.hypot(c.x - e.x, c.y - e.y) < 26) crewOut(c, 'Aryan rammed into the crew.'); } }
+    if (e.y < me.y - 900 || e.y > me.y + 1400) S.foes.splice(i, 1); }
+
+  // snowballs
+  for (let i = S.balls.length - 1; i >= 0; i--) { const b = S.balls[i]; b.x += b.vx*dt; b.y += b.vy*dt; b.life -= dt;
+    let hit = b.life <= 0 || HILL_MAP.obs.some(o => o.kind === 'pine' && Math.abs(o.y - b.y) < 30 && Math.hypot(o.x - b.x, o.y - b.y) < o.r);
+    if (b.good) {
+      const f = S.forts.find(f => f.down <= 0 && Math.hypot(fortSpot(f).x - b.x, fortSpot(f).y - b.y) < 24);
+      if (f) { f.down = 5; f.mode = 'idle'; f.vic = null; hit = true; sfx('thud'); burst(b.x, b.y, '#ffffff', 18, 120);
+        if (!S.said.fort) { S.said.fort = 1; toast(`Got ${f.who}! A snowball stops a thrower for a while.`); } }
+      const e = !hit && S.foes.find(e => (e.mode === 'chase' || e.mode === 'wind' || e.mode === 'ram') && Math.hypot(e.x - b.x, e.y - b.y) < 22);
+      if (e) { e.mode = 'down'; e.t = 1; hit = true; sfx('thud'); burst(b.x, b.y, '#ffffff', 18, 120); toast('Got Aryan! He spun out in the snow.'); } }
+    else {
+      for (const c of S.crew) if (!c.out && c === b.vic && !b.dodged && grounded(c) && Math.hypot(c.x - b.x, c.y - b.y) < 90) { b.dodged = true; if (Math.random() < P.dodge) { c.hop = SLED_HOP; sfx('hop'); } }
+      if (!hit && grounded(me) && me.inv <= 0 && me.crash <= 0 && Math.hypot(me.x - b.x, me.y - b.y) < 17) { hit = true; hillWipe(`Wipeout! ${b.who} got you with a snowball.`); }
+      const c = !hit && S.crew.find(c => !c.out && grounded(c) && Math.hypot(c.x - b.x, c.y - b.y) < 17);
+      if (c) { hit = true; crewOut(c, `${b.who} hit ${c.name} with a snowball.`); } }
+    if (hit) { if (b.life > 0) burst(b.x, b.y, '#ffffff', 8, 70); S.balls.splice(i, 1); } }
+}
+function hillHud() {
+  const me = S.me, got = S.gifts.filter(g => g.got).length, crew = S.crew.filter(c => !c.out).length, hr = me.hop <= 0 && me.hopCool <= 0;
+  const key = ['hill', hearts, maxHearts, got, crew, hr, !!S.done].join('|'); if (key === lastShown) return; lastShown = key;
+  $('hearts').innerHTML = '♥'.repeat(Math.max(0, hearts)) + '<span style="color:#d5d8dd">' + '♥'.repeat(maxHearts - Math.max(0, hearts)) + '</span>';
+  $('allies').textContent = `Crew ${crew + 1} of ${S.crew.length + 1}`;
+  $('goal').textContent = S.done ? 'Made it to the bottom!' : isTouch ? `Presents ${got} of ${S.gifts.length}` : 'Sled down to the W&OD Trail';   // phones hide the second row, so the count goes here
+  $('water').innerHTML = `Presents <b style="color:#c23b3b;letter-spacing:0">${got}</b> of ${S.gifts.length}`;
+  $('hop').textContent = hr ? 'Hop ready' : 'Hop'; $('hop').classList.toggle('ready', hr);
+  $('items').style.display = 'none'; $('boss').style.display = 'none';
+  $('bSplash').innerHTML = BTN.throw; $('bSplash').setAttribute('aria-label', 'Throw a snowball'); $('bSplash').classList.remove('wait');
+  $('bHop').innerHTML = BTN.hop; $('bHop').classList.toggle('wait', !hr);
+}
+const clockT = s => `${Math.floor(s/60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;   // the hill is short, so its times show tenths
+function hillFinish() {
+  state = 'won';
+  const t = Math.round(elapsed*10) / 10, tier = timeTier(t, 'hill:' + mode), got = S.gifts.filter(g => g.got).length, crew = S.crew.filter(c => !c.out).length;
+  const bonuses = [
+    { ic:'gift', txt:'Presents', note:`${got} of ${S.gifts.length}`, n:Math.floor(got / GIFTS_PER_STAR) },
+    { ic:'friends', txt:'Whole crew made it', note:`${crew} of ${S.crew.length}`, n:crew === S.crew.length ? 1 : 0 },
+    { ic:'sled', txt:'No wipeouts', note:S.wipes ? `${S.wipes} wipeout${S.wipes > 1 ? 's' : ''}` : '', n:S.wipes ? 0 : 1 } ];
+  const stars = tier.stars + bonuses.reduce((s, b) => s + b.n, 0);
+  const run = { name:playerName || 'Graham', mode:'hill:' + mode, stars, time:t, at:Date.now() };
+  saveRun(run, true);
+  winCard({ title:'Made it down Dead Man’s Hill.', run, tier, bonuses, max:HILL_MAX, fmt:clockT });
+}
+
+/* drawing the hill */
+function drawPine(x, y, r, t, lights, seed) {
+  ctx.fillStyle = 'rgba(70,95,130,.2)'; ctx.beginPath(); ctx.ellipse(x + r*.4, y + r*.5, r*1.05, r*.8, 0, 0, 7); ctx.fill();
+  const greens = ['#21492f', '#2b5c3d', '#386e4a'];
+  for (let k = 0; k < 3; k++) { const rr = r*(1 - k*.27), n = 9; ctx.fillStyle = greens[k]; ctx.beginPath();
+    for (let i = 0; i < n*2; i++) { const a = i/(n*2)*Math.PI*2 + seed + k*.35, q = i % 2 ? rr*.6 : rr; ctx.lineTo(x + Math.cos(a)*q, y - k*r*.1 + Math.sin(a)*q); }
+    ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle = 'rgba(255,255,255,.88)';   // snow resting on the branches
+  for (let i = 0; i < 6; i++) { const a = seed*3 + i*1.1, q = r*(.35 + (i % 3)*.18); ctx.beginPath(); ctx.ellipse(x + Math.cos(a)*q, y - r*.15 + Math.sin(a)*q, r*.16, r*.1, a, 0, 7); ctx.fill(); }
+  ctx.beginPath(); ctx.arc(x, y - r*.3, r*.14, 0, 7); ctx.fill();
+  if (lights) { const C = ['#ff5a4a', '#ffd24a', '#5ab8ff', '#7ae07a'];
+    for (let i = 0; i < 11; i++) { const a = i*2.1 + seed, q = r*(.8 - i*.045); ctx.globalAlpha = .55 + .45*Math.sin(t*3 + i*1.7);
+      ctx.fillStyle = C[i % 4]; ctx.beginPath(); ctx.arc(x + Math.cos(a)*q, y - r*.15 + Math.sin(a)*q, Math.max(1.6, r*.08), 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1; }
+}
+function drawObstacle(o, t) {
+  const { x, y, r } = o;
+  if (o.kind === 'pine') { drawPine(x, y, r, t, o.lights, o.seed); return; }
+  ctx.fillStyle = 'rgba(70,95,130,.22)'; ctx.beginPath(); ctx.ellipse(x + r*.35, y + r*.45, r*1.1, r*.75, 0, 0, 7); ctx.fill();
+  if (o.kind === 'rock') { ctx.fillStyle = '#7f8792'; ctx.strokeStyle = '#59606a'; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let i = 0; i < 7; i++) { const a = i/7*Math.PI*2 + o.seed, q = r*(.85 + .22*Math.sin(o.seed*5 + i*2.3)); ctx.lineTo(x + Math.cos(a)*q, y + Math.sin(a)*q*.85); }
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x - r*.15, y - r*.3, r*.6, r*.35, -.3, 0, 7); ctx.fill(); }
+  else if (o.kind === 'stump') { ctx.fillStyle = '#6e4a2b'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.fillStyle = '#c99a63'; ctx.beginPath(); ctx.arc(x, y, r*.75, 0, 7); ctx.fill(); ctx.strokeStyle = '#a77a48'; ctx.lineWidth = 1;
+    for (const k of [.5, .28]) { ctx.beginPath(); ctx.arc(x, y, r*k, 0, 7); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.ellipse(x + r*.2, y - r*.25, r*.45, r*.25, .3, 0, 7); ctx.fill(); }
+  else {   // a snowman seen from above: three balls stacked toward you, a hat and a carrot nose
+    ctx.strokeStyle = '#c3cfdc'; ctx.lineWidth = 1.2; ctx.fillStyle = '#fbfdff';
+    for (const [k, off] of [[1, 0], [.72, -5], [.5, -9]]) { ctx.beginPath(); ctx.arc(x, y + off, r*k, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = '#d8453b'; ctx.fillRect(x - r*.62, y - 6, r*1.24, 3);   // scarf
+    ctx.fillStyle = '#1e1f24'; ctx.beginPath(); ctx.arc(x, y - 11, r*.36, 0, 7); ctx.fill();
+    ctx.fillStyle = '#34363d'; ctx.beginPath(); ctx.arc(x, y - 11, r*.24, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f08a24'; ctx.beginPath(); ctx.moveTo(x - 2, y - 5); ctx.lineTo(x + 2, y - 5); ctx.lineTo(x, y + 3); ctx.closePath(); ctx.fill(); }
+}
+function drawGift(g, t) {
+  const bob = Math.sin(t*3 + g.x)*2.2;
+  ctx.fillStyle = 'rgba(70,95,130,.2)'; ctx.beginPath(); ctx.ellipse(g.x + 2, g.y + 9, 10, 4, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(g.x, g.y - 3 + bob); ctx.rotate(-.15 + Math.sin(g.x)*.2);
+  const rib = g.color === '#e3b341' ? '#c23b3b' : '#f2d24a';
+  ctx.fillStyle = g.color; ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(-9, -9, 18, 18, 2.5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = rib; ctx.fillRect(-2, -9, 4, 18); ctx.fillRect(-9, -2, 18, 4);
+  for (const sg of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sg*3.6, -9.5, 3.6, 2.3, sg*.5, 0, 7); ctx.fill(); }
+  ctx.restore();
+  const p = (t*1.3 + g.y*.01) % 1; if (p < .4) { const k = Math.sin(p/.4*Math.PI), sx = g.x + 10, sy = g.y - 14 + bob;   // a twinkle
+    ctx.fillStyle = `rgba(255,236,150,${k})`; ctx.beginPath(); ctx.moveTo(sx, sy - 5*k); ctx.lineTo(sx + 1.4, sy); ctx.lineTo(sx, sy + 5*k); ctx.lineTo(sx - 1.4, sy); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(sx - 5*k, sy); ctx.lineTo(sx, sy + 1.4); ctx.lineTo(sx + 5*k, sy); ctx.lineTo(sx, sy - 1.4); ctx.closePath(); ctx.fill(); }
+}
+function drawSledder(s, t, o = {}) {
+  const lift = s.air > 0 ? Math.sin(Math.PI*Math.min(1, 1 - s.air/AIR_TIME))*30 : s.hop > 0 ? Math.sin(Math.PI*(1 - s.hop/SLED_HOP))*15 : 0, a = s.face + (s.spin || 0);
+  ctx.save(); ctx.translate(s.x, s.y);
+  const sf = 1 - lift/80; ctx.fillStyle = `rgba(60,85,120,${.24*sf})`; ctx.beginPath(); ctx.ellipse(3 + lift*.3, 8 + lift*.4, 21*sf, 13*sf, 0, 0, 7); ctx.fill();
+  if (o.ring) { const p = .5 + Math.sin(t*22)*.5; ctx.strokeStyle = `rgba(216,69,59,${.5 + p*.45})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 4, 26 + p*4, 18 + p*3, 0, 0, 7); ctx.stroke(); }
+  ctx.translate(0, -lift); ctx.rotate(a);
+  ctx.fillStyle = s.sled; ctx.strokeStyle = 'rgba(0,0,0,.32)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(-17, -11, 36, 22, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(0,0,0,.16)'; for (let i = 0; i < 4; i++) ctx.fillRect(-12 + i*7, -10, 1.4, 20);
+  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.roundRect(13, -11, 6, 22, [0, 6, 6, 0]); ctx.fill();   // the curled-up front
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-15, -8); ctx.lineTo(12, -8); ctx.stroke();
+  ctx.restore();
+  drawPerson({ x:s.x - Math.cos(a)*3, y:s.y - Math.sin(a)*3, r:12, face:a, moving:false }, s.look, t, { name:o.name, pillBg:o.pill, lift, flash:o.flash });
+  if (s.out > 0 || o.dizzy) { for (let i = 0; i < 3; i++) { const q = t*5 + i*2.1; ctx.fillStyle = '#f2d24a'; ctx.beginPath(); ctx.arc(s.x + Math.cos(q)*11, s.y - 26 + Math.sin(q)*3, 2.4, 0, 7); ctx.fill(); } }
+}
+function drawDog(d, t) {
+  const run = d.mode !== 'sit', st = run ? Math.sin(t*22 + d.side)*3 : 0;
+  ctx.save(); ctx.translate(d.x, d.y);
+  ctx.fillStyle = 'rgba(60,85,120,.22)'; ctx.beginPath(); ctx.ellipse(2, 7, 15, 6, 0, 0, 7); ctx.fill();
+  ctx.rotate(d.face); ctx.scale(1.15, 1.15);
+  ctx.fillStyle = d.edge; for (const [lx, ly] of [[6, -5], [6, 5], [-6, -5], [-6, 5]]) { ctx.beginPath(); ctx.ellipse(lx + (lx > 0 ? st : -st), ly*1.1, 2.8, 1.9, 0, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = d.fur; ctx.lineWidth = 3.4; ctx.lineCap = 'round'; const wag = Math.sin(t*16)*.5;   // a happy tail
+  ctx.beginPath(); ctx.moveTo(-10, 0); ctx.quadraticCurveTo(-15, wag*6, -19, wag*9); ctx.stroke();
+  ctx.strokeStyle = d.edge; ctx.lineWidth = 1; ctx.fillStyle = d.fur; ctx.beginPath(); ctx.ellipse(0, 0, 11.5, 6.5, 0, 0, 7); ctx.fill(); ctx.stroke();
+  if (d.name === 'Ivy') { ctx.fillStyle = '#f0e2cc'; ctx.beginPath(); ctx.ellipse(4, 0, 4, 3, 0, 0, 7); ctx.fill(); }   // a pale chest
+  ctx.fillStyle = d.collar; ctx.fillRect(6.6, -4.4, 2.2, 8.8);
+  ctx.fillStyle = d.fur; ctx.beginPath(); ctx.arc(11, 0, 5.6, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(15.5, 0, 3.6, 2.8, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#1d1a17'; ctx.beginPath(); ctx.arc(18.6, 0, 1.4, 0, 7); ctx.fill();
+  for (const sg of [-1, 1]) { ctx.fillStyle = d.name === 'Leroy' ? '#e6ded2' : '#6a4320'; ctx.beginPath(); ctx.ellipse(9.5 + st*.2, sg*5.6, 3.8, 2.3, sg*.5, 0, 7); ctx.fill();   // floppy ears
+    ctx.fillStyle = '#1d1a17'; ctx.beginPath(); ctx.arc(13, sg*2.2, .95, 0, 7); ctx.fill(); }
+  ctx.restore();
+  if (d.mode === 'charge' || (S.count > 0 && state === 'play')) pill(ctx, d.name, d.x, d.y - 22, d.mode === 'charge' ? '#2f5fd0' : 'rgba(22,24,29,.68)', 12 / Math.min(1, curZ));
+}
+function drawFort(f, t) {
+  const p = fortSpot(f), toRun = f.side > 0 ? Math.PI : 0, me = S.me;
+  ctx.fillStyle = 'rgba(70,95,130,.2)'; ctx.beginPath(); ctx.ellipse(f.x + 4, f.y + 8, 40, 26, 0, 0, 7); ctx.fill();
+  for (const [w, c] of [[15, '#b7c6d6'], [12, '#ffffff']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(p.x, p.y, 27, toRun - 1.15, toRun + 1.15); ctx.stroke(); }
+  ctx.strokeStyle = '#d3dde8'; ctx.lineWidth = 1.2; for (let i = -2; i <= 2; i++) { const a = toRun + i*.42; ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a)*21, p.y + Math.sin(a)*21); ctx.lineTo(p.x + Math.cos(a)*33, p.y + Math.sin(a)*33); ctx.stroke(); }
+  ctx.fillStyle = '#fbfdff'; ctx.strokeStyle = '#c3cfdc'; ctx.lineWidth = 1;   // a pile of snowballs ready to go
+  for (const [dx, dy] of [[f.side*12, 14], [f.side*18, 8], [f.side*20, 16]]) { ctx.beginPath(); ctx.arc(p.x + dx, p.y + dy, 4.2, 0, 7); ctx.fill(); ctx.stroke(); }
+  const wind = f.mode === 'wind', face = f.down > 0 ? toRun + 1.2 : Math.atan2(me.y - p.y, me.x - p.x);
+  drawPerson({ x:p.x, y:p.y, r:12, face, moving:false }, f.look, t, { name:f.who, pillBg:'rgba(150,32,26,.85)', flash:wind ? .35 + Math.sin(t*30)*.25 : 0 });
+  if (wind) { ctx.fillStyle = '#fbfdff'; ctx.strokeStyle = '#9fb0c4'; ctx.beginPath(); ctx.arc(p.x - f.side*4, p.y - 18, 5, 0, 7); ctx.fill(); ctx.stroke(); }
+  if (f.down > 0) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 2, 15, 12, 0, 0, 7); ctx.fill();
+    for (let i = 0; i < 3; i++) { const q = t*5 + i*2.1; ctx.fillStyle = '#f2d24a'; ctx.beginPath(); ctx.arc(p.x + Math.cos(q)*11, p.y - 28 + Math.sin(q)*3, 2.4, 0, 7); ctx.fill(); } }
+}
+function drawHillTop(t) {   // the top of the hill: the Hillington Ct houses, lit up for Christmas, and the road
+  const W = HILL.w;
+  ctx.fillStyle = '#eef3f8'; ctx.fillRect(-500, -900, W + 1000, 760);
+  ctx.fillStyle = '#b9c0c8'; ctx.fillRect(-500, -282, W + 1000, 64);   // Hillington Ct, plowed
+  ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.setLineDash([22, 18]); ctx.beginPath(); ctx.moveTo(-500, -250); ctx.lineTo(W + 500, -250); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#ffffff'; for (const y of [-292, -218]) { ctx.beginPath(); ctx.roundRect(-500, y, W + 1000, 10, 5); ctx.fill(); }   // snowbanks from the plow
+  const C = ['#ff5a4a', '#ffd24a', '#5ab8ff', '#7ae07a'];
+  for (const [hx, hw] of [[-150, 190], [150, 200], [450, 180], [740, 200]]) { const hy = -480, hh = 140;
+    ctx.fillStyle = '#c9cdd3'; ctx.fillRect(hx + hw*.4, hy + hh, 46, 60);   // driveway
+    ctx.fillStyle = 'rgba(70,95,130,.22)'; ctx.fillRect(hx + 8, hy + 10, hw, hh);
+    ctx.fillStyle = '#f4f7fa'; ctx.fillRect(hx, hy, hw, hh); ctx.strokeStyle = '#c6d0db'; ctx.lineWidth = 2; ctx.strokeRect(hx, hy, hw, hh);
+    ctx.strokeStyle = '#aab6c3'; ctx.beginPath(); ctx.moveTo(hx, hy + hh/2); ctx.lineTo(hx + hw, hy + hh/2); ctx.stroke();   // the roof ridge
+    ctx.fillStyle = '#8a8f96'; ctx.fillRect(hx + hw*.72, hy + 18, 16, 16);   // chimney
+    for (let i = 0; i <= 16; i++) { const x = hx + hw*i/16; ctx.globalAlpha = .6 + .4*Math.sin(t*3 + i*1.9 + hx); ctx.fillStyle = C[(i + hx/50|0) % 4];   // lights along the gutter
+      ctx.beginPath(); ctx.arc(x, hy + hh + 2, 2.6, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+  pill(ctx, 'Hillington Ct', 80, -250, 'rgba(22,24,29,.6)', 13);
+  ctx.strokeStyle = 'rgba(216,69,59,.55)'; ctx.lineWidth = 3; ctx.setLineDash([12, 10]); ctx.beginPath(); ctx.moveTo(HILL.bank, 0); ctx.lineTo(W - HILL.bank, 0); ctx.stroke(); ctx.setLineDash([]);
+  pill(ctx, 'Dead Man’s Hill', W/2, 56, '#16181d', 16);
+}
+function drawHillBottom(t) {   // the finish banner, then the W&OD Trail running across the bottom
+  const W = HILL.w, B = HILL.bank, y = HILL.len, ty = y + HILL.trail;
+  ctx.fillStyle = '#a7adb4'; ctx.fillRect(-500, ty - 32, W + 1000, 64);
+  ctx.fillStyle = 'rgba(255,255,255,.6)'; for (const e of [-32, 26]) ctx.fillRect(-500, ty + e, W + 1000, 6);
+  ctx.strokeStyle = '#e8c547'; ctx.lineWidth = 2.5; ctx.setLineDash([24, 18]); ctx.beginPath(); ctx.moveTo(-500, ty); ctx.lineTo(W + 500, ty); ctx.stroke(); ctx.setLineDash([]);
+  pill(ctx, 'W&OD Trail', 120, ty, 'rgba(22,24,29,.7)', 14);
+  ctx.fillStyle = 'rgba(70,95,130,.2)'; ctx.fillRect(B, y - 30, W - 2*B, 12);
+  const n = 24, cw = (W - 2*B) / n;   // a checkered banner strung across the bottom of the run
+  for (let i = 0; i < n; i++) for (let r = 0; r < 2; r++) { ctx.fillStyle = (i + r) % 2 ? '#16181d' : '#ffffff'; ctx.fillRect(B + i*cw, y - 46 + r*7, cw, 7); }
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; ctx.strokeRect(B, y - 46, W - 2*B, 14);
+  for (const x of [B, W - B]) { ctx.fillStyle = '#5a4030'; ctx.beginPath(); ctx.arc(x, y - 39, 5, 0, 7); ctx.fill(); }
+  pill(ctx, 'Finish', W/2, y - 70, '#c23b3b', 15);
+}
+function drawHillFlag(f, i) {
+  const W = HILL.w, B = HILL.bank, got = S.flag > i, col = got ? '#e3b341' : '#2f5fd0';
+  ctx.strokeStyle = got ? 'rgba(227,179,65,.4)' : 'rgba(47,95,208,.25)'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.beginPath(); ctx.moveTo(B + 14, f); ctx.lineTo(W - B - 14, f); ctx.stroke(); ctx.setLineDash([]);
+  for (const x of [B + 10, W - B - 10]) { ctx.fillStyle = 'rgba(70,95,130,.25)'; ctx.beginPath(); ctx.ellipse(x + 4, f + 3, 5, 2.5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#5a4030'; ctx.beginPath(); ctx.arc(x, f, 3, 0, 7); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, f - 2); ctx.lineTo(x + (x < W/2 ? 16 : -16), f - 9); ctx.lineTo(x, f - 16); ctx.closePath(); ctx.fill(); }
+}
+function drawRamp(r) {
+  ctx.fillStyle = 'rgba(70,95,130,.25)'; ctx.beginPath(); ctx.ellipse(r.x + 4, r.y + r.h/2 + 8, r.w*.55, 9, 0, 0, 7); ctx.fill();
+  const g = ctx.createLinearGradient(0, r.y - r.h/2, 0, r.y + r.h/2); g.addColorStop(0, '#e3ebf4'); g.addColorStop(1, '#ffffff');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(r.x - r.w*.38, r.y - r.h/2); ctx.lineTo(r.x + r.w*.38, r.y - r.h/2); ctx.lineTo(r.x + r.w/2, r.y + r.h/2); ctx.lineTo(r.x - r.w/2, r.y + r.h/2); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#c3d0de'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.strokeStyle = '#7ea3cc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(r.x - r.w/2 + 2, r.y + r.h/2); ctx.lineTo(r.x + r.w/2 - 2, r.y + r.h/2); ctx.stroke();   // the lip
+  ctx.strokeStyle = 'rgba(126,163,204,.6)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+  for (const dy of [-12, 2]) { ctx.beginPath(); ctx.moveTo(r.x - 8, r.y + dy - 4); ctx.lineTo(r.x, r.y + dy + 3); ctx.lineTo(r.x + 8, r.y + dy - 4); ctx.stroke(); }
+}
+function drawTrail(s) {
+  const tr = s.trail; if (tr.length < 2) return; ctx.strokeStyle = 'rgba(150,172,200,.32)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  for (const off of [-7, 7]) { ctx.beginPath(); let pen = false;
+    for (let i = 0; i < tr.length; i++) { const p = tr[i]; if (!p) { pen = false; continue; } const x = p[0] + off; pen ? ctx.lineTo(x, p[1]) : ctx.moveTo(x, p[1]); pen = true; }
+    ctx.stroke(); }
+}
+function drawHill(dt) {
+  const t = performance.now()/1000, me = S.me, W = HILL.w, B = HILL.bank, M = HILL_MAP;
+  const z = Math.min(1.25, Math.max(vw / (W + 80), Math.min(.95, vw / 540))), viewW = vw / z, viewH = vh / z, sc = z * dpr; curZ = z;
+  const wantX = viewW >= W + 60 ? W/2 : Math.max(viewW/2 - 30, Math.min(W + 30 - viewW/2, me.x));
+  const wantLead = S.count > 0 || state !== 'play' && !S.done ? .68 : S.done ? .45 : .3;   // you sit a third of the way down the screen, so you can see what's coming
+  if (S.snap) { S.snap = false; cam.x = wantX; S.lead = wantLead; }
+  cam.x += (wantX - cam.x) * Math.min(1, 6*dt); S.lead += (wantLead - S.lead) * Math.min(1, 2.2*dt);
+  let tx = cam.x - viewW/2, ty = me.y - viewH*S.lead;
+  if (shake > 0) { tx += (Math.random() - .5)*shake*30; ty += (Math.random() - .5)*shake*30; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#e4ebf3'; ctx.fillRect(0, 0, vw, vh);
+  ctx.setTransform(sc, 0, 0, sc, -tx*sc, -ty*sc);
+  const top = ty - 80, bot = ty + viewH + 80, vis = y => y > top && y < bot;
+  ctx.fillStyle = '#f7fafd'; ctx.fillRect(B - 20, top, W - 2*B + 40, bot - top);   // the open run: fresh, bright snow
+  for (const sd of [-1, 1]) { const x0 = sd < 0 ? B - 20 : W - B + 20, g = ctx.createLinearGradient(x0, 0, x0 - sd*46, 0);
+    g.addColorStop(0, 'rgba(150,172,200,.38)'); g.addColorStop(1, 'rgba(150,172,200,0)'); ctx.fillStyle = g; ctx.fillRect(Math.min(x0, x0 - sd*46), top, 46, bot - top); }
+  for (const m of M.moguls) if (vis(m.y)) { ctx.fillStyle = 'rgba(150,172,205,.13)'; ctx.beginPath(); ctx.ellipse(m.x, m.y + 4, m.rx, m.ry, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.ellipse(m.x - 4, m.y - 3, m.rx*.7, m.ry*.55, 0, 0, 7); ctx.fill(); }
+  if (top < 0) drawHillTop(t);
+  if (bot > HILL.len - 120) drawHillBottom(t);
+  for (const e of M.ice) if (e.y + e.ry > top && e.y - e.ry < bot) { ctx.fillStyle = 'rgba(176,220,244,.55)'; ctx.strokeStyle = 'rgba(120,180,222,.55)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (const [dx, dy, l] of [[-.3, -.3, .35], [.15, .1, .45], [-.1, .45, .25]]) { ctx.beginPath(); ctx.moveTo(e.x + dx*e.rx, e.y + dy*e.ry); ctx.lineTo(e.x + (dx + l*.5)*e.rx, e.y + (dy - l*.3)*e.ry); ctx.stroke(); } }
+  M.flags.forEach((f, i) => { if (vis(f)) drawHillFlag(f, i); });
+  for (const r of M.ramps) if (vis(r.y)) drawRamp(r);
+  for (const s of [me, ...S.crew, ...S.foes]) drawTrail(s);
+  const ents = [];
+  for (const o of M.obs) if (vis(o.y)) ents.push({ y:o.y, f:() => drawObstacle(o, t) });
+  for (const o of M.edge) if (vis(o.y) && o.x > tx - 40 && o.x < tx + viewW + 40) ents.push({ y:o.y, f:() => drawPine(o.x, o.y, o.r, t, o.lights, o.seed) });
+  for (const g of S.gifts) if (!g.got && vis(g.y)) ents.push({ y:g.y, f:() => drawGift(g, t) });
+  for (const f of S.forts) if (vis(f.y)) ents.push({ y:f.y, f:() => drawFort(f, t) });
+  const intro = S.count > 0 && state === 'play', vics = new Set(S.forts.filter(f => f.mode === 'wind' && f.vic).map(f => f.vic));
+  for (const c of S.crew) if (vis(c.y)) ents.push({ y:c.y, f:() => drawSledder(c, t, { name:intro || c.out ? c.name : null, ring:vics.has(c) }) });
+  for (const e of S.foes) if (vis(e.y)) ents.push({ y:e.y, f:() => drawSledder(e, t, { name:'Aryan', pill:'rgba(150,32,26,.85)', dizzy:e.mode === 'down', flash:e.mode === 'wind' ? .35 + Math.sin(t*30)*.25 : 0 }) });
+  for (const d of S.dogs) ents.push({ y:d.y, f:() => drawDog(d, t) });
+  ents.push({ y:me.y + .5, f:() => { if (me.inv > 0 && me.crash <= 0 && Math.floor(me.inv*10) % 2) ctx.globalAlpha = .45;
+    drawSledder(me, t, { name:intro ? 'Graham' : null, pill:'#2f5fd0', ring:vics.has(me) }); ctx.globalAlpha = 1; } });
+  ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
+  for (const e of S.foes) if (e.mode === 'wind') {   // Aryan's tell: where he's about to ram
+    const p = .5 + Math.sin(t*30)*.5; ctx.save(); ctx.globalAlpha = .3 + p*.15; ctx.strokeStyle = '#d8453b'; ctx.lineWidth = 18; ctx.lineCap = 'butt'; ctx.setLineDash([14, 10]);
+    ctx.beginPath(); ctx.moveTo(e.x, e.y + 16); ctx.lineTo(me.x, me.y + 40); ctx.stroke(); ctx.restore();
+    pill(ctx, 'Hyaaah!', e.x, e.y - 52, '#d8453b', 13 / Math.min(1, curZ)); }
+  for (const b of S.balls) { ctx.fillStyle = 'rgba(60,85,120,.22)'; ctx.beginPath(); ctx.ellipse(b.x + 3, b.y + 9, 5, 2.5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fbfdff'; ctx.strokeStyle = b.good ? '#7ea3cc' : '#b04a40'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, 5.5, 0, 7); ctx.fill(); ctx.stroke(); }
+  for (const p of parts) { const k = Math.max(0, p.life / p.max); ctx.globalAlpha = k; ctx.fillStyle = p.color;
+    if (p.color === '#ffffff') { ctx.strokeStyle = 'rgba(150,172,200,.6)'; ctx.lineWidth = .8; }
+    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(.1, p.size), 0, 7); ctx.fill(); if (p.color === '#ffffff') ctx.stroke(); } ctx.globalAlpha = 1;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (const f of S.flakes) { f.y += (f.v - (state === 'play' ? me.vy : 0)/vh*.45) * dt; f.x += Math.sin(t*.8 + f.ph)*.006*dt;   // falling snow, streaming up past you as you go
+    if (f.y > 1.02) f.y -= 1.04; if (f.y < -.02) f.y += 1.04; if (f.x < 0) f.x += 1; if (f.x > 1) f.x -= 1;
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(f.x*vw, f.y*vh, f.r, 0, 7); ctx.fill(); }
+  if (state === 'play' || state === 'paused') {   // how far down you are: a rail at the right edge
+    const x = vw - (isTouch ? 22 : 26), y0 = isTouch ? uiTop + 12 : 28, y1 = vh - (isTouch ? 190 : 150), p = Math.max(0, Math.min(1, me.y / HILL.len)), py = y0 + (y1 - y0)*p;
+    ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(22,24,29,.18)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+    ctx.strokeStyle = '#2f5fd0'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, py); ctx.stroke();
+    M.flags.forEach((f, i) => { const fy = y0 + (y1 - y0)*f/HILL.len; ctx.fillStyle = S.flag > i ? '#e3b341' : '#fff'; ctx.strokeStyle = 'rgba(22,24,29,.5)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(x, fy, 3.5, 0, 7); ctx.fill(); ctx.stroke(); });
+    for (let i = 0; i < 4; i++) for (let r = 0; r < 2; r++) { ctx.fillStyle = (i + r) % 2 ? '#16181d' : '#fff'; ctx.fillRect(x - 8 + i*4, y1 + 6 + r*4, 4, 4); }
+    ctx.fillStyle = '#2f5fd0'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, py, 7.5, 0, 7); ctx.fill(); ctx.stroke(); }
+  if (state === 'play' && (S.count > 0 || S.goT > 0)) {   // 3, 2, 1, go
+    const go = S.count <= 0, n = go ? 'Go!' : String(Math.ceil(S.count)), k = go ? S.goT / .8 : S.count % 1, s = 1 + .25*Math.max(0, k - .7)/.3;
+    ctx.save(); ctx.globalAlpha = go ? Math.min(1, S.goT / .3) : 1; ctx.translate(vw/2, vh*.4); ctx.scale(s, s);
+    ctx.fillStyle = go ? '#c23b3b' : 'rgba(22,24,29,.85)'; ctx.beginPath(); ctx.arc(0, 0, go ? 56 : 46, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = `800 ${go ? 34 : 44}px system-ui,-apple-system,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n, 0, 2); ctx.restore(); }
+  if (hurtFlash > 0) { const gr = ctx.createRadialGradient(vw/2, vh/2, Math.min(vw, vh)*.3, vw/2, vh/2, Math.max(vw, vh)*.75);
+    gr.addColorStop(0, 'rgba(200,30,30,0)'); gr.addColorStop(1, `rgba(200,30,30,${hurtFlash})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }
+  if (fade > 0) { ctx.fillStyle = `rgba(10,14,24,${Math.min(1, fade / .5)})`; ctx.fillRect(0, 0, vw, vh); }
+}
+/* pictures for the start screen */
+const ART = {};
+function advArt(k) {
+  if (ART[k]) return ART[k];
+  const c = document.createElement('canvas'); c.width = c.height = 112; const g = c.getContext('2d'); ctx = g; g.scale(2, 2);
+  if (k === 'bat') { const gr = g.createLinearGradient(0, 0, 0, 56); gr.addColorStop(0, '#a9c68c'); gr.addColorStop(1, '#86a96c'); g.fillStyle = gr; g.fillRect(0, 0, 56, 56);
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(28, 34, 22, 10, 0, 0, 7); g.fill();
+    g.save(); g.translate(28, 28); g.scale(1.25, 1.25); drawBat(0, 0, -.7, true, 0); g.restore(); }
+  else { const gr = g.createLinearGradient(0, 0, 0, 56); gr.addColorStop(0, '#f4f8fc'); gr.addColorStop(1, '#d6e2ef'); g.fillStyle = gr; g.fillRect(0, 0, 56, 56);
+    drawPine(10, 10, 9, 0, true, 1); drawPine(48, 42, 8, 0, false, 2.4); drawPine(46, 8, 6, 0, false, 4);
+    drawSledder({ ...sledder(HILL_CREW[0], 25, 30), face:Math.PI/2 + .35 }, 0); }
+  ctx = mainCtx; return ART[k] = c.toDataURL();
+}
+function dogPortrait(d) {   // a front-facing dog for the start card
+  const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = '#e4ebf8'; g.beginPath(); g.arc(48, 48, 48, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(48, 48, 48, 0, 7); g.clip();
+  g.fillStyle = d.collar; g.fillRect(28, 76, 40, 8); g.fillStyle = '#f2b934'; g.beginPath(); g.arc(48, 88, 5, 0, 7); g.fill();
+  g.fillStyle = d.fur; g.strokeStyle = d.edge; g.lineWidth = 2; g.beginPath(); g.ellipse(48, 48, 22, 25, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = d.name === 'Leroy' ? '#e3dacb' : '#6a4320';
+  for (const sg of [-1, 1]) { g.beginPath(); g.ellipse(48 + sg*22, 50, 8, 17, sg*-.25, 0, 7); g.fill(); g.stroke(); }
+  g.fillStyle = d.name === 'Ivy' ? '#f0e2cc' : '#ffffff'; g.beginPath(); g.ellipse(48, 60, 12, 10, 0, 0, 7); g.fill();
+  g.fillStyle = '#1d1a17'; for (const x of [39, 57]) { g.beginPath(); g.arc(x, 44, 3, 0, 7); g.fill(); }
+  g.beginPath(); g.ellipse(48, 55, 5, 3.6, 0, 0, 7); g.fill();
+  g.strokeStyle = '#1d1a17'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(48, 58); g.lineTo(48, 62); g.moveTo(43, 64); g.quadraticCurveTo(48, 67, 53, 64); g.stroke();
+  g.fillStyle = '#e86a7a'; g.beginPath(); g.ellipse(48, 67, 3.4, 4, 0, 0, 7); g.fill();
+  g.restore(); return c.toDataURL();
+}
+
 /* ---------- input + loop ---------- */
 const map = { ArrowUp:'up', w:'up', W:'up', ArrowDown:'down', s:'down', S:'down', ArrowLeft:'left', a:'left', A:'left', ArrowRight:'right', d:'right', D:'right' };
 addEventListener('keydown', e => {
@@ -2628,7 +3179,7 @@ addEventListener('keydown', e => {
   if (e.key === 'm' || e.key === 'M') { audioStart(); setSound(nextSound(), true); }
   if (e.key === '-' || e.key === '_') zoomBy(.87);
   if (e.key === '=' || e.key === '+') zoomBy(1.15); });
-addEventListener('wheel', e => { if (state !== 'play') return; e.preventDefault(); if (!inside) zoomBy(Math.exp(-e.deltaY * .0015)); }, { passive:false });
+addEventListener('wheel', e => { if (state !== 'play') return; e.preventDefault(); if (!inside && adv !== 'hill') zoomBy(Math.exp(-e.deltaY * .0015)); }, { passive:false });
 document.querySelectorAll('#zoom .zb').forEach(b => b.onclick = () => { zoomBy(+b.dataset.z); b.blur(); });
 addEventListener('keyup', e => { if (map[e.key]) keys[map[e.key]] = 0; if (e.key === ' ') reelHeld = false; });
 addEventListener('blur', () => { keys.up = keys.down = keys.left = keys.right = 0; reelHeld = false; stickEnd(); });
@@ -2639,23 +3190,24 @@ function frame(now, manual) {
   const dt = Math.max(0, Math.min(.05, (now - last)/1000)); last = Math.max(last, now);
   if (focus && (focus.t -= dt) <= 0) focus = null;
   if (showdown > 0) showdown = Math.max(0, showdown - dt);
-  if (arman && arman.rise > 0) { arman.rise -= dt; const p = Math.min(1, 1 - arman.rise / RISE), base = arman.riseBase || 2.2;
+  if (adv !== 'hill' && arman && arman.rise > 0) { arman.rise -= dt; const p = Math.min(1, 1 - arman.rise / RISE), base = arman.riseBase || 2.2;
     arman.look.size = base + .9 * Math.sin(Math.min(1, p / .7) * Math.PI / 2) * (p < .75 ? 1 : 1 - (p - .75) / .25);   // towers up fast, holds, then shrinks back
     if (p < .6) shake = Math.max(shake, .12); if (arman.rise <= 0) arman.look.size = base; }
   if (fade > 0) fade -= dt;
   if (state === 'intro') { introT += dt; if (introT >= INTRO_HOLD + INTRO_DROP) beginPlay(); }
   const gdt = focus ? dt * .12 : dt;   // slow motion during the focus moment
   if (state === 'play' && ko) { elapsed += dt; if ((ko.t -= dt) <= 0) finishKO(); updateHud(); }
+  else if (state === 'play' && adv === 'hill') { updateHill(gdt); if (state === 'play') hillHud(); }
   else if (state === 'play') { update(gdt); if (state === 'play') updateHud(); }
-  const ui = `${state}|${!!inside}`;
+  const ui = `${state}|${!!inside}|${adv}`;
   if (ui !== uiKey) { uiKey = ui; const playing = state === 'play';
     $('zoom').style.display = playing ? 'block' : 'none';
-    document.querySelectorAll('#zoom .zb').forEach(b => b.style.display = inside ? 'none' : 'block');
+    document.querySelectorAll('#zoom .zb').forEach(b => b.style.display = inside || adv === 'hill' ? 'none' : 'block');
     document.body.classList.toggle('playing', playing); if (!playing) stickEnd(); }
   const drag = Math.pow(.9, gdt * 60);
   for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.x += p.vx*gdt; p.y += p.vy*gdt; if (!p.fire) { p.vx *= drag; p.vy *= drag; } if ((p.life -= gdt) <= 0) parts.splice(i, 1); }
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
-  draw(dt); drawMini(now / 1000); layoutUI(); if (!manual) requestAnimationFrame(frame);
+  if (adv === 'hill') drawHill(dt); else draw(dt); drawMini(now / 1000); layoutUI(); if (!manual) requestAnimationFrame(frame);
 }
 resize(); newGame(); titleCard(); requestAnimationFrame(frame);
 window.G = { collides, get K() { return K; }, get enemies() { return enemies; }, get allies() { return allies; }, bat: () => bat,
@@ -2665,6 +3217,7 @@ window.G = { collides, get K() { return K; }, get enemies() { return enemies; },
   renderSound, get snakes() { return snakes; }, get foxes() { return foxes; }, get traps() { return traps; }, get potions() { return potions; }, CAPSULE, get ko() { return ko; }, endGame,
   drawCapsuleAt(g, sc) { ctx = g; g.setTransform(sc, 0, 0, sc, g.canvas.width/2 - CAPSULE.x*sc, g.canvas.height/2 - CAPSULE.y*sc); drawCapsule(performance.now()/1000); g.setTransform(1, 0, 0, 1, 0, 0); ctx = mainCtx; },
   drawArmanAt(g, face, size, moving, mode) { ctx = g; drawArman({ x:g.canvas.width/2, y:g.canvas.height - 20, r:30, face, moving, mode }, { size }, performance.now()/1000, {}); ctx = mainCtx; },
+  get S() { return S; }, set mode(v) { mode = v; }, HILL, HILL_MAP, startHill, setAdv, get adv() { return adv; }, titleCard,
   keys, MODES, get clods() { return clods; }, get elapsed() { return elapsed; }, set elapsed(v) { elapsed = v; }, set name(v) { playerName = v; }, get state() { return state; }, ranking,
   tick(n = 1) { for (let i = 0; i < n; i++) { last = performance.now() - 1000/60; frame(performance.now(), true); } } };   // test hook: run frames by hand
 })();
