@@ -1255,6 +1255,11 @@ function join(a) {
   else { const tips = TIPS[step()], n = allies.filter(x => x.joined).length;
     if (n % 3 === 2 && potions.some(p => !p.got)) toast(`${a.name}: There are heart potions hidden in the woods. Each one is an extra heart.`);
     else toast(`${a.name}: ${tips[n % tips.length]}`); }
+  if (allies.every(x => x.joined)) {   // the whole crew: a moment to celebrate
+    lastFocus = elapsed; shake = .25; sfx('beat'); setTimeout(() => sfx('item'), 450);
+    for (const x of allies) burst(x.x, x.y, '#f2b934', 18, 120);
+    focus = { t:1.8, max:1.8, x:K.x, y:K.y, word:'ALL 7!', color:'#ffe08a', label:'All friends found · +1 star' };
+    toast(`${a.name}: That’s everyone! The whole crew is here.`); }
 }
 const RISE = 2.6;   // the showdown: when you step into Arman's arena the sky goes dark, lightning flashes, and he swells up huge and roars
 let showdown = 0;
