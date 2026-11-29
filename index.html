@@ -18,6 +18,7 @@
   #hud .goal { font-weight:600; margin-top:3px; }
   #hud .moves { margin-top:6px; padding-top:6px; border-top:1px solid #e6e8eb; color:var(--muted); }
   #hud .moves .ready { color:var(--accent); font-weight:600; }
+  #hud .moves kbd { font-size:12px; padding:1px 6px; margin-right:2px; }
   #water b { color:#3d8fd6; letter-spacing:1px; }
   #hearts { letter-spacing:2px; font-size:16px; color:#d8453b; }
   #items { display:none; gap:14px; margin-top:6px; padding-top:6px; border-top:1px solid #e6e8eb; }
@@ -608,7 +609,7 @@ const badLook = d => ({ shirt:d.shirt || d.hood, hood:d.hood || null, hair:d.hai
 const mkEnemy = d => ({ ...d, look:{ ...badLook(d), size:1 }, x:d.wp[0][0], y:d.wp[0][1], r:12, face:0, i:0,
   mode:'patrol', stun:0, soaked:false, bias:1, wt:0, moving:false, flash:0 });
 function newGame() {
-  hearts = maxHearts = MD().hearts; elapsed = 0; mouthClue = 'new'; parts.length = shots.length = clods.length = volley.length = 0; focus = null; shortcutFound = false;
+  hearts = maxHearts = MD().hearts; elapsed = 0; mouthClue = 'new'; showdown = 0; parts.length = shots.length = clods.length = volley.length = 0; focus = null; shortcutFound = false;
   q = { torch:false, treeBurned:false, houseDone:false, tunnelDone:false, key:false, gateOpen:false, fenceUp:true, cageOpen:false, capsule:false };
   hints = {}; inside = null; portalLock = null; burnT = 0; fade = 0; justKO = false; ko = null; rests = 0; fishLog = []; makeDeer(); makeWoods();
   allies = ALLY_DEFS.map(d => ({ ...d, look:{ shirt:d.shirt, hair:d.hair }, hx:d.x, hy:d.y, r:12, face:Math.PI/2, joined:false, moving:false }));
@@ -875,6 +876,10 @@ function updateHud() {
   const key = [hearts, maxHearts, n, g, w, hr, it, cf, !!K.riding, !!(inside && inside.fish), !!(inside && inside.fish && inside.fishes.some(f => f.state === 'fight')), inside && inside.hook, b ? b.name + b.hp : ''].join('|'); if (key === lastShown) return; lastShown = key;
   $('water').innerHTML = `Water <b>${'●'.repeat(w)}<span style="color:#cfd6df">${'●'.repeat(WATER_MAX - w)}</span></b>`;
   $('hop').textContent = hr ? 'Hop ready' : 'Hop'; $('hop').classList.toggle('ready', hr);
+  if (!isTouch && (cf || (inside && inside.fish))) {   // on a keyboard, fishing gets its keys spelled out, like the phone buttons
+    const fishing = inside && inside.fish, fighting = fishing && inside.fishes.some(f => f.state === 'fight'), out = fishing && inside.hook === 'bank';
+    $('water').innerHTML = `<kbd>Space</kbd> ${!fishing ? 'Fish' : fighting ? 'Hold to reel' : out ? 'Cast' : 'Hook it'}`;
+    $('hop').innerHTML = fishing ? (out ? '<kbd>←</kbd><kbd>→</kbd> Aim · <kbd>Shift</kbd> Climb out' : '<kbd>Shift</kbd> Climb out') : ''; $('hop').classList.remove('ready'); }
   $('bHop').classList.toggle('wait', !hr); $('bSplash').classList.toggle('wait', w < 1);
   $('hearts').innerHTML = '♥'.repeat(Math.max(0, hearts)) + '<span style="color:#d5d8dd">' + '♥'.repeat(maxHearts - Math.max(0, hearts)) + '</span>';
   $('allies').textContent = `Friends ${n} of ${allies.length}`; $('goal').textContent = g;
@@ -1057,7 +1062,11 @@ function updateArman(e, dt) {   // the final boss: stalks, winds up, charges, an
   if (e.mode === 'down') { e.moving = false; return; }
   const arena = inEll(K.x, K.y, meadow, .97);
   if (e.mode === 'pace') { patrol(e, 50, dt);
-    if (q.gateOpen && arena && K.inv <= 0) { e.mode = 'stalk'; e.t = 1.4; toast('Arman the T! Dodge his charge, then splash him while he’s dizzy.'); }
+    if (q.gateOpen && arena && K.inv <= 0) { e.mode = 'stalk'; e.t = 1.4;
+      if (!q.showdown) { q.showdown = true; showdown = RISE; e.rise = RISE; e.riseBase = e.look.size; e.face = Math.atan2(K.y - e.y, K.x - e.x);
+        lastFocus = elapsed; focus = { t:RISE, max:RISE, x:e.x, y:e.y - 30, word:'RAAAAH!', color:'#ffb3a8', label:'The final showdown' };
+        sfx('thunder'); setTimeout(() => sfx('arman_yell'), 350); }
+      toast('Arman the T! Dodge his charge, then splash him while he’s dizzy.'); }
     return; }
   if (!arena && e.mode === 'stalk') { e.mode = 'pace'; return; }
   e.t -= dt; e.flash = Math.max(0, e.flash - dt);
@@ -1122,15 +1131,15 @@ function join(a) {
     if (n % 3 === 2 && potions.some(p => !p.got)) toast(`${a.name}: There are heart potions hidden in the woods. Each one is an extra heart.`);
     else toast(`${a.name}: ${tips[n % tips.length]}`); }
 }
-const RISE = 1.9;   // Arman's big moment when you grab the bat: he swells up huge and roars
+const RISE = 2.6;   // the showdown: when you step into Arman's arena the sky goes dark, lightning flashes, and he swells up huge and roars
+let showdown = 0;
 function takeBat() {
   K.hasBat = true; burst(bat.x, bat.y, '#f2b934', 22, 130); sfx('item');
   if (q.fenceUp) { q.fenceUp = false;   // Arman bursts out through his own fence
     for (let i = 0; i < 40; i++) { const a = i/40*Math.PI*2; burst(meadow.x + Math.cos(a)*meadow.rx, meadow.y + Math.sin(a)*meadow.ry, '#8a6a44', 3, 70); } }
   enemies.forEach(e => { if (!e.boss && !e.active) Object.assign(e, { active:true, x:e.wp[0][0], y:e.wp[0][1], mode:'patrol', stun:0 }); });
-  Object.assign(arman, { mode:'chaser', stun:2.6, soaked:false, r:20, rise:RISE, face:Math.atan2(K.y - arman.y, K.x - arman.x), look:{ ...arman.look, size:2.2 } });   // same size on screen, slimmer for squeezing through the woods
-  lastFocus = elapsed; focus = { t:RISE, max:RISE, x:arman.x, y:arman.y - 30, word:'MY BAT!!', color:'#ffb3a8', label:'Arman the T is back up' };
-  shake = .6; sfx('arman_yell'); toast('Got the bat! Arman’s crew is after you. Run home!');
+  Object.assign(arman, { mode:'chaser', stun:2.6, soaked:false, r:20, face:Math.atan2(K.y - arman.y, K.x - arman.x), look:{ ...arman.look, size:2.2 } });   // same size on screen, slimmer for squeezing through the woods
+  shake = .4; sfx('arman_yell'); toast('Got the bat! Arman’s crew is after you. Run home!');
 }
 
 /* ---------- fishing in Difficult Run: a zoomed-in look under the water ----------
@@ -1425,19 +1434,20 @@ function updateFox(f, dt) {
 function drawFox(f, t) {
   ctx.save(); ctx.translate(f.x, f.y);
   const crouch = f.mode === 'crouch', air = f.mode === 'pounce' ? Math.sin(Math.PI*(1 - Math.max(0, f.t)/.32))*10 : 0;
-  ctx.fillStyle = 'rgba(22,34,18,.28)'; ctx.beginPath(); ctx.ellipse(0, 7, 22, 9, 0, 0, 7); ctx.fill();
-  ctx.translate(0, -air); ctx.rotate(f.face); ctx.scale(1.7, 1.7);
-  const fur = '#d0702c', dark = '#8a4317', step = f.moving ? Math.sin(t*22)*2.5 : 0;
+  ctx.fillStyle = 'rgba(22,34,18,.28)'; ctx.beginPath(); ctx.ellipse(0, 6, 15, 6, 0, 0, 7); ctx.fill();
+  ctx.translate(0, -air); ctx.rotate(f.face); ctx.scale(1.1, 1.1);
+  const fur = '#e8561a', dark = '#1d1a17', step = f.moving ? Math.sin(t*22)*2.5 : 0;
   ctx.fillStyle = dark; for (const [lx, ly] of [[5, -5], [5, 5], [-6, -5], [-6, 5]]) { ctx.beginPath(); ctx.ellipse(lx + (lx > 0 ? step : -step), ly*1.1, 2.6, 1.8, 0, 0, 7); ctx.fill(); }
   const wag = Math.sin(t*(f.moving ? 10 : 3))*.25;   // the bushy tail with a white tip
-  ctx.save(); ctx.translate(-9, 0); ctx.rotate(Math.PI + wag); ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(7, 0, 8, 3.6, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#f4efe6'; ctx.beginPath(); ctx.ellipse(13, 0, 3, 2.6, 0, 0, 7); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(-9, 0); ctx.rotate(Math.PI + wag); ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(9, 0, 10, 5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fbf7f0'; ctx.beginPath(); ctx.ellipse(17, 0, 4, 3.8, 0, 0, 7); ctx.fill(); ctx.restore();
   ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(0, 0, crouch ? 9 : 10, crouch ? 6.5 : 5.5, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(crouch ? 8 : 10, 0);
   ctx.fillStyle = fur; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(0, -5); ctx.lineTo(-3, 0); ctx.lineTo(0, 5); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#f4efe6'; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(2, -2.5); ctx.lineTo(2, 2.5); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#1d1a17'; ctx.beginPath(); ctx.arc(8, 0, 1.2, 0, 7); ctx.fill();
-  ctx.fillStyle = dark; for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-1, sg*3); ctx.lineTo(-4, sg*7); ctx.lineTo(1, sg*5); ctx.closePath(); ctx.fill(); }
+  for (const sg of [-1, 1]) { ctx.fillStyle = fur; ctx.beginPath(); ctx.moveTo(-1, sg*2); ctx.lineTo(-6, sg*8); ctx.lineTo(2, sg*5); ctx.closePath(); ctx.fill();   // big pointed ears with black tips
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(-4, sg*6); ctx.lineTo(-6, sg*8); ctx.lineTo(-2.5, sg*6.8); ctx.closePath(); ctx.fill(); }
   ctx.fillStyle = crouch ? '#ffd23f' : '#1d1a17'; for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(2.5, sg*2.2, .9, 0, 7); ctx.fill(); }
   ctx.restore(); ctx.restore();
   if (crouch) { ctx.strokeStyle = 'rgba(216,69,59,.8)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath();
@@ -2021,6 +2031,16 @@ function draw(dt) {
       ctx.moveTo(sx + Math.cos(q)*(R + 4), sy + Math.sin(q)*(R + 4)); ctx.lineTo(sx + Math.cos(q)*(R + 16), sy + Math.sin(q)*(R + 16)); } ctx.stroke();
     pill(ctx, 'Mouth open: splash it!', (b.x - cx)*z, (b.y - cy)*z - r*1.6*z - 6, '#7a4f00', 15);
   }
+  if (showdown > 0) {   // the showdown: the sky goes dark and lightning cracks twice while Arman roars
+    const p = 1 - showdown / RISE, dark = Math.min(1, p / .12, showdown / .4) * .62;
+    const ax = (arman.x - cx)*z, ay = (arman.y - 40 - cy)*z, gd = ctx.createRadialGradient(ax, ay, 70*z, ax, ay, 260*z);
+    gd.addColorStop(0, `rgba(6,8,22,${dark*.25})`); gd.addColorStop(1, `rgba(6,8,22,${dark})`); ctx.fillStyle = gd; ctx.fillRect(0, 0, vw, vh);
+    for (const [at, x0] of [[.1, .28], [.2, .7], [.52, .45]]) { const k = p - at; if (k < 0 || k > .07) continue;
+      const fl = 1 - k / .07; ctx.fillStyle = `rgba(235,240,255,${.55*fl})`; ctx.fillRect(0, 0, vw, vh);
+      ctx.strokeStyle = `rgba(255,255,255,${fl})`; ctx.lineWidth = 4; ctx.lineJoin = 'miter'; ctx.beginPath();
+      let x = vw*x0, y = 0; ctx.moveTo(x, y); const seed = Math.floor(at*1000);
+      for (let i = 1; i <= 9; i++) { x += Math.sin(seed + i*7.3) * vw*.045; y = vh*.62*i/9; ctx.lineTo(x, y); } ctx.stroke(); }
+  }
   if (hurtFlash > 0) { const gr = ctx.createRadialGradient(vw/2, vh/2, Math.min(vw, vh)*.3, vw/2, vh/2, Math.max(vw, vh)*.75);
     gr.addColorStop(0, 'rgba(200,30,30,0)'); gr.addColorStop(1, `rgba(200,30,30,${hurtFlash})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }
 
@@ -2185,6 +2205,8 @@ const SFX = {
     for (let i = 0; i < 10; i++) tone(i % 2 ? 260 : 390, .2, { type:'triangle', vol:.045, delay:i*.15, slide:i % 2 ? 1.5 : .67 }); },
   whoosh2: () => hiss(.4, { f:600, to:2400, vol:.18, att:.03 }),
   whirl: () => { hiss(1.5, { f:900, to:1600, vol:.14, type:'bandpass', q:2, att:.1 }); tone(180, 1.4, { type:'triangle', vol:.05, slide:1.6 }); },
+  thunder: () => { hiss(.18, { f:3000, vol:.3, type:'highpass' }); hiss(2.2, { f:180, to:60, vol:.4, type:'lowpass', att:.04 }); tone(48, 1.8, { type:'sine', vol:.3, slide:.6, att:.05 });
+    hiss(.15, { f:2600, vol:.22, type:'highpass', delay:.45 }); hiss(1.4, { f:160, to:60, vol:.28, type:'lowpass', delay:.45 }); },
   yip: () => { yell({ f0:900, f1:620, dur:.12, v:'ie', vol:.35, size:1.4 }); yell({ f0:950, f1:600, dur:.1, v:'ie', vol:.28, size:1.4, delay:.15 }); },   // a fox yelp
   growl: () => { yell({ f0:85, f1:80, dur:.5, v:'o', vol:.35, wob:22, vib:.12, size:.9 }); hiss(.5, { f:300, vol:.06, type:'lowpass' }); },
   arman_yell: () => { yell({ f0:95, mid:130, f1:75, dur:1.3, v:'aa', vol:.75, size:.85, h:900, wob:5, vib:.05 });   // Arman: a huge "RRAAAAAH!"
@@ -2389,9 +2411,10 @@ let last = performance.now(), uiKey = '';
 function frame(now, manual) {
   const dt = Math.max(0, Math.min(.05, (now - last)/1000)); last = Math.max(last, now);
   if (focus && (focus.t -= dt) <= 0) focus = null;
-  if (arman && arman.rise > 0) { arman.rise -= dt; const p = Math.min(1, 1 - arman.rise / RISE);
-    arman.look.size = 2.2 + 1.7 * Math.sin(Math.min(1, p / .7) * Math.PI / 2) * (p < .75 ? 1 : 1 - (p - .75) / .25);   // towers up fast, holds, then shrinks back
-    if (p < .6) shake = Math.max(shake, .12); if (arman.rise <= 0) arman.look.size = 2.2; }
+  if (showdown > 0) showdown = Math.max(0, showdown - dt);
+  if (arman && arman.rise > 0) { arman.rise -= dt; const p = Math.min(1, 1 - arman.rise / RISE), base = arman.riseBase || 2.2;
+    arman.look.size = base + 1.5 * Math.sin(Math.min(1, p / .7) * Math.PI / 2) * (p < .75 ? 1 : 1 - (p - .75) / .25);   // towers up fast, holds, then shrinks back
+    if (p < .6) shake = Math.max(shake, .12); if (arman.rise <= 0) arman.look.size = base; }
   if (fade > 0) fade -= dt;
   if (state === 'intro') { introT += dt; if (introT >= INTRO_HOLD + INTRO_DROP) beginPlay(); }
   const gdt = focus ? dt * .12 : dt;   // slow motion during the focus moment
