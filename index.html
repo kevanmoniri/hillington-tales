@@ -2699,19 +2699,25 @@ placeJoy(...joyHome());
    It's the same hill every time, so times are comparable. */
 let adv = 'bat'; try { adv = localStorage.getItem('ht-adv') || 'bat'; } catch (e) {} if (adv !== 'hill') adv = 'bat';
 const ADV = { bat:{ name:'Graham’s Bat', blurb:'Get it back from Arman the T' }, hill:{ name:'Dead Man’s Hill', blurb:'Christmas sledding with the dogs' } };
-const HILL = { w:760, len:22000, bank:70, trail:170, wood:310, flat:2400 };   // wood: how far the sledding woods reach past the run; flat: the slow stretch at the bottom
+const HILL = { w:760, len:15000, bank:70, trail:170, wood:310, flat:2200 };   // wood: how far the sledding woods reach past the run; flat: the slow stretch at the bottom
+// the run comes in four parts, each with its own ground, its own hazards and its own bad guy
+const HILL_ZONES = [
+  { name:'The Open Slope', y:0, sub:'Big jumps ahead. Ellie and Baba want the hill.' },
+  { name:'The Woods', y:3900, sub:'Weave through the trees. Aryan hunts from behind.' },
+  { name:'The Frozen Pond', y:7800, sub:'Cross the ice straight. Kevan the Great is coming.' },
+  { name:'Arman’s Meadow', y:HILL.len - HILL.flat, sub:'Arman the T guards his hideout.' } ];
+const zoneAt = y => HILL_ZONES.reduce((k, z, i) => y >= z.y ? i : k, -1);
 const HILL_TOP = { x:3060, y:1340 }, TOWN_SPAWN = HOME_SPAWN;   // on the neighborhood map: the top of the hill, off the far east end of Hillington Ct where the road loops north; you start at home base
 const HILL_CREW = [{ name:'You', shirt:'#3d6fb8', hair:'#4a3426', hood:'#c23b3b', sled:'#c23b3b' }];   // just you: no name, whoever is playing
 const heroName = () => playerName || 'You';
 const HILL_DOGS = [{ name:'Leroy', fur:'#f7f5f0', edge:'#a59d90', collar:'#d8453b', side:-1, bark:'woof' }, { name:'Ivy', fur:'#8a5a2b', edge:'#5a3a1b', collar:'#3d8a4a', side:1, bark:'yap' }];
 const hillLook = n => n === 'Kevan the Great' ? { ...KEVAN_LOOK } : { ...badLook(ENEMY_DEFS.find(e => e.name === n)), size:1 };
-// who comes down the hill after you, and when (fraction of the way down). Each has a move of their own: Ellie skis and leaps
-// onto you with a flying kick, Baba spins on a saucer and sprays a ring of snowballs, Aryan rams you from behind on a snowboard,
-// again and again, and Kevan circles you on a snowmobile, firing a snow laser and blasts of snowballs.
-const HILL_RIDERS = [[.05, 'Ellie', 'leap', -1], [.12, 'Aryan', 'ram'], [.19, 'Baba', 'spin', 1], [.27, 'Kevan the Great', 'mobile', -1], [.36, 'Ellie', 'leap', 1],
-  [.41, 'Aryan', 'ram'], [.47, 'Baba', 'spin', -1], [.55, 'Ellie', 'leap', -1], [.6, 'Kevan the Great', 'mobile', 1], [.66, 'Aryan', 'ram'], [.72, 'Baba', 'spin', 1], [.78, 'Ellie', 'leap', 1]];
+// who comes down the hill after you, and where. Each bad guy owns one part of the run: Ellie skis and leaps onto you with a
+// flying kick and Baba spins on a saucer spraying rings of snowballs on the open slope, Aryan rams you from behind in the woods,
+// and Kevan circles you on his snowmobile across the frozen pond, firing a snow laser and blasts of snowballs.
+const HILL_RIDERS = [[300, 'Ellie', 'leap', -1], [1700, 'Baba', 'spin', 1], [4100, 'Aryan', 'ram'], [8000, 'Kevan the Great', 'mobile', -1]];
 const GEAR = { leap:'skis', spin:'saucer', ram:'board', ramwind:'board' };
-const CALL = { mobile:'roars in on a snowmobile!', leap:'skis in from the trees!', spin:'spins in on a saucer!', thrower:'cuts in from the trees!', swipe:'wants the hill. Watch for the swerve!', ram:'is coming down behind you on a snowboard!' };
+const CALL = { mobile:'roars in on a snowmobile!', leap:'skis in from the trees!', spin:'spins in on a saucer!', thrower:'cuts in from the trees!', swipe:'wants the hill. Watch for the swerve!', ram:'is behind you on a snowboard!' };
 const TELL = { Ellie:'tell_flykick', Baba:'tell_whirl', Aryan:'tell_slide', 'Kevan the Great':'tell_kevan' };
 const HILL_TIERS = [48, 53, 60, 72];   // seconds: under these for 5, 4, 3, 2 stars (set from test bot runs, see README)
 const HILL_MAX = 10, GIFTS_PER_STAR = 6, AIR_TIME = .95, BIG_AIR = 1.5, SPIN_RATE = 13.5, SLED_HOP = .5, SP_BASE = 330, SP_FAST = 540, SP_SLOW = 170;
@@ -2719,21 +2725,25 @@ const HILL_MAX = 10, GIFTS_PER_STAR = 6, AIR_TIME = .95, BIG_AIR = 1.5, SPIN_RAT
 const HILL_PACE = { easy:{ gap:2, ram:1, dodge:.5, dog:7, hp:2, max:2, khp:4, kgap:2.7 }, medium:{ gap:1.5, ram:1.1, dodge:.35, dog:10, hp:3, max:3, khp:5, kgap:2.2 }, hard:{ gap:1.15, ram:1.25, dodge:.2, dog:13, hp:3, max:4, khp:6, kgap:1.8 } };
 const HILL_MAP = (() => {
   const R = mulberry32(1225), W = HILL.w, B = HILL.bank, L = HILL.len, WD = HILL.wood, obs = [], ramps = [], ice = [], gifts = [], deco = [], moguls = [], byY = [];
-  const at = fs => fs.map(f => Math.round(L * f)), flags = at([.25, .5, .75]), end = L - HILL.flat;
+  const end = L - HILL.flat, flags = [HILL_ZONES[1].y, HILL_ZONES[2].y], WOODS = HILL_ZONES[1].y, POND = HILL_ZONES[2].y;
   const add = o => { obs.push(o); (byY[Math.floor(o.y / 200)] ||= []).push(o); };
   const near = (x, y, d) => { for (let b = Math.floor((y - d) / 200); b <= Math.floor((y + d) / 200); b++) for (const o of byY[b] || []) if (Math.hypot(o.x - x, o.y - y) < o.r + d) return true; return false; };
-  at([.07, .17, .27, .37, .47, .57, .67, .78]).forEach((y, i) => ramps.push(i % 2 ? { x:190 + R()*(W - 380), y, w:116, h:56, big:true } : { x:170 + R()*(W - 340), y, w:86, h:44 }));   // every other jump is a big one
+  // the open slope is where the jumps are; one more in a clearing in the woods, and two big ones out over the pond
+  [[700, 0], [1500, 1], [2300, 0], [3200, 1], [5800, 0], [9000, 1], [11400, 1]].forEach(([y, big]) => ramps.push(big ? { x:190 + R()*(W - 380), y, w:116, h:56, big:true } : { x:170 + R()*(W - 340), y, w:86, h:44 }));
   // something floating over every jump, only reachable in the air: presents, extra hearts and helmets
-  const air = ramps.map((r, i) => ({ x:r.x, y:r.y + (r.big ? 310 : 200), kind:['gift', 'heart', 'gift', 'helmet', 'gift', 'heart', 'gift', 'helmet'][i] }));
-  for (let i = 0; i < 7; i++) ice.push({ x:170 + R()*(W - 340), y:1400 + i*2000 + R()*400, rx:70 + R()*40, ry:110 + R()*50 });
-  const woodsGifts = at([.29, .5, .79]).map((y, i) => ({ x:i % 2 ? W + 150 : -150, y, woods:true }));
+  const air = ramps.map((r, i) => ({ x:r.x, y:r.y + (r.big ? 310 : 200), kind:['gift', 'heart', 'gift', 'helmet', 'gift', 'heart', 'gift'][i] }));
+  for (let y = POND + 320; y < end - 250; y += 330 + R()*120) {   // the frozen pond: patches of ice all the way across, some side by side
+    const two = R() < .4, rx = 80 + R()*60, ry = 110 + R()*60;
+    if (two) { const g = 120 + R()*60; ice.push({ x:B + 40 + rx*.8, y, rx:rx*.8, ry }, { x:W - B - 40 - rx*.8, y:y + R()*60, rx:rx*.8, ry }); if (W - 2*B - 80 - rx*3.2 < g) ice.pop(); }
+    else ice.push({ x:170 + R()*(W - 340), y, rx, ry }); }
+  const woodsGifts = [2600, 5200, 10200].map((y, i) => ({ x:i % 2 ? W + 150 : -150, y, woods:true }));
   const busy = (x, y) => ramps.some(r => Math.abs(x - r.x) < 120 && y > r.y - 140 && y < r.y + 440) || flags.some(f => Math.abs(y - f) < 80)
     || ice.some(e => ((x - e.x)/(e.rx + 40))**2 + ((y - e.y)/(e.ry + 40))**2 < 1) || woodsGifts.some(g => Math.hypot(g.x - x, g.y - y) < 70);
-  for (let y = 650; y < end; y += 120 + R()*100) {   // the open run: a few things to steer around, never too close together to squeeze between
-    const n = 1 + (R() < .5 ? 1 : 0) + (y > L*.4 && R() < .35 ? 1 : 0);
+  for (let y = 650; y < end; y += y >= WOODS && y < POND ? 70 + R()*50 : 120 + R()*100) {   // the run: a few things to steer around on the slope, a thick stand of pines in the woods, rocks poking out of the pond
+    const z = y < WOODS ? 0 : y < POND ? 1 : 2, n = z === 1 ? 3 + (R() < .5 ? 1 : 0) : z === 0 ? 1 + (R() < .35 ? 1 : 0) : R() < .6 ? 1 : 0;
     for (let k = 0; k < n; k++) { const x = B + 40 + R()*(W - 2*B - 80), yy = y + R()*40, roll = R();
-      const kind = roll < .5 ? 'pine' : roll < .68 ? 'rock' : roll < .85 ? 'snowman' : 'stump', r = { pine:19, rock:14, snowman:14, stump:11 }[kind];
-      if (busy(x, yy) || near(x, yy, 150)) continue;
+      const kind = z === 1 ? (roll < .8 ? 'pine' : 'stump') : z === 2 ? (roll < .6 ? 'rock' : 'snowman') : roll < .45 ? 'pine' : roll < .65 ? 'rock' : roll < .85 ? 'snowman' : 'stump', r = { pine:19, rock:14, snowman:14, stump:11 }[kind];
+      if (busy(x, yy) || near(x, yy, z === 1 ? 66 : 150)) continue;
       add({ kind, x, y:yy, r, lights:kind === 'pine' && R() < .4, seed:R()*6 }); } }
   for (let y = 120; y < L - 150; y += 22) for (const sd of [-1, 1]) {   // the woods: pines you can sled between, if you're brave
     const x = sd < 0 ? B - 18 - R()*(WD + B - 40) : W - B + 18 + R()*(WD + B - 40), r = 15 + R()*8;
@@ -2748,7 +2758,7 @@ const HILL_MAP = (() => {
     if (!near(x, y, 60) && !busy(x, y) && !gifts.some(g => Math.abs(g.y - y) < 600)) gifts.push({ x, y }); }
   gifts.push(...air.filter(a => a.kind === 'gift').map(a => ({ x:a.x, y:a.y, air:true })));
   gifts.sort((a, b) => a.y - b.y).forEach((g, i) => g.color = ['#c23b3b', '#2f8a4a', '#2f5fd0', '#e3b341'][i % 4]);
-  for (let y = 300; y < L; y += 140 + R()*120) moguls.push({ x:B + 30 + R()*(W - 2*B - 60), y, rx:40 + R()*50, ry:16 + R()*12 });
+  for (let y = 300; y < L; y += 140 + R()*120) if (y < POND || y > end) moguls.push({ x:B + 30 + R()*(W - 2*B - 60), y, rx:40 + R()*50, ry:16 + R()*12 });
   return { obs, byY, ramps, ice, gifts, deco, moguls, flags, end, air:air.filter(a => a.kind !== 'gift') };
 })();
 function obsNear(y, d) { const out = []; for (let b = Math.floor((y - d) / 200); b <= Math.floor((y + d) / 200); b++) { const a = HILL_MAP.byY[b]; if (a) out.push(...a); } return out; }
@@ -2778,7 +2788,7 @@ function beginSled() {   // get on the sleds: the run starts, and so does the cl
     me:{ ...sledder(HILL_CREW[0], W/2, -60), name:heroName(), hopCool:0, inv:0, crash:0, shootT:0 },
     crew:[], dogs:HILL_DOGS.filter(d => S.pups.find(p => p.name === d.name).joined).map(d => ({ ...d, x:W/2 + d.side*150, y:-30, face:Math.PI/2, mode:'run', cool:2, tgt:null, hop:0, air:0, out:0 })),
     power:0, boostT:0, tricks:0, best:0,
-    gifts:HILL_MAP.gifts.map(g => ({ ...g, got:false })), air:HILL_MAP.air.map(a => ({ ...a, got:false })), jumps:new Set(), smashed:new Set(), riders:HILL_RIDERS.map(([f, who, kind, side]) => ({ at:Math.round(HILL.len*f), who, kind, side, done:false })),
+    gifts:HILL_MAP.gifts.map(g => ({ ...g, got:false })), air:HILL_MAP.air.map(a => ({ ...a, got:false })), jumps:new Set(), smashed:new Set(), riders:HILL_RIDERS.map(([at, who, kind, side]) => ({ at, who, kind, side, done:false })), zone:-1, banner:null,
     foes:[], balls:[], arm:{ x:W/2, y:HILL.len - 300, r:30, face:Math.PI/2, mode:'wait', hp:0, max:0, t:1.2, flash:0, moving:false, look:{ size:1.6 } } });
   K = S.me; elapsed = 0; parts.length = 0; fade = .7; lastShown = '';
 }
@@ -2839,6 +2849,7 @@ function crewOut(c, why) { c.out = .001; c.mode = 'out'; c.tgt = null; sfx('yip'
 function riderDown(e, why) { if (S.power !== undefined && e.mode !== 'down') addPower(.15); e.mode = 'down'; e.t = 1; burst(e.x, e.y, '#ffffff', 20, 130); sfx('thud'); toast(why); }
 function hillRest() {   // out of hearts: everyone starts again from the last flag passed
   const me = S.me, W = HILL.w; hearts = maxHearts; S.foes = []; S.balls = [];
+  for (const r of S.riders) if (r.at > S.lastFlag) r.done = false;
   Object.assign(me, { x:W/2, y:S.lastFlag, vx:0, vy:0, crash:0, inv:2, hop:0, air:0, spin:0, trail:[] });
   for (const c of S.crew) if (!c.out) Object.assign(c, { x:W/2 + c.ox, y:me.y + c.oy, vx:0, vy:0, trail:[], hop:0, air:0 });
   for (const d of S.dogs) Object.assign(d, { x:W/2 + d.side*150, y:me.y + 20, mode:'run', tgt:null });
@@ -3016,7 +3027,11 @@ function updateHill(dt) {
     if (!S.said.gift) { S.said.gift = 1; toast('A present! Grab them on the way down.'); } addPower(.08); }
   for (const a of S.air) if (!a.got && me.air > 0 && Math.hypot(a.x - me.x, a.y - me.y) < 38) { a.got = true; sfx('item'); burst(a.x, a.y - 26, a.kind === 'heart' ? '#d8453b' : '#f2d24a', 18, 120); lastShown = '';
     if (a.kind === 'heart') { hearts = Math.min(maxHearts, hearts + 1); toast('Extra heart!'); } else { me.shield = 1; toast('Helmet! It blocks the next hit.'); } }
-  HILL_MAP.flags.forEach((f, i) => { if (S.flag <= i && me.y > f) { S.flag = i + 1; S.lastFlag = f; sfx('join'); if (i === 1) toast('Halfway down.'); } });
+  HILL_MAP.flags.forEach((f, i) => { if (S.flag <= i && me.y > f) { S.flag = i + 1; S.lastFlag = f; sfx('join'); } });
+  const zi = zoneAt(me.y - 200);   // a beat after the gate, once the camera has settled
+  if (zi !== S.zone && !S.done) { S.zone = zi; S.banner = { ...HILL_ZONES[zi], t:3 };   // a new part of the hill: its name comes up, and the last part's bad guys peel off
+    if (zi > 0) for (const e of S.foes) if (riding(e) || e.mode === 'enter' || e.mode === 'gone') { e.mode = 'leave'; e.vx = (e.x < W/2 ? -1 : 1) * 320; } }
+  if (S.banner && (S.banner.t -= dt) <= 0) S.banner = null;
   if (!S.done && me.y >= HILL.len) { S.done = .001; sfx('beat'); for (let i = 0; i < 6; i++) burst(B + 20 + Math.random()*(W - 2*B - 40), HILL.len - 40, ['#c23b3b', '#f2d24a', '#2f8a4a', '#2f5fd0'][i % 4], 16, 160);
     toast(A.mode === 'down' ? 'Made it to Arman’s hideout! The hill is yours.' : 'Made it past Arman to his hideout!'); $('boss').style.display = 'none'; }
 
@@ -3046,7 +3061,7 @@ function updateHill(dt) {
 
   // bad guys sled in from the trees, announced, and stay on you until you knock them out. Fall behind or get passed and
   // they put on a burst of speed to catch back up. Kevan the Great comes on a snowmobile with a snow laser.
-  for (const r of S.riders) if (!r.done && me.y > r.at && !S.done && me.y < HILL_MAP.end) { r.done = true;
+  for (const r of S.riders) if (!r.done && me.y > r.at && !S.done && me.y < HILL_MAP.end) { r.done = true; if (zoneAt(r.at) !== S.zone) continue;
     const ram = r.kind === 'ram', mob = r.kind === 'mobile', side = r.side || (me.x < W/2 ? 1 : -1);
     const x = ram ? (me.x < W/2 ? W - B - 70 : B + 70) : side < 0 ? -WD - 40 : W + WD + 40, y = ram ? me.y - 560 : me.y + 260, hp = mob ? P.khp : P.hp;
     S.foes.push({ ...sledder({ name:r.who, sled:'#2a2b31' }, x, y), look:hillLook(r.who), who:r.who, kind:r.kind, side, mode:ram ? 'chase' : 'enter', t:1, t2:0, hp, max:hp, flash:0, vy:me.vy, shots:0 });
@@ -3066,7 +3081,7 @@ function updateHill(dt) {
       else if (e.mode === 'wind') { e.vy = me.vy; e.vx += ((me.x - e.x) * 2 - e.vx) * Math.min(1, dt*4);
         if (e.t > .35) e.lock = Math.atan2(me.y - e.y, me.x - e.x);   // he aims at you, then his aim locks: steer out of the line
         if (e.t <= 0) { const a = e.lock; e.mode = 'dash'; e.t = .45; e.vx = me.vx*.2 + Math.cos(a)*620*P.ram; e.vy = me.vy + Math.sin(a)*620*P.ram; e.passes = (e.passes || 0) + 1; sfx('mv_slide'); } }
-      else if (e.mode === 'dash') { if (e.t <= 0) { if (e.passes >= 2) { e.mode = 'leave'; e.vx = (e.x < W/2 ? -1 : 1) * 320; toast('Aryan gave up and peeled off.'); } else { e.mode = 'gone'; e.t = 1.4; e.vx = (e.x < W/2 ? -1 : 1) * 200; } } }
+      else if (e.mode === 'dash') { if (e.t <= 0) { if (e.passes >= 3) { e.mode = 'leave'; e.vx = (e.x < W/2 ? -1 : 1) * 320; toast('Aryan gave up and peeled off.'); } else { e.mode = 'gone'; e.t = 1.4; e.vx = (e.x < W/2 ? -1 : 1) * 200; } } }
       else if (e.mode === 'gone') { e.vy = me.vy * .6; e.vx *= Math.pow(.3, dt); if (e.t <= 0) { e.mode = 'chase'; e.kind = 'ram'; } }
       else if (e.mode === 'leave') e.vy = me.vy * .95;
       else { e.vy *= Math.pow(.25, dt); e.vx *= Math.pow(.3, dt); if (e.mode === 'down') e.spin += dt*12*Math.max(0, e.t); } }
@@ -3337,8 +3352,9 @@ function drawHillBottom(t) {   // the finish banner, then Arman's hideout: a sno
   for (const x of [B, W - B]) { ctx.fillStyle = '#5a4030'; ctx.beginPath(); ctx.arc(x, y - 39, 5, 0, 7); ctx.fill(); }
   pill(ctx, 'Finish', W/2, y - 70, '#c23b3b', 15);
 }
-function drawHillFlag(f, i) {
+function drawHillFlag(f, i) {   // the start of each part of the hill: a gate of flags, and a checkpoint if you run out of hearts
   const W = HILL.w, B = HILL.bank, got = S.flag > i, col = got ? '#e3b341' : '#2f5fd0';
+  pill(ctx, HILL_ZONES[i + 1].name, W/2, f - 26, 'rgba(22,24,29,.78)', 13 / Math.min(1, curZ));
   ctx.strokeStyle = got ? 'rgba(227,179,65,.4)' : 'rgba(47,95,208,.25)'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.beginPath(); ctx.moveTo(B + 14, f); ctx.lineTo(W - B - 14, f); ctx.stroke(); ctx.setLineDash([]);
   for (const x of [B + 10, W - B - 10]) { ctx.fillStyle = 'rgba(70,95,130,.25)'; ctx.beginPath(); ctx.ellipse(x + 4, f + 3, 5, 2.5, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#5a4030'; ctx.beginPath(); ctx.arc(x, f, 3, 0, 7); ctx.fill();
@@ -3378,6 +3394,12 @@ function drawHill(dt) {
   ctx.fillStyle = '#f7fafd'; ctx.fillRect(B - 20, top, W - 2*B + 40, bot - top);   // the open run: fresh, bright snow
   for (const sd of [-1, 1]) { const x0 = sd < 0 ? B - 20 : W - B + 20, g = ctx.createLinearGradient(x0, 0, x0 - sd*40, 0);
     g.addColorStop(0, 'rgba(150,172,200,.22)'); g.addColorStop(1, 'rgba(150,172,200,0)'); ctx.fillStyle = g; ctx.fillRect(Math.min(x0, x0 - sd*40), top, 40, bot - top); }
+  const band = (y0, y1, run, woods) => { if (y1 < top || y0 - 260 > bot) return;   // a part of the hill, fading in over its first stretch
+    for (const [c, x0, w] of [[woods, -HILL.wood - 40, W + 2*HILL.wood + 80], [run, B - 20, W - 2*B + 40]]) {
+      const g = ctx.createLinearGradient(0, y0 - 260, 0, y0); g.addColorStop(0, c.replace(/[\d.]+\)$/, '0)')); g.addColorStop(1, c);
+      ctx.fillStyle = g; ctx.fillRect(x0, y0 - 260, w, 260); ctx.fillStyle = c; ctx.fillRect(x0, y0, w, y1 - y0); } };
+  band(HILL_ZONES[1].y, HILL_ZONES[2].y, 'rgba(214,226,236,.55)', 'rgba(190,206,222,.55)');   // the woods: shaded snow
+  band(HILL_ZONES[2].y, HILL_ZONES[3].y, 'rgba(205,229,246,.6)', 'rgba(200,220,238,.4)');    // the pond: blue, frozen
   for (const m of M.moguls) if (vis(m.y)) { ctx.fillStyle = 'rgba(150,172,205,.08)'; ctx.beginPath(); ctx.ellipse(m.x, m.y + 4, m.rx, m.ry, 0, 0, 7); ctx.fill(); }
   if (top < 0) drawHillTop(t);
   if (bot > HILL.len - 120) drawHillBottom(t);
@@ -3440,6 +3462,13 @@ function drawHill(dt) {
     ctx.save(); ctx.globalAlpha = k; ctx.font = `700 ${isTouch ? 15 : 17}px system-ui,-apple-system,sans-serif`; const w = Math.min(vw - 32, ctx.measureText(S.call.txt).width + 36), y = vh - (isTouch ? 250 : 90);   // low on the screen, clear of you and what's ahead
     ctx.fillStyle = S.call.good ? 'rgba(150,108,10,.94)' : 'rgba(150,32,26,.92)'; ctx.beginPath(); ctx.roundRect(vw/2 - w/2, y - 20 - (1 - k)*10, w, 40, 20); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(S.call.txt, vw/2, y - (1 - k)*10, w - 24); ctx.restore(); }
+  if (S.banner && state === 'play') {   // the name of the part of the hill you just rode into
+    const b = S.banner, k = Math.min(1, (3 - b.t) / .35, b.t / .5), y = vh*.6 - (1 - k)*8;   // below you, between you and the callouts
+    ctx.save(); ctx.globalAlpha = k; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.font = `800 ${isTouch ? 24 : 30}px system-ui,-apple-system,sans-serif`; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 6;
+    ctx.strokeText(b.name, vw/2, y); ctx.fillStyle = '#16181d'; ctx.fillText(b.name, vw/2, y);
+    ctx.font = `600 ${isTouch ? 14 : 15}px system-ui,-apple-system,sans-serif`; ctx.lineWidth = 5;
+    ctx.strokeText(b.sub, vw/2, y + (isTouch ? 26 : 30), vw - 32); ctx.fillStyle = '#3a3f48'; ctx.fillText(b.sub, vw/2, y + (isTouch ? 26 : 30), vw - 32); ctx.restore(); }
   if (state === 'play' || state === 'paused') {   // how far down you are: a rail at the right edge
     const x = vw - (isTouch ? 22 : 26), y0 = isTouch ? uiTop + 12 : 28, y1 = vh - (isTouch ? 190 : 150), p = Math.max(0, Math.min(1, me.y / HILL.len)), py = y0 + (y1 - y0)*p;
     ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(22,24,29,.18)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
