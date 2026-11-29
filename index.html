@@ -101,7 +101,8 @@
   table.board td.nm { font-weight:600; overflow-wrap:anywhere; }
   table.board td.st { color:#e3b341; letter-spacing:1px; white-space:nowrap; }
   table.board td.tm { text-align:right; width:52px; }
-  table.board tr.me td { background:#eef3fd; }
+  table.board tr.me td { background:#fff6db; }
+  table.board tr.me td:first-child { box-shadow:inset 3px 0 0 #e3b341; }
   table.board tr.gap td { padding:0; height:10px; border-bottom:1px dashed #d5d9df; }
   .card p.empty { margin:0 0 20px; }
   @media (min-width:601px) { .friends.bad { grid-template-columns:1fr; } }
@@ -113,6 +114,41 @@
   .total { font-size:44px; font-weight:700; line-height:1; margin:6px 0 14px; letter-spacing:-1px; display:flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; }
   .total span { color:#e3b341; font-size:38px; }
   .total small { font-size:18px; font-weight:500; color:var(--muted); letter-spacing:0; align-self:flex-end; margin:0 0 5px 4px; }
+  .card.win { padding:0; }
+  .win-hero { position:relative; padding:26px 32px 22px; color:#fff; border-radius:16px 16px 0 0; overflow:hidden;
+    background:radial-gradient(120% 140% at 85% -10%, rgba(242,185,52,.32), rgba(242,185,52,0) 55%), linear-gradient(160deg, #1b2030, #10131b); }
+  .win-hero .byline { margin:0 0 6px; color:#a9b1c0; font-size:14px; }
+  .win-hero h1 { color:#fff; margin:0 0 18px; }
+  .win-score { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .win-score .big { font-size:72px; font-weight:800; line-height:.85; letter-spacing:-2px; font-variant-numeric:tabular-nums; color:#ffd45c;
+    text-shadow:0 0 28px rgba(255,200,60,.35); }
+  .win-score .big span { font-size:26px; font-weight:600; letter-spacing:0; color:#8f97a6; margin-left:4px; text-shadow:none; }
+  .win-score .time { display:flex; flex-direction:column; align-items:flex-end; gap:3px; text-align:right; font-variant-numeric:tabular-nums; }
+  .win-score .time b { font-size:28px; font-weight:700; letter-spacing:-.5px; }
+  .win-score .time .band { color:#ffd45c; font-weight:600; font-size:14px; }
+  .win-score .time .next { color:#a9b1c0; font-size:13px; }
+  .track { display:flex; gap:14px; margin:20px 0 6px; flex-wrap:wrap; }
+  .track .grp { display:flex; gap:4px; }
+  .track i { width:20px; height:20px; display:block; animation:starpop .45s cubic-bezier(.2,1.6,.4,1) both; }
+  .track i svg { width:100%; height:100%; display:block; fill:#3a4152; }
+  .track i.on svg { fill:#ffd45c; filter:drop-shadow(0 0 4px rgba(255,200,60,.55)); }
+  @keyframes starpop { from { transform:scale(.2); opacity:0; } to { transform:scale(1); opacity:1; } }
+  .track-labels { display:flex; gap:14px; font-size:12px; color:#8f97a6; }
+  .track-labels span:first-child { width:116px; }
+  .win-body { padding:20px 32px 28px; }
+  ul.bonus { list-style:none; margin:0 0 16px; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:2px 24px; }
+  @media (max-width:560px) { ul.bonus { grid-template-columns:1fr; } .win-hero, .win-body { padding-left:22px; padding-right:22px; } .win-score .big { font-size:60px; }
+    .track, .track-labels { gap:10px; } .track { flex-wrap:nowrap; } .track .grp { gap:3px; } .track i { width:15px; height:15px; } .track-labels span:first-child { width:87px; } }
+  ul.bonus li { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #eef0f3; font-size:14px; color:#8b919c; }
+  ul.bonus li svg { width:20px; height:20px; flex:none; color:#c3c8d0; }
+  ul.bonus li .lbl { flex:1; }
+  ul.bonus li em { font-style:normal; font-size:13px; color:#a2a8b2; margin-left:6px; }
+  ul.bonus li .pts { font-weight:700; font-variant-numeric:tabular-nums; color:#c3c8d0; }
+  ul.bonus li.got { color:var(--ink); }
+  ul.bonus li.got svg { color:#c9971c; }
+  ul.bonus li.got em { color:var(--muted); }
+  ul.bonus li.got .pts { color:#b8860b; }
+  .card p.catch { font-size:14px; margin:0 0 18px; }
   table.tally { width:100%; border-collapse:collapse; margin:0 0 18px; font-variant-numeric:tabular-nums; }
   table.tally td { padding:5px 0; color:var(--muted); border-bottom:1px solid #f0f1f3; }
   table.tally td:last-child { text-align:right; width:40px; }
@@ -720,7 +756,7 @@ function leaveLevel() {
 
 /* ---------- overlay / hud ---------- */
 const $ = id => document.getElementById(id);
-function showCard(html, wide = false) { $('card').innerHTML = html; $('card').classList.toggle('wide', wide);
+function showCard(html, wide = false) { $('card').innerHTML = html; $('card').classList.toggle('wide', wide); $('card').classList.remove('win');
   $('overlay').classList.remove('hidden'); $('hud').style.display = 'none'; $('zoom').style.display = 'none'; $('boss').style.display = 'none'; }
 /* start: a look at the whole neighborhood with signposts, then the camera drops down to Kevan */
 let introT = 0;
@@ -898,21 +934,45 @@ function timeTier(t, m) { const c = TIERS[m], i = c.findIndex(x => t < x); const
 function endGame() {
   state = 'won'; focus = null; clearSave();
   const t = Math.round(elapsed), tier = timeTier(t, mode), pots = potions.filter(p => p.got).length, joined = allies.filter(a => a.joined).length, nf = fishLog.length;
-  const lines = [[`${tier.name} · ${clock(t)}`, tier.stars, tier.next ? `${tier.next.name} is under ${clock(tier.next.under)}` : 'The fastest band'],
-    [`Heart potions · ${pots} of ${potions.length}`, pots], ['Caught a fish', nf ? 1 : 0], [`Caught 3 fish · ${Math.min(nf, 3)} of 3`, nf >= 3 ? 1 : 0],
-    [`All friends · ${joined} of ${allies.length}`, joined === allies.length ? 1 : 0], ['Never needed a rest', rests ? 0 : 1],
-    q.capsule ? ['Found the time capsule', 2] : ['Secret · ???', 0]];   // the secret is named only once someone finds it
-  const got = lines.reduce((s, l) => s + l[1], 0);
+  const I = {   // small line icons for the bonus rows
+    potion:'<path d="M9.5 3h5M10 3v5.2L5.6 16a3.2 3.2 0 0 0 2.8 4.8h7.2a3.2 3.2 0 0 0 2.8-4.8L14 8.2V3"/><path d="M7.5 14h9"/>',
+    fish:'<path d="M3 12c3-4.2 8.2-5.6 12.4-2.8L19.5 6v12l-4.1-3.2C11.2 17.6 6 16.2 3 12z"/><circle cx="8" cy="11.3" r=".9" fill="currentColor"/>',
+    fish3:'<path d="M2.5 9.5c2-2.8 5.4-3.7 8.2-1.9L13.4 5.5v8l-2.7-2.1c-2.8 1.8-6.2.9-8.2-1.9z"/><path d="M10.5 16c2-2.8 5.4-3.7 8.2-1.9l2.7-2.1v8l-2.7-2.1c-2.8 1.8-6.2.9-8.2-1.9z"/>',
+    friends:'<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14 14.6c.8-.4 1.6-.6 2.5-.6 2.2 0 3.9 1.5 4.5 4"/>',
+    heart:'<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+    secret:'<path d="M12 3l2.2 5.6L20 9.3l-4.4 3.9 1.3 5.8L12 16l-4.9 3 1.3-5.8L4 9.3l5.8-.7z"/>' };
+  const bonuses = [
+    { ic:'potion', txt:'Heart potions', note:`${pots} of ${potions.length}`, n:pots },
+    { ic:'fish', txt:'Caught a fish', n:nf ? 1 : 0 },
+    { ic:'fish3', txt:'Caught 3 fish', note:`${Math.min(nf, 3)} of 3`, n:nf >= 3 ? 1 : 0 },
+    { ic:'friends', txt:'All friends', note:`${joined} of ${allies.length}`, n:joined === allies.length ? 1 : 0 },
+    { ic:'heart', txt:'Never needed a rest', n:rests ? 0 : 1 },
+    q.capsule ? { ic:'secret', txt:'Found the time capsule', n:2 } : { ic:'secret', txt:'Secret', note:'???', n:0 } ];   // the secret is named only once someone finds it
+  const bonus = bonuses.reduce((s, l) => s + l.n, 0), got = tier.stars + bonus;
   const run = { name:playerName || 'Kevan', mode, stars:got, time:t, capsule:!!q.capsule, at:Date.now() };
   saveRun(run);
+  const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.8 6.1 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.8 3.3 1.4-6.6-5-4.5 6.6-.7z"/></svg>';
+  const track = (n, max, d0) => Array.from({ length:max }, (_, i) => `<i class="${i < n ? 'on' : ''}" style="animation-delay:${(d0 + i)*.07}s">${STAR}</i>`).join('');
   const render = () => {
     const me = ranking(mode).findIndex(r => r.name === run.name && r.at === run.at);
-    showCard(`<h1>Graham has his bat back.</h1><p class="mode">${esc(run.name)} · ${MD().name} mode${me >= 0 ? ` · Rank #${me + 1}` : ''}</p>
-      <div class="total" aria-label="${got} of ${MAX_STARS} stars"><span>★</span>${got}<small>of ${MAX_STARS}</small></div>
-      <table class="tally">${lines.map(([txt, n, sub]) => `<tr class="${n ? 'got' : ''}"><td>${txt}${sub ? `<div class="sub">${sub}</div>` : ''}</td><td>${n ? '+' + n : '0'}</td></tr>`).join('')}</table>
-      ${fishLog.length ? `<p>Caught in Difficult Run: ${catchSummary()}.</p>` : ''}
-      <h2 class="lbh">${MD().name} leaderboard</h2>${boardTable(mode, 5, run)}
-      <div class="row-btns"><button id="go">Play again</button><button id="lb" class="ghost">Full leaderboard</button></div>`);
+    showCard(`<div class="win-hero">
+        <p class="byline">${esc(run.name)} · ${MD().name}${me >= 0 ? ` · Rank #${me + 1}` : ''}</p>
+        <h1>Graham has his bat back.</h1>
+        <div class="win-score">
+          <div class="big" aria-label="${got} of ${MAX_STARS} stars">${got}<span>/${MAX_STARS}</span></div>
+          <div class="time"><b>${clock(t)}</b><span class="band">${tier.name} · +${tier.stars}</span><span class="next">${tier.next ? `${tier.next.name} is under ${clock(tier.next.under)}` : 'The fastest band'}</span></div>
+        </div>
+        <div class="track" aria-hidden="true"><span class="grp">${track(tier.stars, 5, 0)}</span><span class="grp">${track(bonus, 9, 5)}</span></div>
+        <div class="track-labels"><span>Time</span><span>Bonuses</span></div>
+      </div>
+      <div class="win-body">
+        <ul class="bonus">${bonuses.map(b => `<li class="${b.n ? 'got' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[b.ic]}</svg>
+          <span class="lbl">${b.txt}${b.note ? `<em>${b.note}</em>` : ''}</span><span class="pts">${b.n ? '+' + b.n : '—'}</span></li>`).join('')}</ul>
+        ${fishLog.length ? `<p class="catch">Caught in Difficult Run: ${catchSummary()}.</p>` : ''}
+        <h2 class="lbh">${MD().name} leaderboard</h2>${boardTable(mode, 5, run)}
+        <div class="row-btns"><button id="go">Play again</button><button id="lb" class="ghost">Full leaderboard</button></div>
+      </div>`, true);
+    $('card').classList.add('win');
     $('go').onclick = () => { boardView = null; state = 'title'; titleCard(); }; $('lb').onclick = () => leaderboardCard(mode, render);
   };
   boardView = render; render(); sfx('win');
