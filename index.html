@@ -69,6 +69,7 @@
   .setup { display:flex; gap:12px 16px; align-items:flex-end; flex-wrap:wrap; margin:0 0 18px; }
   .setup .modes { margin:0; }
   .row-btns.start { padding-bottom:24px; margin-bottom:20px; border-bottom:1px solid #eceef1; }
+  .row-btns.start button { padding:12px 17px; }
   .pname { display:flex; flex-direction:column; gap:5px; font-weight:600; flex:1 1 180px; max-width:240px; }
   .pname input { font:16px system-ui,-apple-system,sans-serif; padding:8px 12px; border:1.5px solid #d5d9df; border-radius:10px; color:var(--ink);
     -webkit-user-select:text; user-select:text; outline:none; min-width:0; }
@@ -724,7 +725,7 @@ function showCard(html, wide = false) { $('card').innerHTML = html; $('card').cl
 /* start: a look at the whole neighborhood with signposts, then the camera drops down to Kevan */
 let introT = 0;
 const INTRO_HOLD = 3.6, INTRO_DROP = 1.4;
-function startGame() { if (vw < 700) Z = Math.max(Z, .75);   // phones start closer in
+function startGame() { if (vw < 700) Z = Math.max(Z, .75); clearSave();   // phones start closer in; a new game replaces any saved one
   newGame(); audioStart(); state = 'intro'; introT = 0; $('overlay').classList.add('hidden'); toast('Get Graham’s bat back from Arman’s hideout.'); }
 function skipIntro() { if (state === 'intro') introT = Math.max(introT, INTRO_HOLD); }
 function beginPlay() { state = 'play'; $('hud').style.display = 'block'; lastShown = ''; elapsed = 0; snapCam(); zOut = zs(); }
@@ -770,7 +771,7 @@ function portrait(look, bad) {   // a front-facing head-and-shoulders picture fo
 function pauseGame() {
   if (state !== 'play') return; state = 'paused'; keys.up = keys.down = keys.left = keys.right = 0;
   showCard(`<h1>Paused</h1><p>${MD().name} mode · ${goalText()}</p><div class="row-btns"><button id="go">Resume</button><button id="quit" class="ghost">Back to start</button></div>`);
-  $('go').onclick = resumeGame; $('quit').onclick = () => { state = 'title'; titleCard(); };
+  $('go').onclick = resumeGame; $('quit').onclick = () => { saveGame(); state = 'title'; titleCard(); };
 }
 function resumeGame() { if (state !== 'paused') return; state = 'play'; $('overlay').classList.add('hidden'); $('hud').style.display = 'block'; lastShown = ''; uiKey = ''; }
 /* the top of the screen: panels first, then the boss's health, then messages, never on top of each other */
@@ -798,10 +799,39 @@ function layoutUI() {
   if (room < 240) { y = Math.max(y, hud.bottom + 10, mini.bottom + 10); room = vw - 32; }
   t.style.top = y + 'px'; t.style.maxWidth = Math.min(560, room) + 'px';
 }
-let uiTop = 0;
-let mouthClue = 'new';   // the gold target on the beast's open mouth shows for its first roar only   // where the top panels end, so the camera and the fishing line meter can stay clear of them
+let uiTop = 0;   // where the top panels end, so the camera and the fishing line meter can stay clear of them
+let mouthClue = 'new';   // the gold target on the beast's open mouth shows for its first roar only
+/* ---------- save and continue: progress is kept in this browser while you play, so you can close the page and pick up later.
+   The clock only runs while you play. A run in a level resumes just outside it; a run carrying the bat resumes with the bat back at the open cage. */
+const SAVE_KEY = 'ht-save';
+function readSave() { try { const v = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return v && v.v === 1 && MODES[v.mode] ? v : null; } catch (e) { return null; } }
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+function saveGame() {
+  if (!['play', 'paused'].includes(state) || ko || !K) return;
+  let x = K.x, y = K.y;
+  if (inside) { if (inside.fish) { x = K.ox; y = K.oy; } else if (inside.id === 'house') { x = DOOR.ox; y = DOOR.oy; } else { x = RED_TREE.x; y = RED_TREE.y + 44; } }
+  const sv = { v:1, mode, name:playerName, elapsed, hearts:Math.max(1, hearts), maxHearts, rests, q:{ ...q }, fishLog:[...fishLog], shortcutFound, mouthClue, hints:{ ...hints },
+    x, y, inLevel:!!inside, allies:allies.map(a => a.joined ? a.joinedAt ?? 0 : null), potions:potions.map(p => p.got), traps:traps.map(t => t.sprung), at:Date.now() };
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch (e) {}
+}
+function continueGame() {
+  const sv = readSave(); if (!sv) { titleCard(); return; }
+  mode = sv.mode; playerName = sv.name || playerName; newGame();
+  Object.assign(q, sv.q); fishLog = sv.fishLog || []; shortcutFound = !!sv.shortcutFound; mouthClue = sv.mouthClue || 'new'; hints = sv.hints || {};
+  maxHearts = sv.maxHearts; hearts = Math.min(sv.hearts, maxHearts); rests = sv.rests || 0;
+  allies.forEach((a, i) => { const j = sv.allies && sv.allies[i]; if (j !== null && j !== undefined) { a.joined = true; a.joinedAt = j; } });
+  potions.forEach((p, i) => p.got = !!(sv.potions && sv.potions[i])); traps.forEach((t, i) => t.sprung = !!(sv.traps && sv.traps[i]));
+  if (q.cageOpen) Object.assign(arman, { mode:'down', x:1850, y:470 });
+  K.x = sv.x; K.y = sv.y; if (sv.inLevel) portalLock = { x:K.x, y:K.y };
+  resetCrew(); audioStart(); $('overlay').classList.add('hidden'); beginPlay(); elapsed = sv.elapsed || 0; K.inv = 2;
+  toast('Welcome back. Picking up where you left off.');
+}
+setInterval(saveGame, 3000);
+addEventListener('pagehide', saveGame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); if (state === 'play') pauseGame(); } });
 function titleCard() {
   state = 'title';
+  const sv = readSave(); if (sv) mode = sv.mode;   // the mode buttons show the saved game's mode
   const who = (img, name, hero) => `<div class="who${hero ? ' hero' : ''}"><img src="${img}" alt=""><b>${name}</b></div>`;
   const good = [who(portrait(KEVAN_LOOK), 'Kevan the Great', 1), ...ALLY_DEFS.map(a => who(portrait({ shirt:a.shirt, hair:a.hair }), a.name))].join('');
   const bad = ENEMY_DEFS.map(e => who(e.boss ? armanPortrait() : portrait(badLook(e), true), e.name)).join('');
@@ -809,10 +839,10 @@ function titleCard() {
     <div class="setup"><label class="pname"><span>Your name</span><input id="pname" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" value="${esc(playerName)}"></label>
     <div class="modes">${Object.entries(MODES).map(([k, v]) => `<button data-mode="${k}" class="${k === mode ? 'on' : ''}">${v.name}</button>`).join('')}</div></div>
     <div class="soundrow"><span>Sound</span><div class="sound" role="group" aria-label="Sound">${Object.entries({ all:'Music and effects', sfx:'Effects only', off:'Off' }).map(([k, v]) => `<button data-s="${k}" class="${k === AU.level ? 'on' : ''}">${v}</button>`).join('')}</div></div>
-    <div class="row-btns start"><button id="go">Start</button><button id="how" class="ghost">How to play</button><button id="lb" class="ghost">Leaderboard</button></div>
+    <div class="row-btns start">${sv ? `<button id="cont">Continue · ${clock(sv.elapsed || 0)}</button><button id="go" class="ghost">New game</button>` : '<button id="go">Start</button>'}<button id="how" class="ghost">How to play</button><button id="lb" class="ghost">Leaderboard</button></div>
     <div class="teams"><div><h2>Good guys</h2><div class="friends">${good}</div></div><div><h2>Bad guys</h2><div class="friends bad">${bad}</div></div></div>
     `, true);
-  $('go').onclick = tryStart; $('lb').onclick = () => leaderboardCard(mode, titleCard); $('how').onclick = () => howToCard(titleCard);
+  $('go').onclick = tryStart; if ($('cont')) $('cont').onclick = continueGame; $('lb').onclick = () => leaderboardCard(mode, titleCard); $('how').onclick = () => howToCard(titleCard);
   document.querySelectorAll('.sound button').forEach(b => b.onclick = () => { audioStart(); setSound(b.dataset.s); if (b.dataset.s !== 'off') sfx('join'); });
   $('pname').addEventListener('input', e => { e.target.classList.remove('need'); });
   document.querySelectorAll('.modes button').forEach(b => b.onclick = () => { mode = b.dataset.mode; try { localStorage.setItem('ktg-mode', mode); } catch (e) {}
@@ -866,7 +896,7 @@ const MAX_STARS = 14;
 function timeTier(t, m) { const c = TIERS[m], i = c.findIndex(x => t < x); const k = i < 0 ? 4 : i;
   return { name:TIER_NAMES[k], stars:5 - k, next: k > 0 ? { name:TIER_NAMES[k - 1], under:c[k - 1] } : null }; }
 function endGame() {
-  state = 'won'; focus = null;
+  state = 'won'; focus = null; clearSave();
   const t = Math.round(elapsed), tier = timeTier(t, mode), pots = potions.filter(p => p.got).length, joined = allies.filter(a => a.joined).length, nf = fishLog.length;
   const lines = [[`${tier.name} · ${clock(t)}`, tier.stars, tier.next ? `${tier.next.name} is under ${clock(tier.next.under)}` : 'The fastest band'],
     [`Heart potions · ${pots} of ${potions.length}`, pots], ['Caught a fish', nf ? 1 : 0], [`Caught 3 fish · ${Math.min(nf, 3)} of 3`, nf >= 3 ? 1 : 0],
@@ -2511,12 +2541,12 @@ placeJoy(...joyHome());
 /* ---------- input + loop ---------- */
 const map = { ArrowUp:'up', w:'up', W:'up', ArrowDown:'down', s:'down', S:'down', ArrowLeft:'left', a:'left', A:'left', ArrowRight:'right', d:'right', D:'right' };
 addEventListener('keydown', e => {
-  if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') { e.preventDefault(); tryStart(); } return; }   // typing a name
+  if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') { e.preventDefault(); if ($('cont')) continueGame(); else tryStart(); } return; }   // typing a name
   if (map[e.key]) { keys[map[e.key]] = 1; e.preventDefault(); }
   if (state === 'intro') { skipIntro(); return; }
   if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (state === 'play') pauseGame(); else if (state === 'paused') resumeGame(); return; }
   if (e.key === 'Enter' && state === 'paused') { resumeGame(); return; }
-  if (e.key === 'Enter' && state === 'title') tryStart();
+  if (e.key === 'Enter' && state === 'title') { if ($('cont')) continueGame(); else tryStart(); }
   if ((e.key === 'Enter' || e.key === ' ') && state === 'howto') { e.preventDefault(); $('go').click(); return; }
   if (e.key === 'Enter' && state === 'won') { boardView = null; state = 'title'; titleCard(); return; }
   if (e.key === ' ' && state === 'play') { e.preventDefault(); reelHeld = true; if (!e.repeat) shoot(); }
