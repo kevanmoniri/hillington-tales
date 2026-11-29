@@ -84,13 +84,9 @@
   .card p.story { color:var(--ink); font-size:16px; line-height:1.45; }
   table.ctl { width:100%; border-collapse:collapse; margin:0 0 20px; font-size:14px; }
   table.ctl td { padding:9px 0; border-bottom:1px solid #eceef1; vertical-align:middle; }
-  table.ctl td.k { padding-right:20px; width:200px; line-height:2; }
-  table.ctl .or { margin:0 6px 0 0; color:var(--muted); }
+  table.ctl td.k { padding-right:20px; width:150px; }
   kbd { display:inline-block; min-width:14px; padding:3px 7px; margin-right:3px; border:1px solid #cfd3d9; border-bottom-width:2.5px; border-radius:6px;
     font:600 13px system-ui,-apple-system,sans-serif; text-align:center; color:var(--ink); background:#f7f8fa; }
-  .card h2.tips { font-size:16px; margin:0 0 8px; }
-  ul.tips { margin:0 0 24px; padding-left:18px; font-size:14px; line-height:1.45; }
-  ul.tips li { margin-bottom:6px; }
   table.board { width:100%; border-collapse:collapse; margin:0 0 20px; font-variant-numeric:tabular-nums; }
   table.board td { padding:7px 6px; border-bottom:1px solid #eceef1; }
   table.board td.rk { width:28px; color:var(--muted); }
@@ -612,7 +608,7 @@ const badLook = d => ({ shirt:d.shirt || d.hood, hood:d.hood || null, hair:d.hai
 const mkEnemy = d => ({ ...d, look:{ ...badLook(d), size:1 }, x:d.wp[0][0], y:d.wp[0][1], r:12, face:0, i:0,
   mode:'patrol', stun:0, soaked:false, bias:1, wt:0, moving:false, flash:0 });
 function newGame() {
-  hearts = maxHearts = MD().hearts; elapsed = 0; parts.length = shots.length = clods.length = volley.length = 0; focus = null; shortcutFound = false;
+  hearts = maxHearts = MD().hearts; elapsed = 0; mouthClue = 'new'; parts.length = shots.length = clods.length = volley.length = 0; focus = null; shortcutFound = false;
   q = { torch:false, treeBurned:false, houseDone:false, tunnelDone:false, key:false, gateOpen:false, fenceUp:true, cageOpen:false, capsule:false };
   hints = {}; inside = null; portalLock = null; burnT = 0; fade = 0; justKO = false; ko = null; rests = 0; fishLog = []; makeDeer(); makeWoods();
   allies = ALLY_DEFS.map(d => ({ ...d, look:{ shirt:d.shirt, hair:d.hair }, hx:d.x, hy:d.y, r:12, face:Math.PI/2, joined:false, moving:false }));
@@ -781,7 +777,8 @@ function layoutUI() {
   if (room < 240) { y = Math.max(y, hud.bottom + 10, mini.bottom + 10); room = vw - 32; }
   t.style.top = y + 'px'; t.style.maxWidth = Math.min(560, room) + 'px';
 }
-let uiTop = 0;   // where the top panels end, so the camera and the fishing line meter can stay clear of them
+let uiTop = 0;
+let mouthClue = 'new';   // the gold target on the beast's open mouth shows for its first roar only   // where the top panels end, so the camera and the fishing line meter can stay clear of them
 function titleCard() {
   state = 'title';
   const who = (img, name, hero) => `<div class="who${hero ? ' hero' : ''}"><img src="${img}" alt=""><b>${name}</b></div>`;
@@ -812,20 +809,12 @@ function howToCard(back) {   // the story, then the controls; back: where "Back"
   state = 'howto'; try { localStorage.setItem('ht-howto', '1'); } catch (e) {}
   const k = t => `<kbd>${t}</kbd>`, row = (keys, what) => `<tr><td class="k">${keys}</td><td>${what}</td></tr>`;
   const ctl = isTouch
-    ? row('Thumb pad', 'Move. Put your thumb anywhere on the left side.') + row('Splash', 'Spray your water blaster at whoever is in front of you.') +
-      row('Hop', 'Jump. Nothing can tag you in the air.') + row('Pinch', 'Zoom in and out.')
-    : row(`${k('←')}${k('↑')}${k('↓')}${k('→')}<br><span class="or">or</span>${k('W')}${k('A')}${k('S')}${k('D')}`, 'Move') +
-      row(k('Space'), 'Splash with your water blaster. It aims at whoever is in front of you.') +
-      row(k('Shift'), 'Hop. Nothing can tag you in the air.') +
-      row(`${k('P')} ${k('M')} ${k('+')}${k('−')}`, 'Pause, sound, zoom');
+    ? row('Thumb pad', 'Move') + row('Splash button', 'Water blaster') + row('Hop button', 'Hop')
+    : row(`${k('←')}${k('↑')}${k('↓')}${k('→')}`, 'Move') + row(k('Space'), 'Water blaster') + row(k('Shift'), 'Hop');
   showCard(`<h1>How to play</h1>
-    <p class="story">Arman the T stole Graham’s bat and locked it in a cage at his hideout. Graham called the one person who can get it back: Kevan the Great.</p>
+    <p class="story">Arman the T stole Graham’s bat. Graham called the one person who can get it back: Kevan the Great.</p>
     <table class="ctl">${ctl}</table>
-    <h2 class="tips">Staying alive</h2>
-    <ul class="tips"><li>Bad guys flash red and shout before they attack. That’s your moment to step aside or hop.</li>
-      <li>Bosses only get wet at the right moment: the Basement Beast when its mouth is open, the Big Mole when it pops up, Arman when he’s dizzy.</li>
-      <li>Lose all your hearts and you rest at home, then try again.</li></ul>
-    <div class="row-btns"><button id="go">${back ? 'Back' : 'Let’s go'}</button></div>`, true);
+    <div class="row-btns"><button id="go">${back ? 'Back' : 'Let’s go'}</button></div>`);
   $('go').onclick = () => back ? back() : startGame();
 }
 function leaderboardCard(m, back) {
@@ -1108,7 +1097,7 @@ function updateBeast(b, dt) {   // walks at you, opens its mouth, then breathes 
       if (!b.burned && dk < reach && Math.abs(angDiff(Math.atan2(K.y - my, K.x - mx), b.face)) < FIRE_ARC + 12/Math.max(dk, 30)) b.burned = hurt(b);   // one burn per breath at most
     }
     b.vface = b.face;
-    if (b.t <= 0) { b.mode = 'walk'; b.fire = 0; b.t = fast ? 2.2 : 2.8; } }
+    if (b.t <= 0) { b.mode = 'walk'; b.fire = 0; b.t = fast ? 2.2 : 2.8; if (mouthClue === 'showing') mouthClue = 'done'; } }
   if (dist(b, K) < b.r + K.r - 2) hurt(b);
 }
 function updateMole(m, dt, L) {   // pops up out of a hole, throws dirt, and ducks back down somewhere else
@@ -2025,7 +2014,7 @@ function draw(dt) {
     gr.addColorStop(0, 'rgba(8,6,4,0)'); gr.addColorStop(1, `rgba(8,6,4,${L.dark})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }
   else { const gr = ctx.createRadialGradient(vw/2, vh/2, Math.max(vw, vh)*.38, vw/2, vh/2, Math.max(vw, vh)*.8);
     gr.addColorStop(0, 'rgba(10,20,10,0)'); gr.addColorStop(1, 'rgba(10,20,10,.24)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }
-  if (L && L.boss && L.boss.kind === 'beast' && L.boss.mode === 'roar' && L.boss.mouth > .5) {   // the clue, above the darkness: a gold target on the open mouth
+  if (L && L.boss && L.boss.kind === 'beast' && L.boss.mode === 'roar' && L.boss.mouth > .5 && mouthClue !== 'done') { mouthClue = 'showing';   // the clue, above the darkness: a gold target on the open mouth
     const b = L.boss, r = b.r, a = b.vface ?? b.face, sx = (b.x + Math.cos(a)*r*1.25 - cx)*z, sy = (b.y + Math.sin(a)*r*1.25 - cy)*z, p = .5 + Math.sin(t*14)*.5, R = (r*.75 + p*6)*z;
     ctx.strokeStyle = `rgba(255,214,64,${.7 + p*.3})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sx, sy, R, 0, 7); ctx.stroke();
     ctx.lineWidth = 3; ctx.beginPath(); for (let i = 0; i < 4; i++) { const q = i*Math.PI/2 + t*1.5;
