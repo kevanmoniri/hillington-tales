@@ -187,6 +187,9 @@
   .act.wait { opacity:.55; }
   #bSplash { right:calc(22px + env(safe-area-inset-right)); background:var(--accent); color:#fff; }
   #bHop { right:calc(112px + env(safe-area-inset-right)); background:#fff; color:var(--ink); }
+  #bBoost { right:calc(22px + env(safe-area-inset-right)); bottom:calc(168px + env(safe-area-inset-bottom)); background:#f2d24a; color:var(--ink); display:none; }
+  #items .pw i { display:inline-block; width:56px; height:7px; border-radius:4px; background:#e6e8eb; overflow:hidden; margin:0 2px; }
+  #items .pw i b { display:block; height:100%; background:#3d8fd6; border-radius:4px; }
   #bHop:hover { background:#fff; }
   .touch #zoom .zb { display:none !important; }
   .touch #zoom { bottom:auto; right:calc(16px + env(safe-area-inset-right)); }
@@ -209,7 +212,7 @@
 <div id="boss"><div class="bn" id="bossName"></div><div class="bar"><i id="bossFill"></i></div></div>
 <canvas id="mini" aria-label="Mini-map"></canvas>
 <div id="zoom"><button id="pause" aria-label="Pause"><svg width="18" height="18" viewBox="0 0 18 18" fill="#16181d"><rect x="4" y="3" width="3.6" height="12" rx="1"/><rect x="10.4" y="3" width="3.6" height="12" rx="1"/></svg></button><button class="mute" id="mute" aria-label="Sound on or off"></button><button class="zb" data-z="1.15" aria-label="Zoom in">+</button><button class="zb" data-z="0.87" aria-label="Zoom out">−</button></div>
-<div id="pad"><div id="joy"><svg viewBox="0 0 136 136" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M58 22l10-10 10 10M58 114l10 10 10-10M22 58l-10 10 10 10M114 58l10 10-10 10"/></svg><div id="knob"></div></div><button class="act" id="bHop" aria-label="Hop"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg>Hop</button><button class="act" id="bSplash" aria-label="Splash"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5c3.6 4.6 6.5 8.3 6.5 11.8a6.5 6.5 0 0 1-13 0C5.5 10.8 8.4 7.1 12 2.5z"/></svg>Splash</button></div>
+<div id="pad"><div id="joy"><svg viewBox="0 0 136 136" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M58 22l10-10 10 10M58 114l10 10 10-10M22 58l-10 10 10 10M114 58l10 10-10 10"/></svg><div id="knob"></div></div><button class="act" id="bHop" aria-label="Hop"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg>Hop</button><button class="act" id="bBoost" aria-label="Blizzard Boost"><svg width="26" height="26" viewBox="0 0 24 24" fill="#16181d"><path d="M13 2L5 13h6l-1 9 8-11h-6z"/></svg>Boost</button><button class="act" id="bSplash" aria-label="Splash"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5c3.6 4.6 6.5 8.3 6.5 11.8a6.5 6.5 0 0 1-13 0C5.5 10.8 8.4 7.1 12 2.5z"/></svg>Splash</button></div>
 <div id="toast"></div>
 <div id="overlay"><div class="card" id="card"></div></div>
 
@@ -1043,6 +1046,7 @@ const ICON = {
   key:'<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="4.8" cy="8" r="3.1" fill="none" stroke="#c99a1e" stroke-width="2"/><path d="M8 8h6.6M12.2 8v2.6M14.4 8v2" stroke="#c99a1e" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
 };
 function updateHud() {
+  if ($('bBoost').style.display !== 'none') $('bBoost').style.display = 'none';   // the Boost button is only for the hill
   const n = allies.filter(a => a.joined).length, g = goalText(), b = currentBoss();
   const w = Math.floor(K.water), hr = K.hop <= 0 && K.hopCool <= 0, it = (q.torch && !q.treeBurned ? 't' : '') + (q.key && !q.gateOpen ? 'k' : '') + (q.pole ? 'f' + fishLog.length : ''), cf = canFish();
   const key = [hearts, maxHearts, n, g, w, hr, it, cf, !!K.riding, !!(inside && inside.fish), !!(inside && inside.fish && inside.fishes.some(f => f.state === 'fight')), inside && inside.hook, b ? b.name + b.hp : ''].join('|'); if (key === lastShown) return; lastShown = key;
@@ -2678,7 +2682,7 @@ cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lif
 const press = (id, fn) => { const b = $(id);
   b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioStart(); b.classList.add('down'); buzz(12); fn(); });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('down')); };
-press('bSplash', () => shoot()); press('bHop', () => hop());
+press('bSplash', () => shoot()); press('bHop', () => hop()); press('bBoost', () => hillBoost());
 $('bSplash').addEventListener('pointerdown', () => { reelHeld = true; });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('bSplash').addEventListener(ev, () => { reelHeld = false; });
 addEventListener('resize', () => { if (stick.id === null) placeJoy(...joyHome()); });
@@ -2710,7 +2714,7 @@ const GEAR = { leap:'skis', spin:'saucer', ram:'board', ramwind:'board' };
 const CALL = { mobile:'roars in on a snowmobile!', leap:'skis in from the trees!', spin:'spins in on a saucer!', thrower:'cuts in from the trees!', swipe:'wants the hill. Watch for the swerve!', ram:'is coming down behind you on a snowboard!' };
 const TELL = { Ellie:'tell_flykick', Baba:'tell_whirl', Aryan:'tell_slide', 'Kevan the Great':'tell_kevan' };
 const HILL_TIERS = [48, 53, 60, 72];   // seconds: under these for 5, 4, 3, 2 stars (set from test bot runs, see README)
-const HILL_MAX = 10, GIFTS_PER_STAR = 6, AIR_TIME = .95, SLED_HOP = .5, SP_BASE = 330, SP_FAST = 540, SP_SLOW = 170;
+const HILL_MAX = 10, GIFTS_PER_STAR = 6, AIR_TIME = .95, BIG_AIR = 1.5, SPIN_RATE = 13.5, SLED_HOP = .5, SP_BASE = 330, SP_FAST = 540, SP_SLOW = 170;
 // how hard the bad guys push: time between throws, Aryan's speed, how often a friend hops a snowball, how long a dog rests, hits to stop a rider, how many ride with you at once, Kevan's hits and time between his attacks
 const HILL_PACE = { easy:{ gap:2, ram:1, dodge:.5, dog:7, hp:2, max:2, khp:4, kgap:2.7 }, medium:{ gap:1.5, ram:1.1, dodge:.35, dog:10, hp:3, max:3, khp:5, kgap:2.2 }, hard:{ gap:1.15, ram:1.25, dodge:.2, dog:13, hp:3, max:4, khp:6, kgap:1.8 } };
 const HILL_MAP = (() => {
@@ -2718,9 +2722,9 @@ const HILL_MAP = (() => {
   const at = fs => fs.map(f => Math.round(L * f)), flags = at([.25, .5, .75]), end = L - HILL.flat;
   const add = o => { obs.push(o); (byY[Math.floor(o.y / 200)] ||= []).push(o); };
   const near = (x, y, d) => { for (let b = Math.floor((y - d) / 200); b <= Math.floor((y + d) / 200); b++) for (const o of byY[b] || []) if (Math.hypot(o.x - x, o.y - y) < o.r + d) return true; return false; };
-  for (const y of at([.07, .17, .27, .37, .47, .57, .67, .78])) ramps.push({ x:170 + R()*(W - 340), y, w:86, h:44 });
+  at([.07, .17, .27, .37, .47, .57, .67, .78]).forEach((y, i) => ramps.push(i % 2 ? { x:190 + R()*(W - 380), y, w:116, h:56, big:true } : { x:170 + R()*(W - 340), y, w:86, h:44 }));   // every other jump is a big one
   // something floating over every jump, only reachable in the air: presents, extra hearts and helmets
-  const air = ramps.map((r, i) => ({ x:r.x, y:r.y + 200, kind:['gift', 'heart', 'gift', 'helmet', 'gift', 'heart', 'gift', 'helmet'][i] }));
+  const air = ramps.map((r, i) => ({ x:r.x, y:r.y + (r.big ? 310 : 200), kind:['gift', 'heart', 'gift', 'helmet', 'gift', 'heart', 'gift', 'helmet'][i] }));
   for (let i = 0; i < 7; i++) ice.push({ x:170 + R()*(W - 340), y:1400 + i*2000 + R()*400, rx:70 + R()*40, ry:110 + R()*50 });
   const woodsGifts = at([.29, .5, .79]).map((y, i) => ({ x:i % 2 ? W + 150 : -150, y, woods:true }));
   const busy = (x, y) => ramps.some(r => Math.abs(x - r.x) < 120 && y > r.y - 140 && y < r.y + 440) || flags.some(f => Math.abs(y - f) < 80)
@@ -2755,13 +2759,14 @@ function newHill() {   // set up the snowy neighborhood, standing at the top of 
   hearts = maxHearts = MD().hearts; elapsed = 0; rests = 0; parts.length = 0; focus = null; shake = hurtFlash = fade = 0;
   K = { x:TOWN_SPAWN[0], y:TOWN_SPAWN[1], r:12, face:-Math.PI/2, inv:0, hop:0, hopCool:0, moving:false, stuck:0, shootT:0, water:WATER_MAX, refill:0 };
   hist = [{ x:K.x, y:K.y }];
-  Object.assign(deer[0], { x:1215, y:1400, face:Math.PI, mode:'graze', reindeer:true, home:{ x:1215, y:1400 } });   // the buck becomes a reindeer, waiting at home base
+  Object.assign(deer[0], { x:1330, y:1505, face:Math.PI, mode:'graze', reindeer:true, home:{ x:1330, y:1505 } });   // the buck becomes a reindeer, waiting on Hillington just past home base
   snakes = TOWN_SNAKES.map(p => ({ ...p, hx:p.x, hy:p.y, r:10, bias:1, face:Math.random()*6.28, mode:'coil', t:0, stun:0, kind:'snake', name:'Snake' }));
-  S = { phase:'town', walkers:[], pups:HILL_DOGS.map(d => ({ ...d, x:K.x + d.side*40, y:K.y + 10, face:-Math.PI/2, mode:'run' })), flakes:makeFlakes(), said:{},
+  S = { phase:'town', walkers:[], pups:HILL_DOGS.map(d => ({ ...d, ...DOG_SPOTS[d.name], face:Math.PI/2, mode:'sit', joined:false })), flakes:makeFlakes(), said:{},
     tfoes:TOWN_FOES.map(f => ({ ...f, hx:f.x, hy:f.y, r:12, hp:2, mode:'idle', t:1.5, face:Math.PI, down:0, flash:0, moving:false, bias:1, look:f.who === 'Cole' ? hillLook('Cole') : null })), tballs:[] };
   snapCam();
 }
 // out in the neighborhood on the way: Cole and two mean snowmen along Hillington, and snakes by the road
+const DOG_SPOTS = { Leroy:{ x:840, y:1455 }, Ivy:{ x:2450, y:1672 } };   // the dogs wait out on Hillington; walk or ride up to one and it joins you
 const TOWN_FOES = [{ who:'Cole', x:1760, y:1585 }, { who:'Snowman', x:2300, y:1700 }, { who:'Snowman', x:2640, y:1630 }];
 const TOWN_SNAKES = [[1480, 1460], [2140, 1600], [2760, 1530], [2980, 1440]].map(([x, y]) => woodsSpot(x, y));
 const makeFlakes = () => Array.from({ length:70 }, () => ({ x:Math.random(), y:Math.random(), r:.8 + Math.random()*1.6, v:.025 + Math.random()*.03, ph:Math.random()*6 }));
@@ -2771,11 +2776,25 @@ function beginSled() {   // get on the sleds: the run starts, and so does the cl
   const W = HILL.w; if (K.riding) dismount(2); hearts = maxHearts;
   Object.assign(S, { phase:'sled', count:3.3, goT:0, done:0, wipes:0, flag:0, lastFlag:-60, restT:0, lead:.68, snap:true, call:null, dark:0,
     me:{ ...sledder(HILL_CREW[0], W/2, -60), name:heroName(), hopCool:0, inv:0, crash:0, shootT:0 },
-    crew:[], dogs:HILL_DOGS.map(d => ({ ...d, x:W/2 + d.side*150, y:-30, face:Math.PI/2, mode:'run', cool:2, tgt:null, hop:0, air:0, out:0 })),
+    crew:[], dogs:HILL_DOGS.filter(d => S.pups.find(p => p.name === d.name).joined).map(d => ({ ...d, x:W/2 + d.side*150, y:-30, face:Math.PI/2, mode:'run', cool:2, tgt:null, hop:0, air:0, out:0 })),
+    power:0, boostT:0, tricks:0, best:0,
     gifts:HILL_MAP.gifts.map(g => ({ ...g, got:false })), air:HILL_MAP.air.map(a => ({ ...a, got:false })), jumps:new Set(), smashed:new Set(), riders:HILL_RIDERS.map(([f, who, kind, side]) => ({ at:Math.round(HILL.len*f), who, kind, side, done:false })),
     foes:[], balls:[], arm:{ x:W/2, y:HILL.len - 300, r:30, face:Math.PI/2, mode:'wait', hp:0, max:0, t:1.2, flash:0, moving:false, look:{ size:1.6 } } });
   K = S.me; elapsed = 0; parts.length = 0; fade = .7; lastShown = '';
 }
+function addPower(k, why) { const was = S.power; S.power = Math.min(1, S.power + k); lastShown = '';
+  if (was < 1 && S.power >= 1) { sfx('item'); S.call = { txt:isTouch ? 'Blizzard Boost ready! Tap Boost.' : 'Blizzard Boost ready! Press B.', t:2.2, good:true }; } }
+function landTrick(me) {   // coming down from a jump: land straight after a spin for a trick, or wobble if you land sideways
+  const deg = Math.abs(me.trick || 0) * 180 / Math.PI, n = Math.round(deg / 360), off = Math.abs(deg - n*360); me.trick = 0;
+  if (deg < 70) return;
+  if (n >= 1 && off < 60) { const name = n >= 3 ? '1080' : n === 2 ? '720' : '360'; S.tricks++; S.best = Math.max(S.best, n*360); sfx('beat'); burst(me.x, me.y, '#f2d24a', 16 + n*6, 140);
+    S.call = { txt:`${name}! Clean landing`, t:1.5, good:true }; addPower(n >= 3 ? 1 : n*.35); }
+  else { me.vy *= .45; me.bump = .25; shake = Math.max(shake, .1); sfx('bonk'); burst(me.x, me.y, '#ffffff', 14, 100); S.call = { txt:'Sketchy landing!', t:1.2 }; }
+}
+function hillBoost() { const me = S && S.me;
+  if (!me || S.phase !== 'sled' || S.count > 0 || S.done || S.power < 1 || S.boostT > 0 || state !== 'play') return;
+  S.power = 0; S.boostT = 3; S.boostHitArm = false; me.crash = 0; sfx('whoosh'); sfx('item'); shake = .15; lastShown = '';
+  S.call = { txt:'Blizzard Boost!', t:1.4, good:true }; }
 function hillHop() { const me = S && S.me;
   if (state !== 'play' || !me || S.count > 0 || S.done || me.hop > 0 || me.hopCool > 0 || me.crash > 0 || me.air > 0) return;
   me.hop = SLED_HOP; me.hopCool = 1.1; sfx('hop'); burst(me.x, me.y + 8, '#ffffff', 8, 60); }
@@ -2792,7 +2811,7 @@ function hillThrow() {
   if (state !== 'play' || !S || S.phase !== 'sled' || S.count > 0 || S.done) return; const me = S.me; if (me.crash > 0 || me.shootT > 0) return;
   const [ax, ay] = steerIn(), SP = 720, A = S.arm;
   // straight down the hill, or down and to the side while you steer that way; hold up to throw back up the hill
-  let a = Math.atan2(ay < -.3 ? -1 : 1, Math.abs(ax) > .3 ? Math.sign(ax) : 0), best = null, bd = .3;
+  let a = Math.atan2(ay < -.3 ? -1 : 1, Math.abs(ax) > .3 ? Math.sign(ax) : 0), best = null, bd = ay < -.3 ? .7 : .3;
   const cands = S.foes.filter(e => riding(e) || e.mode === 'enter').map(e => ({ p:e, v:e }));
   if (armUp(A)) cands.push({ p:{ x:A.x, y:A.y - 60 }, v:null });
   for (const c of cands) { if (Math.hypot(c.p.x - me.x, c.p.y - me.y) > 560) continue;   // a little aim help, only toward a bad guy you're already throwing at
@@ -2817,7 +2836,7 @@ function hillWipe(why) {
 }
 const pals = () => S.dogs.filter(d => !d.out);   // the dogs still with you
 function crewOut(c, why) { c.out = .001; c.mode = 'out'; c.tgt = null; sfx('yip'); burst(c.x, c.y, '#ffffff', 18, 120); toast(`${why} ${c.name} ran home.`); lastShown = ''; }
-function riderDown(e, why) { e.mode = 'down'; e.t = 1; burst(e.x, e.y, '#ffffff', 20, 130); sfx('thud'); toast(why); }
+function riderDown(e, why) { if (S.power !== undefined && e.mode !== 'down') addPower(.15); e.mode = 'down'; e.t = 1; burst(e.x, e.y, '#ffffff', 20, 130); sfx('thud'); toast(why); }
 function hillRest() {   // out of hearts: everyone starts again from the last flag passed
   const me = S.me, W = HILL.w; hearts = maxHearts; S.foes = []; S.balls = [];
   Object.assign(me, { x:W/2, y:S.lastFlag, vx:0, vy:0, crash:0, inv:2, hop:0, air:0, spin:0, trail:[] });
@@ -2858,7 +2877,9 @@ function updateTown(dt) {
   if (K.hop > 0 && (K.hop -= dt) <= 0) { if (collides(K.x, K.y, K.r)) K.hop = .04; else burst(K.x, K.y + 6, '#ffffff', 6, 50); }
   if (K.hopCool > 0) K.hopCool -= dt;
   updateDeer(dt); updateSnakes(dt); updateTownFoes(dt);
-  S.pups.forEach((d, i) => { const h = hist[Math.max(0, hist.length - 1 - 3 - i*14)], tx = h.x + d.side*26, ty = h.y + Math.sin(elapsed*3 + i)*10;
+  for (const d of S.pups) if (!d.joined && dist(d, K) < 34) { d.joined = true; d.order = S.pups.filter(o => o.joined).length; sfx(d.bark); sfx('join'); burst(d.x, d.y, '#f2d24a', 14, 90); lastShown = '';
+    toast(S.pups.every(o => o.joined) ? `${d.name} joined. Both dogs are with you!` : `${d.name} joined you!`); }
+  S.pups.forEach(d => { if (!d.joined) { d.mode = 'sit'; return; } const i = d.order - 1, h = hist[Math.max(0, hist.length - 1 - 3 - i*14)], tx = h.x + d.side*26, ty = h.y + Math.sin(elapsed*3 + i)*10;
     const ddx = tx - d.x, ddy = ty - d.y, dd = Math.hypot(ddx, ddy), st = Math.min(dd, (K.riding ? 520 : 320)*dt); if (dd > 1) { d.x += ddx/dd*st; d.y += ddy/dd*st; if (dd > 3) d.face = Math.atan2(ddy, ddx); }
     d.mode = dd > 3 ? 'run' : 'sit'; });
   elapsed += dt;   // only used for the dogs' bounce; the clock starts on the sled
@@ -2920,7 +2941,8 @@ function drawTownExtras(ents, t) {   // the dogs, the reindeer, the bad guys and
   for (const n of snakes) if (Math.abs(n.x - K.x) < 1400 && Math.abs(n.y - K.y) < 1000) ents.push({ y:n.y, f:() => drawSnake(n, t) });
   for (const f of S.tfoes) ents.push({ y:f.y, f:() => drawTownFoe(f, t) });
   ents.push({ y:1e8, f:() => { for (const b of S.tballs) { ctx.fillStyle = '#fbfdff'; ctx.strokeStyle = b.good ? '#7ea3cc' : '#b04a40'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, 7); ctx.fill(); ctx.stroke(); } } });
-  for (const d of S.pups) ents.push({ y:d.y, f:() => drawDog(d, t) });
+  for (const d of S.pups) ents.push({ y:d.y, f:() => { if (!d.joined) { const p = .5 + Math.sin(t*3 + d.x)*.5; ctx.strokeStyle = `rgba(255,255,255,${.45 + p*.4})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(d.x, d.y + 3, 22 + p*3, 14 + p*2, 0, 0, 7); ctx.stroke(); } drawDog(d, t); } });
   ents.push({ y:HILL_TOP.y, f:() => { const p = .5 + Math.sin(t*3)*.5;
     ctx.strokeStyle = `rgba(255,255,255,${.5 + p*.4})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(HILL_TOP.x, HILL_TOP.y + 4, 46 + p*4, 30 + p*3, 0, 0, 7); ctx.stroke();
     HILL_CREW.forEach((c, i) => { const s = sledder(c, HILL_TOP.x - 33 + i*22, HILL_TOP.y + (i % 2)*6); s.face = -Math.PI/2 + .1; s.look = null;
@@ -2945,11 +2967,12 @@ function updateHill(dt) {
     if (c1 !== c0) { sfx(c1 > 0 ? 'tick' : 'go'); if (c1 <= 0) S.goT = .8; } if (S.count > 0) return; }
   if (S.restT > 0) { if ((S.restT -= dt) <= 0) hillRest(); return; }
   if (!S.done) elapsed += dt; else if ((S.done += dt) > 2.8) { hillFinish(); return; }
+  const wasAir = me.air > 0;
   for (const k of ['hop', 'air', 'inv', 'crash', 'shootT', 'hopCool', 'bump']) if (me[k] > 0) me[k] -= dt;
   let [sx, sy] = steerIn(); if (S.done) { sx = (W/2 - me.x) / 160; sy = 0; }
   const ice = grounded(me) && onIce(me), flat = me.y > HILL_MAP.end ? .55 : 1;   // the bottom of the hill flattens out
-  const tv = S.done || me.crash > 0 ? 0 : (sy > .3 ? SP_FAST : sy < -.3 ? SP_SLOW : SP_BASE) * flat;   // tuck to go faster, drag your feet to slow down
-  me.vy += (tv - me.vy) * Math.min(1, dt * (tv > me.vy ? (sy > .3 ? 1.6 : 1.1) : 2.6));   // tucking picks up speed fast
+  const tv = S.done || me.crash > 0 ? 0 : S.boostT > 0 ? 720 : (sy > .3 ? SP_FAST : sy < -.3 ? SP_SLOW : SP_BASE) * flat;   // tuck to go faster, drag your feet to slow down
+  me.vy += (tv - me.vy) * Math.min(1, dt * (S.boostT > 0 ? 4 : tv > me.vy ? (sy > .3 ? 1.6 : 1.1) : 2.6));   // tucking picks up speed fast
   if (me.air <= 0 && !(me.bump > 0)) { const tvx = me.crash > 0 ? 0 : Math.max(-1, Math.min(1, sx)) * 250; me.vx += (tvx - me.vx) * Math.min(1, dt * (ice ? 1.1 : 7)); }
   me.x += me.vx*dt; me.y += me.vy*dt;
   me.spin = me.crash > 0 ? me.spin + dt*14*me.crash : me.spin * Math.pow(.001, dt);
@@ -2959,13 +2982,22 @@ function updateHill(dt) {
   if (grounded(me) && me.crash <= 0 && Math.random() < me.vy / 900) parts.push({ x:me.x - me.vx*.02, y:me.y - 8, vx:(Math.random() - .5)*40, vy:-me.vy*.15, life:.35, max:.35, color:'#ffffff', size:1.5 + Math.random()*2 });
   if (!S.done && me.crash <= 0) {
     const o = me.air <= 0 && obsNear(me.y, 40).find(o => !S.smashed.has(o) && Math.hypot(o.x - me.x, o.y - me.y) < o.r + 10 && (o.kind === 'pine' || me.hop <= 0));
-    if (o) bump(me, o); else pushOut(me, 4);
+    if (o && !(S.boostT > 0)) bump(me, o); else if (!(S.boostT > 0)) pushOut(me, 4);
     const rp = me.air <= 0 && me.hop <= 0 && rampUnder(me);
-    if (rp) { me.air = AIR_TIME; me.vy = Math.max(me.vy, 420); S.jumps.add(rp); sfx('whoosh2'); burst(me.x, me.y, '#ffffff', 10, 80); }
+    if (rp) { me.air = me.airMax = rp.big ? BIG_AIR : AIR_TIME; me.vy = Math.max(me.vy, 420); me.trick = 0; S.jumps.add(rp); sfx('whoosh2'); burst(me.x, me.y, '#ffffff', 10, 80);
+      if (!S.said.spin) { S.said.spin = 1; S.call = { txt:isTouch ? 'In the air: push sideways to spin!' : 'In the air: hold ← or → to spin!', t:2, good:true }; } }
   }
+  if (me.air > 0) { const before = Math.floor(Math.abs(me.trick || 0) / (Math.PI*2)); me.trick = (me.trick || 0) + Math.max(-1, Math.min(1, sx)) * SPIN_RATE * dt;   // spin in the air
+    if (Math.floor(Math.abs(me.trick) / (Math.PI*2)) > before) sfx('tick'); }
+  if (wasAir && me.air <= 0) landTrick(me);
+  if (S.boostT > 0) { S.boostT -= dt; me.inv = Math.max(me.inv, .2);   // Blizzard Boost: top speed, nothing can touch you, you plow through everything
+    for (let i = 0; i < 3; i++) parts.push({ x:me.x + (Math.random() - .5)*22, y:me.y - 10, vx:(Math.random() - .5)*60, vy:-me.vy*.3 - Math.random()*80, life:.6, max:.6, color:i % 2 ? '#bfefff' : '#ffffff', size:3 + Math.random()*4 });
+    for (const o of obsNear(me.y, 40)) if (!S.smashed.has(o) && Math.hypot(o.x - me.x, o.y - me.y) < o.r + 16) { S.smashed.add(o); burst(o.x, o.y, '#ffffff', 22, 160); sfx('thud'); }
+    for (const e of S.foes) if ((riding(e) || e.mode === 'enter') && Math.hypot(e.x - me.x, e.y - me.y) < 40) { riderDown(e, `Blizzard Boost flattened ${e.who}!`); }
+    if (armUp(A) && Math.abs(me.x - A.x) < 50 && Math.abs(me.y - A.y) < 40 && !S.boostHitArm) { S.boostHitArm = true; A.hp -= 2; A.flash = .3; shake = .25; if (A.hp <= 0) { A.mode = 'down'; toast('Arman’s down! The hill is yours.'); } } }
   addTrail(me);
   for (const g of S.gifts) if (!g.got && (g.air ? me.air > 0 : true) && Math.hypot(g.x - me.x, g.y - me.y) < (g.air ? 38 : 30)) { g.got = true; sfx('jingle'); burst(g.x, g.y, '#f2d24a', 14, 100); burst(g.x, g.y, g.color, 8, 70);
-    if (!S.said.gift) { S.said.gift = 1; toast('A present! Grab them on the way down.'); } }
+    if (!S.said.gift) { S.said.gift = 1; toast('A present! Grab them on the way down.'); } addPower(.08); }
   for (const a of S.air) if (!a.got && me.air > 0 && Math.hypot(a.x - me.x, a.y - me.y) < 38) { a.got = true; sfx('item'); burst(a.x, a.y - 26, a.kind === 'heart' ? '#d8453b' : '#f2d24a', 18, 120); lastShown = '';
     if (a.kind === 'heart') { hearts = Math.min(maxHearts, hearts + 1); toast('Extra heart!'); } else { me.shield = 1; toast('Helmet! It blocks the next hit.'); } }
   HILL_MAP.flags.forEach((f, i) => { if (S.flag <= i && me.y > f) { S.flag = i + 1; S.lastFlag = f; sfx('join'); if (i === 1) toast('Halfway down.'); } });
@@ -3016,8 +3048,9 @@ function updateHill(dt) {
       if (e.mode === 'chase') { e.vy = me.vy + 240*P.ram; e.vx += ((me.x - e.x) * 1.5 - e.vx) * Math.min(1, dt*3);
         if (e.y > me.y - 200) { e.mode = 'wind'; e.kind = 'ramwind'; e.t = .65; sfx('tell_slide'); } }
       else if (e.mode === 'wind') { e.vy = me.vy; e.vx += ((me.x - e.x) * 2 - e.vx) * Math.min(1, dt*4);
-        if (e.t <= 0) { const a = Math.atan2(me.y + me.vy*.3 - e.y, me.x + me.vx*.3 - e.x); e.mode = 'dash'; e.t = .55; e.vx = Math.cos(a)*560*P.ram + me.vx*.3; e.vy = me.vy + Math.max(200, Math.sin(a)*560*P.ram); sfx('mv_slide'); } }
-      else if (e.mode === 'dash') { if (e.t <= 0) { e.mode = 'gone'; e.t = 1.4; e.vx = (e.x < W/2 ? -1 : 1) * 200; } }
+        if (e.t > .35) e.lock = Math.atan2(me.y - e.y, me.x - e.x);   // he aims at you, then his aim locks: steer out of the line
+        if (e.t <= 0) { const a = e.lock; e.mode = 'dash'; e.t = .45; e.vx = me.vx*.2 + Math.cos(a)*620*P.ram; e.vy = me.vy + Math.sin(a)*620*P.ram; e.passes = (e.passes || 0) + 1; sfx('mv_slide'); } }
+      else if (e.mode === 'dash') { if (e.t <= 0) { if (e.passes >= 2) { e.mode = 'leave'; e.vx = (e.x < W/2 ? -1 : 1) * 320; toast('Aryan gave up and peeled off.'); } else { e.mode = 'gone'; e.t = 1.4; e.vx = (e.x < W/2 ? -1 : 1) * 200; } } }
       else if (e.mode === 'gone') { e.vy = me.vy * .6; e.vx *= Math.pow(.3, dt); if (e.t <= 0) { e.mode = 'chase'; e.kind = 'ram'; } }
       else if (e.mode === 'leave') e.vy = me.vy * .95;
       else { e.vy *= Math.pow(.25, dt); e.vx *= Math.pow(.3, dt); if (e.mode === 'down') e.spin += dt*12*Math.max(0, e.t); } }
@@ -3062,7 +3095,7 @@ function updateHill(dt) {
       const o = obsNear(e.y, 40).find(o => !S.smashed.has(o) && Math.hypot(o.x - e.x, o.y - e.y) < o.r + 10);
       if (o) { const nx = Math.sign(e.x - o.x) || 1; e.x = o.x + nx*(o.r + 14); e.vx = nx*220; }   // they bounce off things too
       if (e.mode === 'dash') {
-        if (grounded(me) && me.inv <= 0 && me.crash <= 0 && Math.hypot(me.x - e.x, me.y - e.y) < 26) { hillWipe(`Wipeout! ${e.who} ${e.kind === 'swipe' ? 'swerved into' : 'rammed'} you.`); if (e.kind === 'swipe') e.mode = 'ride'; else { e.mode = 'gone'; e.t = 1.4; } }
+        if (grounded(me) && me.inv <= 0 && me.crash <= 0 && Math.hypot(me.x - e.x, me.y - e.y) < 22) { hillWipe(`Wipeout! ${e.who} ${e.kind === 'swipe' ? 'swerved into' : 'rammed'} you.`); if (e.kind === 'swipe') e.mode = 'ride'; else { e.mode = 'gone'; e.t = 1.4; } }
         for (const c of pals()) if (grounded(c) && Math.hypot(c.x - e.x, c.y - e.y) < 26) crewOut(c, `${e.who} bowled over ${c.name}!`); } }
     if (((e.mode === 'down' || e.mode === 'leave') && (e.y < me.y - 900 || Math.abs(e.x - W/2) > W/2 + WD + 60)) || e.y > me.y + 1800) S.foes.splice(i, 1); }
 
@@ -3100,16 +3133,19 @@ function updateHill(dt) {
     if (hit) { if (b.life > 0) burst(b.x, b.y, '#ffffff', b.big ? 16 : 8, 70); S.balls.splice(i, 1); } }
 }
 function hillHud() {
-  const town = S.phase === 'town', me = town ? K : S.me, got = town ? 0 : S.gifts.filter(g => g.got).length, crew = town ? 2 : pals().length;
+  const town = S.phase === 'town', me = town ? K : S.me, got = town ? 0 : S.gifts.filter(g => g.got).length, crew = town ? S.pups.filter(d => d.joined).length : pals().length;
   const hr = me.hop <= 0 && me.hopCool <= 0, A = !town && S.arm, kev = !town && S.foes.find(e => e.kind === 'mobile' && (riding(e) || e.mode === 'enter'));
   const boss = !town && !S.done && (armUp(A) ? { name:'Arman the T', hp:A.hp, max:A.max } : kev ? { name:'Kevan the Great', hp:kev.hp, max:kev.max } : null);
-  const helmet = !town && !!S.me.shield, key = ['hill', S.phase, !!K.riding, hearts, maxHearts, got, crew, hr, !town && !!S.done, boss ? boss.name + boss.hp : -1, helmet].join('|'); if (key === lastShown) return; lastShown = key;
+  const helmet = !town && !!S.me.shield, key = ['hill', S.phase, !!K.riding, town ? 0 : Math.floor(S.power*10) + (S.boostT > 0 ? 100 : 0), hearts, maxHearts, got, crew, hr, !town && !!S.done, boss ? boss.name + boss.hp : -1, helmet].join('|'); if (key === lastShown) return; lastShown = key;
   $('hearts').innerHTML = '♥'.repeat(Math.max(0, hearts)) + '<span style="color:#d5d8dd">' + '♥'.repeat(maxHearts - Math.max(0, hearts)) + '</span>';
   $('allies').textContent = `Dogs ${crew} of 2`;
-  $('goal').textContent = town ? (K.riding ? 'Ride to the end of Hillington' : 'Get to Dead Man’s Hill') : S.done ? 'Made it to the bottom!' : isTouch ? `Presents ${got} of 12` : 'Sled down to Arman’s hideout';   // phones hide the second row, so the count goes there
+  $('goal').textContent = town ? (S.pups.some(d => !d.joined) ? 'Pick up Leroy and Ivy on the way' : K.riding ? 'Ride to the end of Hillington' : 'Get to Dead Man’s Hill') : S.done ? 'Made it to the bottom!' : isTouch ? `Presents ${got} of 12` : 'Sled down to Arman’s hideout';   // phones hide the second row, so the count goes there
   $('water').innerHTML = town ? '' : `Presents <b style="color:#c23b3b;letter-spacing:0">${got}</b> of 12`;
   $('hop').textContent = hr ? 'Hop ready' : 'Hop'; $('hop').classList.toggle('ready', hr);
-  $('items').style.display = helmet ? 'flex' : 'none'; $('items').innerHTML = helmet ? `<span>${ICON.helmet}Helmet</span>` : '';
+  const pw = !town && S.power > 0, ready = !town && S.power >= 1 && !(S.boostT > 0);
+  $('items').style.display = helmet || pw ? 'flex' : 'none';
+  $('items').innerHTML = (helmet ? `<span>${ICON.helmet}Helmet</span>` : '') + (pw ? `<span class="pw">Boost <i><b style="width:${Math.min(100, S.power*100)}%"></b></i>${ready && !isTouch ? '<kbd>B</kbd>' : ''}</span>` : '');
+  $('bBoost').style.display = ready && isTouch ? 'flex' : 'none';
   $('boss').style.display = boss ? 'flex' : 'none'; if (boss) { $('bossName').textContent = boss.name; $('bossFill').style.width = (100 * Math.max(0, boss.hp) / boss.max) + '%'; }
   $('bSplash').innerHTML = BTN.throw; $('bSplash').setAttribute('aria-label', 'Throw a snowball'); $('bSplash').classList.remove('wait');
   $('bHop').innerHTML = town && K.riding ? BTN.off : BTN.hop; $('bHop').classList.toggle('wait', !hr);
@@ -3207,7 +3243,7 @@ function drawGift(g, t) {
   if (g.air) ctx.restore();
 }
 function drawSledder(s, t, o = {}) {
-  const lift = s.air > 0 ? Math.sin(Math.PI*Math.min(1, 1 - s.air/AIR_TIME))*30 : s.hop > 0 ? Math.sin(Math.PI*(1 - s.hop/SLED_HOP))*15 : 0, a = s.face + (s.spin || 0);
+  const am = s.airMax || AIR_TIME, lift = s.air > 0 ? Math.sin(Math.PI*Math.min(1, 1 - s.air/am))*(am > 1 ? 48 : 30) : s.hop > 0 ? Math.sin(Math.PI*(1 - s.hop/SLED_HOP))*15 : 0, a = s.face + (s.spin || 0) + (s.trick || 0);
   ctx.save(); ctx.translate(s.x, s.y);
   const sf = 1 - lift/80; ctx.fillStyle = `rgba(60,85,120,${.24*sf})`; ctx.beginPath(); ctx.ellipse(3 + lift*.3, 8 + lift*.4, 21*sf, 13*sf, 0, 0, 7); ctx.fill();
   if (o.ring) { const p = .5 + Math.sin(t*22)*.5; ctx.strokeStyle = `rgba(216,69,59,${.5 + p*.45})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 4, 26 + p*4, 18 + p*3, 0, 0, 7); ctx.stroke(); }
@@ -3293,6 +3329,8 @@ function drawHillFlag(f, i) {
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, f - 2); ctx.lineTo(x + (x < W/2 ? 16 : -16), f - 9); ctx.lineTo(x, f - 16); ctx.closePath(); ctx.fill(); }
 }
 function drawRamp(r) {
+  if (r.big) for (const sg of [-1, 1]) { const x = r.x + sg*(r.w/2 + 10), y = r.y + r.h/2; ctx.fillStyle = '#5a4030'; ctx.fillRect(x - 1.5, y - 34, 3, 34);   // flags on the big jumps
+    ctx.fillStyle = '#c23b3b'; ctx.beginPath(); ctx.moveTo(x, y - 34); ctx.lineTo(x + sg*16, y - 28); ctx.lineTo(x, y - 22); ctx.closePath(); ctx.fill(); }
   ctx.fillStyle = 'rgba(70,95,130,.25)'; ctx.beginPath(); ctx.ellipse(r.x + 4, r.y + r.h/2 + 8, r.w*.55, 9, 0, 0, 7); ctx.fill();
   const g = ctx.createLinearGradient(0, r.y - r.h/2, 0, r.y + r.h/2); g.addColorStop(0, '#e3ebf4'); g.addColorStop(1, '#ffffff');
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(r.x - r.w*.38, r.y - r.h/2); ctx.lineTo(r.x + r.w*.38, r.y - r.h/2); ctx.lineTo(r.x + r.w/2, r.y + r.h/2); ctx.lineTo(r.x - r.w/2, r.y + r.h/2); ctx.closePath(); ctx.fill();
@@ -3350,6 +3388,8 @@ function drawHill(dt) {
   for (const d of S.dogs) ents.push({ y:d.y, f:() => drawDog(d, t) });
   ents.push({ y:me.y + .5, f:() => { if (me.inv > 0 && me.crash <= 0 && Math.floor(me.inv*10) % 2) ctx.globalAlpha = .45;
     drawSledder(me, t, { name:intro ? heroName() : null, pill:'#2f5fd0', ring:vics.has(me) }); ctx.globalAlpha = 1;
+    if (S.boostT > 0) { const p = .5 + Math.sin(t*20)*.5; ctx.strokeStyle = `rgba(120,220,255,${.6 + p*.4})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(me.x, me.y - 2, 26 + p*4, 0, 7); ctx.stroke(); }
+    if (me.air > 0 && Math.abs(me.trick || 0) > 1) pill(ctx, `${Math.floor(Math.abs(me.trick) * 180 / Math.PI / 180) * 180}°`, me.x, me.y - 70, 'rgba(22,24,29,.75)', 13 / Math.min(1, curZ));
     if (me.shield) { const p = .5 + Math.sin(t*5)*.5; ctx.strokeStyle = `rgba(227,179,65,${.5 + p*.4})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(me.x, me.y - 2, 22 + p*2, 0, 7); ctx.stroke(); } } });
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
   for (const e of S.foes) if (e.mode === 'leap') { const p = .5 + Math.sin(t*24)*.5;   // where Ellie will land
@@ -3358,7 +3398,9 @@ function drawHill(dt) {
   for (const e of S.foes) if (e.mode === 'wind' && (e.kind === 'leap' || e.kind === 'spin')) pill(ctx, e.kind === 'leap' ? 'Kiii-yah!' : 'Snow tornado!', e.x, e.y - 52, '#d8453b', 13 / Math.min(1, curZ));
   for (const e of S.foes) if (e.mode === 'wind' && (e.kind === 'ramwind' || e.kind === 'swipe')) {   // the tell: where Aryan is about to ram, or which way Kevan will swerve
     const p = .5 + Math.sin(t*30)*.5; ctx.save(); ctx.globalAlpha = .3 + p*.15; ctx.strokeStyle = '#d8453b'; ctx.lineWidth = 18; ctx.lineCap = 'butt'; ctx.setLineDash([14, 10]);
-    ctx.beginPath(); ctx.moveTo(e.x, e.y + (e.kind === 'swipe' ? 0 : 16)); ctx.lineTo(me.x, me.y + (e.kind === 'swipe' ? 0 : 40)); ctx.stroke(); ctx.restore();
+    const la = e.kind === 'ramwind' && e.lock !== undefined ? e.lock : Math.atan2(me.y - e.y, me.x - e.x), locked = e.kind === 'ramwind' && e.t <= .35;
+    if (locked) { ctx.globalAlpha = .55; ctx.setLineDash([]); }
+    ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + Math.cos(la)*340, e.y + Math.sin(la)*340); ctx.stroke(); ctx.restore();
     pill(ctx, e.kind === 'swipe' ? 'Out of my way!' : 'Hyaaah!', e.x, e.y - 52, '#d8453b', 13 / Math.min(1, curZ)); }
   for (const e of S.foes) if (e.kind === 'mobile' && (e.mode === 'wind' || e.mode === 'fire') && e.aimA !== undefined) {
     const ax = e.x, ay = e.y, bx = e.x + Math.cos(e.aimA)*820, by = e.y + Math.sin(e.aimA)*820; ctx.save(); ctx.lineCap = 'round';
@@ -3380,7 +3422,7 @@ function drawHill(dt) {
   if (state === 'play') for (const e of S.foes) if (e.mode === 'enter' || e.mode === 'chase' || e.mode === 'ride') edgeArrow((e.x - tx)*z, (e.y - ty)*z, t);
   if (S.call && state === 'play') { const k = Math.min(1, (2.6 - Math.min(2.6, S.call.t)) / .2, S.call.t / .3);   // who just showed up
     ctx.save(); ctx.globalAlpha = k; ctx.font = `700 ${isTouch ? 15 : 17}px system-ui,-apple-system,sans-serif`; const w = Math.min(vw - 32, ctx.measureText(S.call.txt).width + 36), y = vh - (isTouch ? 250 : 90);   // low on the screen, clear of you and what's ahead
-    ctx.fillStyle = 'rgba(150,32,26,.92)'; ctx.beginPath(); ctx.roundRect(vw/2 - w/2, y - 20 - (1 - k)*10, w, 40, 20); ctx.fill();
+    ctx.fillStyle = S.call.good ? 'rgba(150,108,10,.94)' : 'rgba(150,32,26,.92)'; ctx.beginPath(); ctx.roundRect(vw/2 - w/2, y - 20 - (1 - k)*10, w, 40, 20); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(S.call.txt, vw/2, y - (1 - k)*10, w - 24); ctx.restore(); }
   if (state === 'play' || state === 'paused') {   // how far down you are: a rail at the right edge
     const x = vw - (isTouch ? 22 : 26), y0 = isTouch ? uiTop + 12 : 28, y1 = vh - (isTouch ? 190 : 150), p = Math.max(0, Math.min(1, me.y / HILL.len)), py = y0 + (y1 - y0)*p;
@@ -3440,6 +3482,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Enter' && state === 'won') { boardView = null; state = 'title'; titleCard(); return; }
   if (e.key === ' ' && state === 'play') { e.preventDefault(); reelHeld = true; if (!e.repeat) shoot(); }
   if (e.key === 'Shift' && state === 'play' && !e.repeat) hop();
+  if ((e.key === 'b' || e.key === 'B') && state === 'play' && adv === 'hill') hillBoost();
   if (e.key === 'm' || e.key === 'M') { audioStart(); setSound(nextSound(), true); }
   if (e.key === '-' || e.key === '_') zoomBy(.87);
   if (e.key === '=' || e.key === '+') zoomBy(1.15); });
@@ -3481,7 +3524,7 @@ window.G = { collides, get K() { return K; }, get enemies() { return enemies; },
   renderSound, get snakes() { return snakes; }, get foxes() { return foxes; }, get traps() { return traps; }, get potions() { return potions; }, CAPSULE, get ko() { return ko; }, endGame,
   drawCapsuleAt(g, sc) { ctx = g; g.setTransform(sc, 0, 0, sc, g.canvas.width/2 - CAPSULE.x*sc, g.canvas.height/2 - CAPSULE.y*sc); drawCapsule(performance.now()/1000); g.setTransform(1, 0, 0, 1, 0, 0); ctx = mainCtx; },
   drawArmanAt(g, face, size, moving, mode) { ctx = g; drawArman({ x:g.canvas.width/2, y:g.canvas.height - 20, r:30, face, moving, mode }, { size }, performance.now()/1000, {}); ctx = mainCtx; },
-  get S() { return S; }, beginSled, HILL_TOP, set mode(v) { mode = v; }, HILL, HILL_MAP, startHill, setAdv, get adv() { return adv; }, titleCard,
+  get S() { return S; }, hillBoost, beginSled, HILL_TOP, set mode(v) { mode = v; }, HILL, HILL_MAP, startHill, setAdv, get adv() { return adv; }, titleCard,
   keys, MODES, get clods() { return clods; }, get elapsed() { return elapsed; }, set elapsed(v) { elapsed = v; }, set name(v) { playerName = v; }, get state() { return state; }, ranking,
   tick(n = 1) { for (let i = 0; i < n; i++) { last = performance.now() - 1000/60; frame(performance.now(), true); } } };   // test hook: run frames by hand
 })();
