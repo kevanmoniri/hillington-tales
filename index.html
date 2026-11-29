@@ -2486,6 +2486,9 @@ const SFX = {
   growl: () => { yell({ f0:85, f1:80, dur:.5, v:'o', vol:.35, wob:22, vib:.12, size:.9 }); hiss(.5, { f:300, vol:.06, type:'lowpass' }); },
   arman_yell: () => { yell({ f0:95, mid:130, f1:75, dur:1.3, v:'aa', vol:.75, size:.85, h:900, wob:5, vib:.05 });   // Arman: a huge "RRAAAAAH!"
     yell({ f0:190, mid:260, f1:150, dur:1.2, v:'ao', vol:.25, size:.9, delay:.05 }); hiss(1.2, { f:260, to:120, vol:.18, type:'lowpass', att:.05 }); tone(55, 1.3, { type:'sine', vol:.25, slide:.7 }); },
+  engine: () => { tone(70, 1, { type:'sawtooth', vol:.06, slide:2.2, att:.05 }); tone(140, 1, { type:'square', vol:.025, slide:2 }); hiss(.7, { f:400, vol:.06, type:'lowpass' }); },   // a snowmobile revving
+  laser_charge: () => tone(260, 1, { type:'sine', vol:.06, slide:5, att:.1 }),
+  laser: () => { tone(2400, .32, { type:'sawtooth', vol:.06, slide:.15 }); hiss(.32, { f:5000, vol:.08, type:'highpass' }); },
   tell_kevan: () => { yell({ f0:200, mid:260, f1:230, dur:.16, v:'aa', vol:.5, h:1600 }); yell({ f0:250, mid:330, f1:200, dur:.42, v:'aa', vol:.6, delay:.2 }); },   // Kevan: "ha-HAAH!"
   tick: () => tone(NOTE(72), .14, { type:'square', vol:.05 }),
   go: () => { tone(NOTE(84), .4, { type:'square', vol:.06 }); tone(NOTE(79), .4, { type:'triangle', vol:.08 }); },
@@ -2677,7 +2680,7 @@ placeJoy(...joyHome());
 
 /* ---------- Adventure 2: Dead Man's Hill ----------
    Christmas break. Graham, Quinny, Cole and Kayla take Leroy and Ivy sledding on Dead Man's Hill, the big slope between the
-   Hillington Ct houses (it drops away behind them, on the north side of the street) and the W&OD Trail. Arman the T and his crew (Kevan the Great is on his side this time) want the hill
+   far east end of Hillington Ct (past where the road loops north) and the W&OD Trail. Arman the T and his crew (Kevan the Great is on his side this time) want the hill
    to themselves. It starts in the same neighborhood, snowed in: you begin at the top of the hill and can walk anywhere, and
    the run starts when you get on a sled. On the way down the bad guys sled in from the trees and stay on you until you
    knock them out, and Arman waits at the bottom. The run is its own scene: x runs across the slope (the open run is
@@ -2686,7 +2689,7 @@ placeJoy(...joyHome());
 let adv = 'bat'; try { adv = localStorage.getItem('ht-adv') || 'bat'; } catch (e) {} if (adv !== 'hill') adv = 'bat';
 const ADV = { bat:{ name:'Graham’s Bat', blurb:'Get it back from Arman the T' }, hill:{ name:'Dead Man’s Hill', blurb:'Christmas sledding with the dogs' } };
 const HILL = { w:760, len:22000, bank:70, trail:170, wood:310, flat:2400 };   // wood: how far the sledding woods reach past the run; flat: the slow stretch at the bottom
-const HILL_TOP = { x:1230, y:1000 }, TOWN_SPAWN = [1230, 1080];   // on the neighborhood map: the top of the hill, behind the houses on the north side of Hillington, and where you start
+const HILL_TOP = { x:3060, y:1340 }, TOWN_SPAWN = [3080, 1450];   // on the neighborhood map: the far east end of Hillington Ct, where the road loops north; you leave it and the hill drops toward the W&OD
 const HILL_CREW = [
   { name:'Graham', shirt:'#8a9a5b', hair:'#4a3426', hood:'#b8322c', sled:'#c23b3b' },
   { name:'Quinny', shirt:'#5f9e80', hair:'#3b2a20', hood:'#e3b341', sled:'#2f5fd0', ox:-95, oy:-70 },
@@ -2694,16 +2697,16 @@ const HILL_CREW = [
   { name:'Kayla',  shirt:'#c2577a', hair:'#6b3e26', hood:'#f1ede6', sled:'#7a5cc4', ox:0,   oy:-135 } ];
 const HILL_DOGS = [{ name:'Leroy', fur:'#f7f5f0', edge:'#a59d90', collar:'#d8453b', side:-1, bark:'woof' }, { name:'Ivy', fur:'#8a5a2b', edge:'#5a3a1b', collar:'#3d8a4a', side:1, bark:'yap' }];
 const hillLook = n => n === 'Kevan the Great' ? { ...KEVAN_LOOK } : { ...badLook(ENEMY_DEFS.find(e => e.name === n)), size:1 };
-// who comes down the hill after you, and when (fraction of the way down). Throwers ride ahead and throw; Kevan rides
-// beside you and swerves into you; Aryan comes from behind and rams.
-const HILL_RIDERS = [[.07, 'Ellie', 'thrower', -1], [.16, 'Aryan', 'ram'], [.25, 'Baba', 'thrower', 1], [.34, 'Kevan the Great', 'swipe', -1],
-  [.45, 'Ellie', 'thrower', 1], [.46, 'Baba', 'thrower', -1], [.56, 'Aryan', 'ram'], [.65, 'Kevan the Great', 'swipe', 1], [.74, 'Aryan', 'ram']];
-const CALL = { thrower:'cuts in from the trees!', swipe:'wants the hill. Watch for the swerve!', ram:'is coming down behind you!' };
+// who comes down the hill after you, and when (fraction of the way down). Throwers ride ahead and throw; Kevan circles you on a
+// snowmobile, firing a snow laser and blasts of snowballs; Aryan comes from behind and rams, again and again.
+const HILL_RIDERS = [[.06, 'Ellie', 'thrower', -1], [.15, 'Aryan', 'ram'], [.24, 'Baba', 'thrower', 1], [.33, 'Kevan the Great', 'mobile', -1],
+  [.48, 'Ellie', 'thrower', 1], [.5, 'Baba', 'thrower', -1], [.6, 'Aryan', 'ram'], [.68, 'Kevan the Great', 'mobile', 1]];
+const CALL = { mobile:'roars in on a snowmobile!', thrower:'cuts in from the trees!', swipe:'wants the hill. Watch for the swerve!', ram:'is coming down behind you!' };
 const TELL = { Ellie:'tell_flykick', Baba:'tell_whirl', Aryan:'tell_slide', 'Kevan the Great':'tell_kevan' };
 const HILL_TIERS = [48, 53, 60, 72];   // seconds: under these for 5, 4, 3, 2 stars (set from test bot runs, see README)
 const HILL_MAX = 10, GIFTS_PER_STAR = 6, AIR_TIME = .95, SLED_HOP = .5, SP_BASE = 330, SP_FAST = 540, SP_SLOW = 170;
-// how hard the bad guys push: time between throws, Aryan's speed, how often a friend hops a snowball, how long a dog rests, hits to stop a rider, how long a rider stays
-const HILL_PACE = { easy:{ gap:2.6, ram:.9, dodge:.6, dog:5, hp:2, stay:8 }, medium:{ gap:1.8, ram:1.05, dodge:.35, dog:8, hp:2, stay:10 }, hard:{ gap:1.35, ram:1.2, dodge:.2, dog:10, hp:3, stay:11 } };   // stay: seconds a rider sticks with you
+// how hard the bad guys push: time between throws, Aryan's speed, how often a friend hops a snowball, how long a dog rests, hits to stop a rider, how many ride with you at once, Kevan's hits and time between his attacks
+const HILL_PACE = { easy:{ gap:2.6, ram:.9, dodge:.6, dog:5, hp:2, max:2, khp:3, kgap:3.2 }, medium:{ gap:1.8, ram:1.05, dodge:.35, dog:8, hp:2, max:3, khp:4, kgap:2.6 }, hard:{ gap:1.35, ram:1.2, dodge:.2, dog:10, hp:3, max:3, khp:5, kgap:2.1 } };
 const HILL_MAP = (() => {
   const R = mulberry32(1225), W = HILL.w, B = HILL.bank, L = HILL.len, WD = HILL.wood, obs = [], ramps = [], ice = [], gifts = [], deco = [], moguls = [], byY = [];
   const at = fs => fs.map(f => Math.round(L * f)), flags = at([.25, .5, .75]), end = L - HILL.flat;
@@ -2752,7 +2755,7 @@ function newHill() {   // set up the snowy neighborhood, standing at the top of 
 }
 const makeFlakes = () => Array.from({ length:70 }, () => ({ x:Math.random(), y:Math.random(), r:.8 + Math.random()*1.6, v:.025 + Math.random()*.03, ph:Math.random()*6 }));
 function startHill() { newHill(); audioStart(); state = 'play'; $('overlay').classList.add('hidden'); $('hud').style.display = 'block'; lastShown = ''; uiKey = '';
-  toast('Christmas break. Arman’s crew wants Dead Man’s Hill. Grab a sled at the top of the hill.'); }
+  toast('Christmas break. Arman’s crew wants Dead Man’s Hill. The sleds are just up the hill.'); }
 function beginSled() {   // get on the sleds: the run starts, and so does the clock
   const W = HILL.w;
   Object.assign(S, { phase:'sled', count:3.3, goT:0, done:0, wipes:0, flag:0, lastFlag:-60, restT:0, lead:.68, snap:true, call:null, dark:0,
@@ -2773,7 +2776,7 @@ function leadAim(from, fv, to, tv, speed) {
   for (let i = 0; i < 2; i++) { const T = Math.hypot(dx, dy) / speed; dx = to.x - from.x + ux*T; dy = to.y - from.y + uy*T; }
   return Math.atan2(dy, dx);
 }
-const riding = e => ['ride', 'wind', 'dash', 'chase'].includes(e.mode);
+const riding = e => ['ride', 'wind', 'dash', 'chase', 'fire'].includes(e.mode);
 const armUp = a => a.mode === 'fight' || a.mode === 'wind';
 function hillThrow() {
   if (state !== 'play' || !S || S.phase !== 'sled' || S.count > 0 || S.done) return; const me = S.me; if (me.crash > 0 || me.shootT > 0) return;
@@ -2919,50 +2922,71 @@ function updateHill(dt) {
       if (Math.hypot(tx - d.x, ty - d.y) < 22) { const e = d.tgt; riderDown(e, `${d.name} tackled ${e.who}!`); sfx(d.bark); d.mode = 'back'; d.tgt = null; d.cool = P.dog; } }
     else { tx = me.x + d.side*125 + Math.sin(elapsed*2.1 + d.side)*22; ty = me.y + 26 + Math.sin(elapsed*3.3 + d.side*2)*24; sp = me.vy + 260;
       if (d.mode === 'back' && Math.hypot(tx - d.x, ty - d.y) < 60) d.mode = 'run';
-      const e = d.mode === 'run' && d.cool <= 0 && !S.done && S.foes.find(e => e.kind !== 'ram' && (e.mode === 'ride' || e.mode === 'wind') && e.t2 > 2.5 && !S.dogs.some(o => o.tgt === e));
+      const e = d.mode === 'run' && d.cool <= 0 && !S.done && S.foes.find(e => e.kind !== 'ram' && e.kind !== 'mobile' && (e.mode === 'ride' || e.mode === 'wind') && e.t2 > 2.5 && !S.dogs.some(o => o.tgt === e));
       if (e) { d.mode = 'charge'; d.tgt = e; sfx(d.bark);
         if (!S.said['dog' + d.name]) { S.said['dog' + d.name] = 1; toast(`${d.name} is going after ${e.who}!`); } } }
     const dx = tx - d.x, dy = ty - d.y, dd = Math.hypot(dx, dy), step = Math.min(dd, sp*dt);
     if (dd > 1) { d.x += dx/dd*step; d.y += dy/dd*step; if (dd > 4) d.face = Math.atan2(dy, dx); }
     pushOut(d, 12); d.x = Math.max(-WD, Math.min(W + WD, d.x)); }
 
-  // bad guys sled in from the trees, announced, and stay on you until they're knocked out or give up
+  // bad guys sled in from the trees, announced, and stay on you until you knock them out. Fall behind or get passed and
+  // they put on a burst of speed to catch back up. Kevan the Great comes on a snowmobile with a snow laser.
   for (const r of S.riders) if (!r.done && me.y > r.at && !S.done && me.y < HILL_MAP.end) { r.done = true;
-    const ram = r.kind === 'ram', x = ram ? (me.x < W/2 ? W - B - 70 : B + 70) : r.side < 0 ? -WD - 40 : W + WD + 40, y = ram ? me.y - 560 : me.y + 240;
-    S.foes.push({ ...sledder({ name:r.who, sled:r.who === 'Kevan the Great' ? '#d9a520' : '#2a2b31' }, x, y), look:hillLook(r.who), who:r.who, kind:r.kind, side:r.side || 0,
-      mode:ram ? 'chase' : 'enter', t:1, t2:0, hp:P.hp, max:P.hp, flash:0, life:ram ? 99 : P.stay, vy:me.vy });
-    S.call = { txt:`${r.who} ${CALL[r.kind]}`, t:2.2 }; sfx(TELL[r.who]); }
-  for (let i = S.foes.length - 1; i >= 0; i--) { const e = S.foes[i]; e.t -= dt; e.t2 += dt; e.life -= dt; if (e.air > 0) e.air -= dt; if (e.flash > 0) e.flash -= dt;
-    const slotX = Math.max(B + 30, Math.min(W - B - 30, me.x + e.side*(e.kind === 'swipe' ? 120 : 165))), slotY = me.y + (e.kind === 'swipe' ? 20 : 150) + Math.sin(e.t2*1.7)*20;
-    if (e.kind === 'ram' || e.kind === 'ramwind') {   // Aryan: catches up from behind, lines up, then rams
-      if (e.mode === 'chase') { e.vy = me.vy + 190*P.ram; e.vx += ((me.x - e.x) * 1.5 - e.vx) * Math.min(1, dt*3);
+    const ram = r.kind === 'ram', mob = r.kind === 'mobile', side = r.side || (me.x < W/2 ? 1 : -1);
+    const x = ram ? (me.x < W/2 ? W - B - 70 : B + 70) : side < 0 ? -WD - 40 : W + WD + 40, y = ram ? me.y - 560 : me.y + 260, hp = mob ? P.khp : P.hp;
+    S.foes.push({ ...sledder({ name:r.who, sled:'#2a2b31' }, x, y), look:hillLook(r.who), who:r.who, kind:r.kind, side, mode:ram ? 'chase' : 'enter', t:1, t2:0, hp, max:hp, flash:0, vy:me.vy, shots:0 });
+    const act = S.foes.filter(e => (riding(e) || e.mode === 'enter') && e.kind !== 'mobile');   // too many at once: whoever's been around longest peels off
+    if (act.length > P.max) { const o = act[0]; o.mode = 'leave'; o.vx = (o.x < W/2 ? -1 : 1) * 320; }
+    S.call = { txt:`${r.who} ${CALL[r.kind]}`, t:2.2 }; sfx(TELL[r.who]); if (mob) sfx('engine'); }
+  if (me.y > HILL_MAP.end) for (const e of S.foes) if (riding(e) || e.mode === 'enter' || e.mode === 'gone') { e.mode = 'leave'; e.vx = (e.x < W/2 ? -1 : 1) * 320; }   // they clear out for Arman
+  for (let i = S.foes.length - 1; i >= 0; i--) { const e = S.foes[i]; e.t -= dt; e.t2 += dt; if (e.air > 0) e.air -= dt; if (e.flash > 0) e.flash -= dt;
+    const mob = e.kind === 'mobile', clampX = x => Math.max(B + 20, Math.min(W - B - 20, x));
+    const slotX = mob ? clampX(me.x + Math.sin(e.t2*.9)*230) : clampX(me.x + e.side*(e.kind === 'swipe' ? 120 : 165));
+    const slotY = mob ? me.y + 230 + Math.cos(e.t2*.7)*70 : me.y + (e.kind === 'swipe' ? 20 : 150) + Math.sin(e.t2*1.7)*20;
+    const follow = () => { const gap = slotY - e.y; e.vy = Math.max(0, me.vy + gap*2 + (gap > 100 ? 220 : 0)); };   // behind? a burst of speed to catch back up
+    if (e.kind === 'ram' || e.kind === 'ramwind') {   // Aryan: catches up from behind, lines up and rams, then drops back and comes again
+      if (e.mode === 'chase') { e.vy = me.vy + 240*P.ram; e.vx += ((me.x - e.x) * 1.5 - e.vx) * Math.min(1, dt*3);
         if (e.y > me.y - 200) { e.mode = 'wind'; e.kind = 'ramwind'; e.t = .65; sfx('tell_slide'); } }
       else if (e.mode === 'wind') { e.vy = me.vy; e.vx += ((me.x - e.x) * 2 - e.vx) * Math.min(1, dt*4);
         if (e.t <= 0) { const a = Math.atan2(me.y + me.vy*.3 - e.y, me.x + me.vx*.3 - e.x); e.mode = 'dash'; e.t = .55; e.vx = Math.cos(a)*560*P.ram + me.vx*.3; e.vy = me.vy + Math.max(200, Math.sin(a)*560*P.ram); sfx('mv_slide'); } }
-      else if (e.mode === 'dash') { if (e.t <= 0) { e.mode = 'gone'; e.t = 1.6; e.vx = (e.x < W/2 ? -1 : 1) * 240; } }
+      else if (e.mode === 'dash') { if (e.t <= 0) { e.mode = 'gone'; e.t = 1.4; e.vx = (e.x < W/2 ? -1 : 1) * 200; } }
+      else if (e.mode === 'gone') { e.vy = me.vy * .6; e.vx *= Math.pow(.3, dt); if (e.t <= 0) { e.mode = 'chase'; e.kind = 'ram'; } }
+      else if (e.mode === 'leave') e.vy = me.vy * .95;
       else { e.vy *= Math.pow(.25, dt); e.vx *= Math.pow(.3, dt); if (e.mode === 'down') e.spin += dt*12*Math.max(0, e.t); } }
-    else if (e.mode === 'enter') { steerTo(e, slotX, dt, 3, 460); e.vy = Math.max(0, me.vy + (slotY - e.y) * 2);
-      if (Math.abs(e.x - slotX) < 40) { e.mode = 'ride'; e.t = .9; } }
-    else if (e.mode === 'ride' || e.mode === 'wind') { steerTo(e, dodgeX(e, slotX), dt); e.vy = Math.max(0, me.vy + (slotY - e.y) * 2);
-      if (e.mode === 'ride' && e.life <= 0) { e.mode = 'leave'; e.vx = e.side * 300; }
-      else if (e.mode === 'ride' && e.t <= 0) { e.mode = 'wind'; e.t = .65; const alive = S.crew.filter(c => !c.out);
-        e.vic = e.kind === 'swipe' || Math.random() < .55 || !alive.length ? me : alive[Math.floor(Math.random()*alive.length)]; sfx('tell'); }
+    else if (e.mode === 'enter') { steerTo(e, slotX, dt, 3, mob ? 600 : 460); follow();
+      if (Math.abs(e.x - slotX) < 40) { e.mode = 'ride'; e.t = mob ? 1.2 : .9; } }
+    else if (e.mode === 'ride' || e.mode === 'wind' || e.mode === 'fire') { steerTo(e, dodgeX(e, slotX), dt, 4, mob ? 500 : 330); follow();
+      if (e.mode === 'ride' && e.t <= 0) { const alive = S.crew.filter(c => !c.out);
+        e.mode = 'wind'; e.t = mob ? 1 : .65; e.vic = mob || e.kind === 'swipe' || Math.random() < .55 || !alive.length ? me : alive[Math.floor(Math.random()*alive.length)];
+        if (mob) { e.attack = e.shots++ % 2 ? 'volley' : 'laser'; sfx(e.attack === 'laser' ? 'laser_charge' : 'tell'); } else sfx('tell'); }
+      else if (e.mode === 'wind' && mob && e.t > .35) e.aimA = Math.atan2(me.y + me.vy*.15 - e.y, me.x - e.x);   // the laser follows you, then locks just before it fires
       else if (e.mode === 'wind' && e.t <= 0) {
-        if (e.kind === 'swipe') { e.mode = 'dash'; e.t = .45; e.vx = Math.sign(me.x - e.x || 1) * 520; sfx('mv_slide'); }
+        if (mob && e.attack === 'laser') { e.mode = 'fire'; e.t = .32; sfx('laser'); }
+        else if (mob) { for (const off of [-.22, 0, .22]) { const a = leadAim(e, e, me, me, 560) + off;   // a spread of three snowballs
+            S.balls.push({ x:e.x + Math.cos(a)*16, y:e.y + Math.sin(a)*16, vx:e.vx + Math.cos(a)*560, vy:e.vy + Math.sin(a)*560, life:1.3, who:'Kevan the Great', vic:me }); }
+          sfx('throw'); e.mode = 'ride'; e.t = P.kgap; }
+        else if (e.kind === 'swipe') { e.mode = 'dash'; e.t = .45; e.vx = Math.sign(me.x - e.x || 1) * 520; sfx('mv_slide'); }
         else { const a = leadAim(e, e, e.vic, e.vic, 520);
           S.balls.push({ x:e.x + Math.cos(a)*12, y:e.y + Math.sin(a)*12, vx:e.vx + Math.cos(a)*520, vy:e.vy + Math.sin(a)*520, life:1.4, who:e.who, vic:e.vic }); sfx('throw');
-          e.mode = 'ride'; e.t = P.gap * (.8 + Math.random()*.4); } } }
+          e.mode = 'ride'; e.t = P.gap * (.8 + Math.random()*.4); } }
+      else if (e.mode === 'fire') {   // the snow laser: anyone on the ground in its line gets zapped
+        const ax = e.x, ay = e.y, bx = e.x + Math.cos(e.aimA)*820, by = e.y + Math.sin(e.aimA)*820;
+        if (grounded(me) && me.inv <= 0 && me.crash <= 0 && segDist(me.x, me.y, [ax, ay], [bx, by]) < 16) hillWipe('Zapped by Kevan’s snow laser!');
+        for (const c of S.crew) if (!c.out && grounded(c) && segDist(c.x, c.y, [ax, ay], [bx, by]) < 16) crewOut(c, 'Kevan’s snow laser got the crew.');
+        if (Math.random() < .6) parts.push({ x:ax + (bx - ax)*Math.random(), y:ay + (by - ay)*Math.random(), vx:(Math.random() - .5)*60, vy:(Math.random() - .5)*60, life:.4, max:.4, color:'#bfefff', size:2 + Math.random()*2 });
+        if (e.t <= 0) { e.mode = 'ride'; e.t = P.kgap; } } }
     else if (e.mode === 'dash') { e.vy = me.vy + (me.y - e.y) * 3; if (e.t <= 0) { e.mode = 'ride'; e.t = P.gap * 1.2; } }
     else if (e.mode === 'leave') { e.vy = me.vy * .95; }
     else { e.vy *= Math.pow(.25, dt); e.vx *= Math.pow(.3, dt); if (e.mode === 'down') e.spin += dt*12*Math.max(0, e.t); }
     e.x += e.vx*dt; e.y += e.vy*dt; e.face = Math.atan2(Math.max(60, e.vy), e.vx*.8); addTrail(e);
-    if (riding(e) && e.x > B && e.x < W - B) {
-      const o = obsNear(e.y, 40).find(o => Math.hypot(o.x - e.x, o.y - e.y) < o.r + 10);
-      if (o) riderDown(e, `${e.who} crashed into a ${o.kind === 'pine' ? 'tree' : o.kind}!`);
-      else if (e.mode === 'dash') {
-        if (grounded(me) && me.inv <= 0 && me.crash <= 0 && Math.hypot(me.x - e.x, me.y - e.y) < 26) { hillWipe(`Wipeout! ${e.who} ${e.kind === 'swipe' ? 'swerved into' : 'rammed'} you.`); e.mode = e.kind === 'swipe' ? 'ride' : 'gone'; e.t = 1.6; }
+    if (mob && riding(e) && Math.random() < .5) parts.push({ x:e.x - Math.cos(e.face)*30, y:e.y - Math.sin(e.face)*30, vx:(Math.random() - .5)*50, vy:-40, life:.5, max:.5, color:'#ffffff', size:2 + Math.random()*3 });
+    if (riding(e) && e.x > B - 10 && e.x < W - B + 10) {
+      const o = obsNear(e.y, 40).find(o => !S.smashed.has(o) && Math.hypot(o.x - e.x, o.y - e.y) < o.r + 10);
+      if (o) { const nx = Math.sign(e.x - o.x) || 1; e.x = o.x + nx*(o.r + 14); e.vx = nx*220; }   // they bounce off things too
+      if (e.mode === 'dash') {
+        if (grounded(me) && me.inv <= 0 && me.crash <= 0 && Math.hypot(me.x - e.x, me.y - e.y) < 26) { hillWipe(`Wipeout! ${e.who} ${e.kind === 'swipe' ? 'swerved into' : 'rammed'} you.`); if (e.kind === 'swipe') e.mode = 'ride'; else { e.mode = 'gone'; e.t = 1.4; } }
         for (const c of S.crew) if (!c.out && grounded(c) && Math.hypot(c.x - e.x, c.y - e.y) < 26) crewOut(c, `${e.who} crashed into the crew.`); } }
-    if (e.y < me.y - 900 || e.y > me.y + 1400 || (e.mode === 'leave' && Math.abs(e.x - W/2) > W/2 + WD + 60)) S.foes.splice(i, 1); }
+    if (((e.mode === 'down' || e.mode === 'leave') && (e.y < me.y - 900 || Math.abs(e.x - W/2) > W/2 + WD + 60)) || e.y > me.y + 1800) S.foes.splice(i, 1); }
 
   // Arman the T blocks the bottom of the hill
   if (A.flash > 0) A.flash -= dt;
@@ -2985,7 +3009,7 @@ function updateHill(dt) {
     if (b.good) {
       const e = !hit && S.foes.find(e => (riding(e) || e.mode === 'enter') && Math.hypot(e.x - b.x, e.y - b.y) < 22);
       if (e) { hit = true; e.hp--; e.flash = .2; sfx('thud'); burst(b.x, b.y, '#ffffff', 12, 100);
-        if (e.hp <= 0 || e.kind === 'ram' || e.kind === 'ramwind') riderDown(e, `Got ${e.who}! Spun out in the snow.`); }
+        if (e.hp <= 0 || e.kind === 'ram' || e.kind === 'ramwind') { if (e.kind === 'mobile') { burst(e.x, e.y, '#f2d24a', 24, 160); riderDown(e, 'Kevan the Great’s snowmobile spun out!'); } else riderDown(e, `Got ${e.who}! Spun out in the snow.`); } }
       const k = armanK(A.look);
       if (!hit && armUp(A) && Math.abs(b.x - A.x) < 20*k && b.y > A.y - armanHeight(A.look) && b.y < A.y + 14) { hit = true; A.hp--; A.flash = .18; sfx('thud'); burst(b.x, b.y, '#ffffff', 14, 110);
         if (A.hp <= 0) { A.mode = 'down'; shake = .25; sfx('beat'); toast('Arman’s down! The hill is yours.'); for (let j = 0; j < 4; j++) burst(A.x, A.y - 40, ['#f2d24a', '#ffffff'][j % 2], 18, 160); } } }
@@ -2999,15 +3023,16 @@ function updateHill(dt) {
 }
 function hillHud() {
   const town = S.phase === 'town', me = town ? K : S.me, got = town ? 0 : S.gifts.filter(g => g.got).length, crew = town ? 3 : S.crew.filter(c => !c.out).length;
-  const hr = me.hop <= 0 && me.hopCool <= 0, A = !town && S.arm, boss = A && armUp(A) && !S.done;
-  const helmet = !town && !!S.me.shield, key = ['hill', S.phase, hearts, maxHearts, got, crew, hr, !town && !!S.done, boss ? A.hp : -1, helmet].join('|'); if (key === lastShown) return; lastShown = key;
+  const hr = me.hop <= 0 && me.hopCool <= 0, A = !town && S.arm, kev = !town && S.foes.find(e => e.kind === 'mobile' && (riding(e) || e.mode === 'enter'));
+  const boss = !town && !S.done && (armUp(A) ? { name:'Arman the T', hp:A.hp, max:A.max } : kev ? { name:'Kevan the Great', hp:kev.hp, max:kev.max } : null);
+  const helmet = !town && !!S.me.shield, key = ['hill', S.phase, hearts, maxHearts, got, crew, hr, !town && !!S.done, boss ? boss.name + boss.hp : -1, helmet].join('|'); if (key === lastShown) return; lastShown = key;
   $('hearts').innerHTML = '♥'.repeat(Math.max(0, hearts)) + '<span style="color:#d5d8dd">' + '♥'.repeat(maxHearts - Math.max(0, hearts)) + '</span>';
   $('allies').textContent = `Crew ${crew + 1} of 4`;
   $('goal').textContent = town ? 'Get on a sled at the top of the hill' : S.done ? 'Made it to the bottom!' : isTouch ? `Presents ${got} of 12` : 'Sled down to the W&OD Trail';   // phones hide the second row, so the count goes there
   $('water').innerHTML = town ? '' : `Presents <b style="color:#c23b3b;letter-spacing:0">${got}</b> of 12`;
   $('hop').textContent = hr ? 'Hop ready' : 'Hop'; $('hop').classList.toggle('ready', hr);
   $('items').style.display = helmet ? 'flex' : 'none'; $('items').innerHTML = helmet ? `<span>${ICON.helmet}Helmet</span>` : '';
-  $('boss').style.display = boss ? 'flex' : 'none'; if (boss) { $('bossName').textContent = 'Arman the T'; $('bossFill').style.width = (100 * Math.max(0, A.hp) / A.max) + '%'; }
+  $('boss').style.display = boss ? 'flex' : 'none'; if (boss) { $('bossName').textContent = boss.name; $('bossFill').style.width = (100 * Math.max(0, boss.hp) / boss.max) + '%'; }
   $('bSplash').innerHTML = BTN.throw; $('bSplash').setAttribute('aria-label', 'Throw a snowball'); $('bSplash').classList.toggle('wait', town);
   $('bHop').innerHTML = BTN.hop; $('bHop').classList.toggle('wait', !hr);
 }
@@ -3073,6 +3098,21 @@ function drawAirItem(a, t) {
 function drawSnowPile(o) { ctx.fillStyle = '#fbfdff'; ctx.strokeStyle = '#d3dde8'; ctx.lineWidth = 1;
   for (const [dx, dy, r] of [[-7, 2, 6], [5, -1, 7], [1, 6, 5]]) { ctx.beginPath(); ctx.arc(o.x + dx, o.y + dy, r, 0, 7); ctx.fill(); ctx.stroke(); }
   ctx.fillStyle = '#f08a24'; ctx.fillRect(o.x + 9, o.y + 4, 6, 2); }
+function drawSnowmobile(e, t) {   // Kevan the Great's snowmobile: gold, with a red stripe, skis up front and a track behind
+  const a = e.face + (e.spin || 0); ctx.save(); ctx.translate(e.x, e.y);
+  ctx.fillStyle = 'rgba(60,85,120,.25)'; ctx.beginPath(); ctx.ellipse(3, 9, 40, 20, 0, 0, 7); ctx.fill(); ctx.rotate(a); ctx.scale(1.3, 1.3);
+  ctx.strokeStyle = '#2a2b31'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(6, sg*14); ctx.lineTo(30, sg*14); ctx.quadraticCurveTo(37, sg*14, 35, sg*9); ctx.stroke(); ctx.beginPath(); ctx.moveTo(14, sg*14); ctx.lineTo(14, sg*8); ctx.stroke(); }
+  ctx.fillStyle = '#26282e'; ctx.beginPath(); ctx.roundRect(-32, -10, 20, 20, 4); ctx.fill();
+  ctx.strokeStyle = '#4a4d55'; ctx.lineWidth = 1.5; const sh = (t*40) % 5; for (let x = -30 + sh; x < -13; x += 5) { ctx.beginPath(); ctx.moveTo(x, -9); ctx.lineTo(x, 9); ctx.stroke(); }
+  ctx.fillStyle = '#d9a520'; ctx.strokeStyle = '#8a6510'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.roundRect(-18, -12, 44, 24, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#c23b3b'; ctx.fillRect(-14, -3, 36, 6);
+  ctx.fillStyle = 'rgba(165,218,245,.9)'; ctx.beginPath(); ctx.ellipse(12, 0, 5, 10, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff7c2'; ctx.beginPath(); ctx.arc(25, 0, 3, 0, 7); ctx.fill();
+  ctx.restore();
+  drawPerson({ x:e.x - Math.cos(a)*8, y:e.y - Math.sin(a)*8, r:12, face:a, moving:false }, e.look, t, { name:'Kevan the Great', pillBg:'rgba(150,32,26,.85)', flash:e.flash > 0 ? .8 : e.mode === 'wind' ? .3 + Math.sin(t*30)*.2 : 0 });
+  if (e.mode === 'down') for (let i = 0; i < 3; i++) { const q = t*5 + i*2.1; ctx.fillStyle = '#f2d24a'; ctx.beginPath(); ctx.arc(e.x + Math.cos(q)*12, e.y - 30 + Math.sin(q)*3, 2.6, 0, 7); ctx.fill(); }
+}
 function drawGift(g, t) {
   if (g.air) { drawAirMark(g.x, g.y, t); ctx.save(); ctx.translate(0, -30); }
   const bob = Math.sin(t*3 + g.x)*2.2;
@@ -3210,7 +3250,8 @@ function drawHill(dt) {
   const intro = S.count > 0 && state === 'play', vics = new Set(S.foes.filter(e => e.mode === 'wind' && e.vic && e.kind !== 'ramwind' && e.kind !== 'swipe').map(e => e.vic));
   if (A.mode === 'wind' && A.vic) vics.add(A.vic);
   for (const c of S.crew) if (vis(c.y)) ents.push({ y:c.y, f:() => drawSledder(c, t, { name:intro || c.out ? c.name : null, ring:vics.has(c) }) });
-  for (const e of S.foes) if (vis(e.y)) ents.push({ y:e.y, f:() => { drawSledder(e, t, { name:e.who, pill:'rgba(150,32,26,.85)', dizzy:e.mode === 'down', flash:e.flash > 0 ? .8 : e.mode === 'wind' ? .35 + Math.sin(t*30)*.25 : 0 });
+  for (const e of S.foes) if (vis(e.y) && e.kind === 'mobile') ents.push({ y:e.y, f:() => drawSnowmobile(e, t) });
+  for (const e of S.foes) if (vis(e.y) && e.kind !== 'mobile') ents.push({ y:e.y, f:() => { drawSledder(e, t, { name:e.who, pill:'rgba(150,32,26,.85)', dizzy:e.mode === 'down', flash:e.flash > 0 ? .8 : e.mode === 'wind' ? .35 + Math.sin(t*30)*.25 : 0 });
     if (riding(e) && e.max > 1 && e.kind !== 'ramwind') for (let k = 0; k < e.max; k++) { ctx.fillStyle = k < e.hp ? '#d8453b' : 'rgba(22,24,29,.18)'; ctx.beginPath(); ctx.arc(e.x - (e.max - 1)*5 + k*10, e.y + 22, 3.4, 0, 7); ctx.fill(); } } });
   if (A.mode !== 'wait' && vis(A.y)) ents.push({ y:A.y, f:() => drawArman({ x:A.x, y:A.y, r:30, face:Math.PI/2 + (A.moving ? Math.sin(t*8)*.05 : 0), moving:A.moving, mode:A.mode === 'down' ? 'down' : A.mode === 'wind' ? 'windup' : 'pace' }, A.look, t,
     { name:'Arman the T', pillBg:'rgba(150,32,26,.85)', flash:A.flash > 0 ? .7 : 0 }) });
@@ -3223,6 +3264,13 @@ function drawHill(dt) {
     const p = .5 + Math.sin(t*30)*.5; ctx.save(); ctx.globalAlpha = .3 + p*.15; ctx.strokeStyle = '#d8453b'; ctx.lineWidth = 18; ctx.lineCap = 'butt'; ctx.setLineDash([14, 10]);
     ctx.beginPath(); ctx.moveTo(e.x, e.y + (e.kind === 'swipe' ? 0 : 16)); ctx.lineTo(me.x, me.y + (e.kind === 'swipe' ? 0 : 40)); ctx.stroke(); ctx.restore();
     pill(ctx, e.kind === 'swipe' ? 'Out of my way!' : 'Hyaaah!', e.x, e.y - 52, '#d8453b', 13 / Math.min(1, curZ)); }
+  for (const e of S.foes) if (e.kind === 'mobile' && (e.mode === 'wind' || e.mode === 'fire') && e.aimA !== undefined) {
+    const ax = e.x, ay = e.y, bx = e.x + Math.cos(e.aimA)*820, by = e.y + Math.sin(e.aimA)*820; ctx.save(); ctx.lineCap = 'round';
+    if (e.mode === 'fire') { ctx.strokeStyle = 'rgba(120,220,255,.45)'; ctx.lineWidth = 22; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();   // the snow laser
+      ctx.strokeStyle = '#effcff'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
+    else if (e.attack === 'laser') { const p = .5 + Math.sin(t*30)*.5; ctx.strokeStyle = `rgba(216,69,59,${.45 + p*.4})`; ctx.lineWidth = 2.5; ctx.setLineDash([10, 8]);   // where it's aiming
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
+    ctx.restore(); if (e.mode === 'wind') pill(ctx, e.attack === 'laser' ? 'Snow laser!' : 'Snowball blast!', e.x, e.y - 64, '#d8453b', 13 / Math.min(1, curZ)); }
   for (const b of S.balls) { const r = b.big ? 10 : 5.5; ctx.fillStyle = 'rgba(60,85,120,.22)'; ctx.beginPath(); ctx.ellipse(b.x + 3, b.y + 9, r, r*.45, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#fbfdff'; ctx.strokeStyle = b.good ? '#7ea3cc' : '#b04a40'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 7); ctx.fill(); ctx.stroke(); }
   for (const p of parts) { const k = Math.max(0, p.life / p.max); ctx.globalAlpha = k; ctx.fillStyle = p.color;
