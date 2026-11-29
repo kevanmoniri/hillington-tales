@@ -83,6 +83,7 @@
   table.board td.st { color:#e3b341; letter-spacing:1px; white-space:nowrap; }
   table.board td.tm { text-align:right; width:52px; }
   table.board tr.me td { background:#eef3fd; }
+  table.board tr.gap td { padding:0; height:10px; border-bottom:1px dashed #d5d9df; }
   .card p.empty { margin:0 0 20px; }
   @media (min-width:601px) { .friends.bad { grid-template-columns:1fr; } }
   #zoom .mute svg { display:block; margin:auto; }
@@ -529,8 +530,8 @@ const FIGHT = ['stalk', 'windup', 'charge', 'dizzy'];
 // fire: how far the Beast's breath reaches, how wide it is, how fast it sweeps, and how long its mouth is open before the fire starts
 // soak: splashes it takes to stop a bad guy; mspd: how fast the bad guys move
 const MODES = { easy:{ name:'Easy', hp:1, spd:.85, mspd:1, soak:2, win:1, hearts:3, crew:.5, rest:1.8, safe:2, fire:{ len:125, arc:.24, turn:.3, wind:1.1 } },
-  medium:{ name:'Medium', hp:1.5, spd:1.05, mspd:1.1, soak:2, win:.8, hearts:3, crew:.35, rest:1.5, safe:1.6, fire:{ len:175, arc:.3, turn:.6, wind:.8 } },
-  hard:{ name:'Hard', hp:2, spd:1.25, mspd:1.22, soak:3, win:.65, hearts:2, crew:.25, rest:1.2, safe:1.3, fire:{ len:225, arc:.34, turn:.85, wind:.55 } } };
+  medium:{ name:'Medium', hp:1.1, spd:1, mspd:1.1, soak:2, win:.9, hearts:3, crew:.35, rest:1.5, safe:1.6, fire:{ len:130, arc:.24, turn:.3, wind:1.05 } },
+  hard:{ name:'Hard', hp:1.4, spd:1.1, mspd:1.22, soak:3, win:.9, hearts:3, crew:.25, rest:1.2, safe:1.3, fire:{ len:160, arc:.3, turn:.5, wind:.9 } } };
 let mode = 'easy'; try { mode = localStorage.getItem('ktg-mode') || 'easy'; } catch (e) {} if (!MODES[mode]) mode = 'easy';
 const MD = () => MODES[mode];
 
@@ -545,11 +546,13 @@ const POTION_SPOTS = [[620, 640], [2560, 1080], [1150, -560]].map(([x, y]) => wo
 const SNAKE_SPOTS = [[760, 420], [1260, 380], [2500, 760], [620, 2380], [2380, 2300], [2300, -820]].map(([x, y]) => woodsSpot(x, y));
 const TRAP_SPOTS = [[880, 620], [2120, 1120], [1700, -760], [300, -900], [2900, 2050], [1500, 2350]].map(([x, y]) => woodsSpot(x, y));
 const CAPSULE = woodsSpot(3150, 250);
-let potions = [], snakes = [], traps = [];
+const FOX_DENS = [[1000, 2450], [2800, 950]].map(([x, y]) => woodsSpot(x, y));
+let potions = [], snakes = [], traps = [], foxes = [];
 function makeWoods() {
   potions = POTION_SPOTS.map(p => ({ ...p, got:false }));
   snakes = SNAKE_SPOTS.map(p => ({ ...p, hx:p.x, hy:p.y, r:10, bias:1, face:Math.random()*6.28, mode:'coil', t:0, stun:0, kind:'snake', name:'Snake' }));
   traps = TRAP_SPOTS.map(p => ({ ...p, sprung:false }));
+  foxes = FOX_DENS.map(p => ({ ...p, hx:p.x, hy:p.y, r:11, bias:1, face:0, mode:'lurk', t:0, stun:0, moving:false, kind:'fox', name:'Fox' }));
 }
 
 /* ---------- leaderboard: shared on the claude.ai link, saved on this device everywhere else ---------- */
@@ -575,21 +578,18 @@ function saveRun(run) {
     body:JSON.stringify({ name:run.name, mode:run.mode, stars:run.stars, time:run.time, at:run.at }) }).then(loadSupa).catch(() => {});
   if (!BOARD.supa && BOARD.db) BOARD.db.collection('runs').add(run).catch(() => {});
 }
-function ranking(m) {   // each person's best run in a mode: most stars first, then fastest
+function ranking(m) {   // arcade style: every run counts, even the same person many times; most stars first, then fastest
   const shared = BOARD.shared && BOARD.rows ? BOARD.rows : [], seen = new Set(shared.map(r => r && r.name + '|' + r.at));   // shared results plus any this device couldn't share
-  const rows = [...shared, ...localRuns().filter(r => r && !seen.has(r.name + '|' + r.at))].filter(r => r && r.mode === m && typeof r.name === 'string');
-  const best = new Map();
-  for (const r of rows) { const k = r.name.trim().toLowerCase(), b = best.get(k);
-    if (!b || r.stars > b.stars || (r.stars === b.stars && r.time < b.time)) best.set(k, r); }
-  return [...best.values()].sort((a, b) => b.stars - a.stars || a.time - b.time);
+  return [...shared, ...localRuns().filter(r => r && !seen.has(r.name + '|' + r.at))].filter(r => r && r.mode === m && typeof r.name === 'string')
+    .sort((a, b) => b.stars - a.stars || a.time - b.time || a.at - b.at);
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 const clock = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2, '0')}`;
-function boardTable(m, n, me) {
-  const rows = ranking(m).slice(0, n);
-  if (!rows.length) return `<p class="empty">No ${MODES[m].name} runs yet.</p>`;
-  return `<table class="board">${rows.map((r, i) => `<tr class="${me && r.name.trim().toLowerCase() === me.trim().toLowerCase() ? 'me' : ''}">
-    <td class="rk">${i + 1}</td><td class="nm">${esc(r.name)}</td><td class="st">★ ${Math.max(0, r.stars | 0)}</td><td class="tm">${clock(r.time)}</td></tr>`).join('')}</table>`;
+function boardTable(m, n, mine) {   // mine: the run just finished (highlighted, and shown below the top rows if it missed them)
+  const all = ranking(m), at = mine ? all.findIndex(r => r.name === mine.name && r.at === mine.at) : -1;
+  if (!all.length) return `<p class="empty">No ${MODES[m].name} runs yet.</p>`;
+  const row = (r, i) => `<tr class="${i === at ? 'me' : ''}"><td class="rk">${i + 1}</td><td class="nm">${esc(r.name)}</td><td class="st">★ ${Math.max(0, r.stars | 0)}</td><td class="tm">${clock(r.time)}</td></tr>`;
+  return `<table class="board">${all.slice(0, n).map(row).join('')}${at >= n ? `<tr class="gap"><td colspan="4"></td></tr>${row(all[at], at)}` : ''}</table>`;
 }
 let playerName = ''; try { playerName = localStorage.getItem('ht-name') || ''; } catch (e) {}
 
@@ -668,7 +668,7 @@ const LEVEL_DEFS = {
     holes:[[240,190],[520,150],[800,190],[300,470],[740,470]],
     rects:[{ x:400, y:280, w:60, h:46, t:'rock' }, { x:620, y:290, w:56, h:44, t:'rock' }, { x:110, y:370, w:50, h:60, t:'rock' }, { x:880, y:350, w:60, h:50, t:'rock' }] },
 };
-const EXIT_HOLD = .8;   // seconds of walking into the stairs before you leave a level
+const EXIT_HOLD = .3;   // seconds of walking into the stairs before you leave a level
 function levelCollides(L, x, y, r) {
   const W = L.wall, floor = x > W + r && x < L.w - W - r && y > W + r && y < L.h - W - r;
   const stairs = x > L.sx + r && x < L.sx + L.sw - r && y > W + r && y < L.h - 2 - r;
@@ -792,7 +792,7 @@ function leaderboardCard(m, back) {
   const render = () => {
     showCard(`<h1>Leaderboard</h1><p class="where">${BOARD.shared ? 'Everyone who plays' : 'Games played on this device'}</p>
       <div class="modes">${Object.entries(MODES).map(([k, v]) => `<button data-mode="${k}" class="${k === m ? 'on' : ''}">${v.name}</button>`).join('')}</div>
-      ${boardTable(m, 10, playerName)}<button id="back" class="ghost">Back</button>`);
+      ${boardTable(m, 10)}<button id="back" class="ghost">Back</button>`);
     document.querySelectorAll('.modes button').forEach(b => b.onclick = () => { m = b.dataset.mode; render(); });
     $('back').onclick = () => { boardView = null; back(); };
   };
@@ -813,13 +813,12 @@ function endGame() {
   const run = { name:playerName || 'Kevan', mode, stars:got, time:t, capsule:!!q.capsule, at:Date.now() };
   saveRun(run);
   const render = () => {
-    const rows = ranking(mode), me = rows.findIndex(r => r.name.trim().toLowerCase() === run.name.toLowerCase());
-    const best = rows[me], isBest = best && best.time === run.time && best.stars === run.stars;
-    showCard(`<h1>Graham has his bat back.</h1><p class="mode">${esc(run.name)} · ${MD().name} mode${me >= 0 ? ` · ${isBest ? 'Rank' : 'Best rank'} #${me + 1}` : ''}</p>
+    const me = ranking(mode).findIndex(r => r.name === run.name && r.at === run.at);
+    showCard(`<h1>Graham has his bat back.</h1><p class="mode">${esc(run.name)} · ${MD().name} mode${me >= 0 ? ` · Rank #${me + 1}` : ''}</p>
       <div class="total" aria-label="${got} stars"><span>★</span>${got}</div>
       <table class="tally">${lines.map(([txt, n]) => `<tr class="${n ? 'got' : ''}"><td>${txt}</td><td>${n ? '+' + n : '0'}</td></tr>`).join('')}</table>
       ${fishLog.length ? `<p>Caught in Difficult Run: ${catchSummary()}.</p>` : ''}
-      <h2 class="lbh">${MD().name} leaderboard</h2>${boardTable(mode, 5, run.name)}
+      <h2 class="lbh">${MD().name} leaderboard</h2>${boardTable(mode, 5, run)}
       <div class="row-btns"><button id="go">Play again</button><button id="lb" class="ghost">Full leaderboard</button></div>`);
     $('go').onclick = () => { boardView = null; state = 'title'; titleCard(); }; $('lb').onclick = () => leaderboardCard(mode, render);
   };
@@ -869,7 +868,7 @@ const currentBoss = () => inside ? inside.boss : FIGHT.includes(arman.mode) ? ar
 const bossHittable = b => b && (b.kind !== 'mole' || b.up > 0);
 const vulnerable = b => b.kind === 'beast' ? b.mode === 'roar' && b.mouth > .5 : b.kind === 'mole' ? b.up > 0 && b.pop > .6 : b.mode === 'dizzy';
 function targets() { const t = minions().filter(e => e.stun <= 0), b = currentBoss(); if (bossHittable(b)) t.push(b);
-  if (!inside) for (const n of snakes) if (n.stun <= 0 && dist(n, K) < 260) t.push(n); return t; }
+  if (!inside) for (const n of [...snakes, ...foxes]) if (n.stun <= 0 && dist(n, K) < 260) t.push(n); return t; }
 function fire(x, y, a, friend) { shots.push({ x:x + Math.cos(a)*16, y:y + Math.sin(a)*16, vx:Math.cos(a)*SHOT_SPEED, vy:Math.sin(a)*SHOT_SPEED, d:0, friend }); }
 function shoot() {
   if (state === 'play' && inside && inside.fish) { reel(); return; }
@@ -941,6 +940,7 @@ function finishKO() {
   if (K.hasBat) { K.hasBat = false; bat.x = BAT_HOME[0]; bat.y = BAT_HOME[1]; Object.assign(arman, { mode:'down', x:1850, y:470, stun:0 }); }
   if (FIGHT.includes(arman.mode)) Object.assign(arman, { mode:'pace', hp:arman.max, x:arman.wp[0][0], y:arman.wp[0][1] });
   enemies.forEach(e => { if (!e.boss) Object.assign(e, { x:e.wp[0][0], y:e.wp[0][1], i:0, mode:'patrol', stun:0, soaked:false, wet:0, slow:0, move:null, mcool:2.5 }); });
+  foxes.forEach(f => Object.assign(f, { x:f.hx, y:f.hy, mode:'lurk', stun:0 }));
   clearScene(); resetCrew(); fade = .7; snapCam(); toast('Kevan needed a rest. Back to home base with full hearts.');
 }
 
@@ -1015,6 +1015,15 @@ function updateMinion(e, dt, hot) {   // easy while you look for the bat, hard o
   else patrol(e, spd*.55, dt);
   if (d < e.r + K.r + 2 && hurt(e)) e.stun = MD().rest;   // after a tag, the bad guy backs off for a moment
 }
+function cageDetour(e) {   // if the cage is between Arman and Kevan, a point to walk around it instead of into it
+  if (q.cageOpen) return null; const [cx, cy] = BAT_HOME, dx = K.x - e.x, dy = K.y - e.y, L2 = dx*dx + dy*dy || 1;
+  const u = Math.max(0, Math.min(1, ((cx - e.x)*dx + (cy - e.y)*dy) / L2));
+  if (Math.hypot(e.x + dx*u - cx, e.y + dy*u - cy) > 30 + e.r + 22 || u <= 0 || u >= 1) return null;
+  const l = Math.sqrt(L2), nx = -dy/l, ny = dx/l, R = 30 + e.r + 46;
+  const pts = [1, -1].map(sg => ({ x:cx + nx*R*sg, y:cy + ny*R*sg })).filter(p => inEll(p.x, p.y, meadow, .9));
+  if (!pts.length) return null;
+  return pts.sort((a, b) => (dist(a, e) + dist(a, K)) - (dist(b, e) + dist(b, K)))[0];
+}
 function updateArman(e, dt) {   // the final boss: stalks, winds up, charges, and gets dizzy when he stops
   if (e.mode === 'down') { e.moving = false; return; }
   const arena = inEll(K.x, K.y, meadow, .97);
@@ -1024,7 +1033,8 @@ function updateArman(e, dt) {   // the final boss: stalks, winds up, charges, an
   if (!arena && e.mode === 'stalk') { e.mode = 'pace'; return; }
   e.t -= dt; e.flash = Math.max(0, e.flash - dt);
   const px = e.x, py = e.y;
-  if (e.mode === 'stalk') { e.moving = steer(e, K.x, K.y, 115*MD().spd, dt);
+  if (e.mode === 'stalk') { const via = cageDetour(e); e.moving = steer(e, via ? via.x : K.x, via ? via.y : K.y, 115*MD().spd, dt);
+    if (via && e.t < .3) e.t = .3;   // no charging straight into his own cage
     if (e.t <= 0) { e.mode = 'windup'; e.t = .75 / MD().spd; e.ca = Math.atan2(K.y - e.y, K.x - e.x); e.face = e.ca; } }
   else if (e.mode === 'windup') { e.moving = false; e.face = e.ca; if (e.t <= 0) { e.mode = 'charge'; e.t = .8; sfx('charge'); } }
   else if (e.mode === 'charge') {
@@ -1051,10 +1061,11 @@ function updateBeast(b, dt) {   // walks at you, opens its mouth, then breathes 
     b.face += Math.max(-turn, Math.min(turn, angDiff(want, b.face)));
     if (b.fire > .3) {
       const mx = b.x + Math.cos(b.face)*b.r*1.3, my = b.y + Math.sin(b.face)*b.r*1.3;
-      for (let i = 0; i < 3; i++) { const a = b.face + (Math.random() - .5)*FIRE_ARC*1.6, sp = 380 + Math.random()*160, life = FIRE_LEN / sp * (.75 + Math.random()*.25);   // flames reach as far as the fire hurts
+      const reach = FIRE_LEN * Math.min(1, (b.rt - F.wind) / .45);   // the flame rolls outward, so there's a moment to step aside
+      for (let i = 0; i < 3; i++) { const a = b.face + (Math.random() - .5)*FIRE_ARC*1.6, sp = 380 + Math.random()*160, life = reach / sp * (.75 + Math.random()*.25);   // flames reach as far as the fire hurts
         parts.push({ x:mx, y:my, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life, max:life, color:['#ffd25e', '#f29a38', '#e8552e'][Math.floor(Math.random()*3)], size:4 + Math.random()*5, fire:true }); }
       const dk = Math.hypot(K.x - mx, K.y - my);
-      if (!b.burned && dk < FIRE_LEN && Math.abs(angDiff(Math.atan2(K.y - my, K.x - mx), b.face)) < FIRE_ARC + 12/Math.max(dk, 30)) b.burned = hurt(b);   // one burn per breath at most
+      if (!b.burned && dk < reach && Math.abs(angDiff(Math.atan2(K.y - my, K.x - mx), b.face)) < FIRE_ARC + 12/Math.max(dk, 30)) b.burned = hurt(b);   // one burn per breath at most
     }
     b.vface = b.face;
     if (b.t <= 0) { b.mode = 'walk'; b.fire = 0; b.t = fast ? 2.2 : 2.8; } }
@@ -1082,13 +1093,15 @@ function join(a) {
     if (n % 3 === 2 && potions.some(p => !p.got)) toast(`${a.name}: There are heart potions hidden in the woods. Each one is an extra heart.`);
     else toast(`${a.name}: ${tips[n % tips.length]}`); }
 }
+const RISE = 1.9;   // Arman's big moment when you grab the bat: he swells up huge and roars
 function takeBat() {
   K.hasBat = true; burst(bat.x, bat.y, '#f2b934', 22, 130); sfx('item');
   if (q.fenceUp) { q.fenceUp = false;   // Arman bursts out through his own fence
     for (let i = 0; i < 40; i++) { const a = i/40*Math.PI*2; burst(meadow.x + Math.cos(a)*meadow.rx, meadow.y + Math.sin(a)*meadow.ry, '#8a6a44', 3, 70); } }
   enemies.forEach(e => { if (!e.boss && !e.active) Object.assign(e, { active:true, x:e.wp[0][0], y:e.wp[0][1], mode:'patrol', stun:0 }); });
-  Object.assign(arman, { mode:'chaser', stun:2.5, soaked:true, r:20, look:{ ...arman.look, size:2.2 } });   // same size on screen, slimmer for squeezing through the woods
-  shake = .3; toast('Got the bat! Arman’s crew is after you. Run home!');
+  Object.assign(arman, { mode:'chaser', stun:2.6, soaked:false, r:20, rise:RISE, face:Math.atan2(K.y - arman.y, K.x - arman.x), look:{ ...arman.look, size:2.2 } });   // same size on screen, slimmer for squeezing through the woods
+  lastFocus = elapsed; focus = { t:RISE, max:RISE, x:arman.x, y:arman.y - 30, word:'MY BAT!!', color:'#ffb3a8', label:'Arman the T is back up' };
+  shake = .6; sfx('arman_yell'); toast('Got the bat! Arman’s crew is after you. Run home!');
 }
 
 /* ---------- fishing in Difficult Run: a zoomed-in look under the water ----------
@@ -1351,6 +1364,7 @@ function updateWoods(dt) {
       else if ((s.t -= dt) <= 0) { s.mode = 'rest'; s.t = 1.3; } }
     else { s.moving = false; if ((s.t -= dt) <= 0) s.mode = 'coil'; }
   }
+  for (const f of foxes) { updateFox(f, dt); if (justKO) return; }
   for (const tr of traps) { if (tr.sprung || K.hop > 0 || dist(tr, K) > 15 || (K.inv > 0 && !K.riding)) continue;
     tr.sprung = true; sfx('snap'); burst(tr.x, tr.y, '#c9ccd0', 10, 80); shake = .2;
     if (hurt({ x:K.x - Math.cos(K.face), y:K.y - Math.sin(K.face) })) { K.stuck = 1.1; hintOnce('trap', 'A deer trap! Watch your step in the woods.'); }
@@ -1359,6 +1373,47 @@ function updateWoods(dt) {
     lastFocus = elapsed; focus = { t:.9, max:.9, x:p.x, y:p.y, word:'HEART UP!', color:'#ffc9cf', label:`Heart potion · ${maxHearts} hearts now` }; }
   if (!q.capsule && dist(CAPSULE, K) < 24) { q.capsule = true; sfx('win'); burst(CAPSULE.x, CAPSULE.y, '#f2b934', 26, 140);
     lastFocus = elapsed; focus = { t:1.1, max:1.1, x:CAPSULE.x, y:CAPSULE.y, word:'FOUND IT!', color:'#ffe7a3', label:'An old time capsule · one more star at the end' }; }
+}
+/* ---------- foxes: they creep up through the trees, crouch, then pounce; hop over it or splash it and it runs off ---------- */
+function updateFox(f, dt) {
+  const d = dist(f, K), home = Math.hypot(f.hx - f.x, f.hy - f.y);
+  if (f.stun > 0 || f.mode === 'flee') { f.stun -= dt;   // runs back to its den
+    f.moving = home > 14 && steer(f, f.hx, f.hy, 210, dt); if (f.stun <= 0 && home < 30) f.mode = 'lurk'; return; }
+  if (f.mode === 'lurk') { f.moving = false; f.face += Math.sin(elapsed*.7 + f.hx)*dt*.6;
+    if (d < 230 && K.inv <= 0) { f.mode = 'creep'; f.t = 3; } return; }
+  if (f.mode === 'creep') { f.moving = steer(f, K.x, K.y, 120*MD().mspd, dt);
+    if (d < 120) { f.mode = 'crouch'; f.t = .55 / Math.sqrt(MD().mspd); f.moving = false; sfx('growl');
+      hintOnce('fox', isTouch ? 'A fox! It crouches before it pounces. Hop or splash it.' : 'A fox! It crouches before it pounces. Hop (Shift) or splash it.'); }
+    else if ((f.t -= dt) <= 0 || d > 380 || K.inv > 0 || home > 520) { f.mode = 'flee'; f.stun = 0; } return; }
+  if (f.mode === 'crouch') { f.moving = false; f.face = Math.atan2(K.y - f.y, K.x - f.x);
+    if ((f.t -= dt) <= 0) { f.mode = 'pounce'; f.t = .32; f.pa = f.face; sfx('yip'); } return; }
+  if (f.mode === 'pounce') { const nx = f.x + Math.cos(f.pa)*470*dt, ny = f.y + Math.sin(f.pa)*470*dt;
+    if (!collides(nx, ny, f.r)) { f.x = nx; f.y = ny; } f.moving = true;
+    if (d < f.r + K.r + 4 && K.hop <= 0 && hurt(f)) { f.mode = 'flee'; f.stun = 2.5; return; }
+    if ((f.t -= dt) <= 0) { f.mode = 'skid'; f.t = 1.1; } return; }
+  if (f.mode === 'skid') { f.moving = false; if ((f.t -= dt) <= 0) { f.mode = 'creep'; f.t = 2; } }   // missed: a moment to shake it off
+}
+function drawFox(f, t) {
+  ctx.save(); ctx.translate(f.x, f.y);
+  const crouch = f.mode === 'crouch', air = f.mode === 'pounce' ? Math.sin(Math.PI*(1 - Math.max(0, f.t)/.32))*10 : 0;
+  ctx.fillStyle = 'rgba(22,34,18,.28)'; ctx.beginPath(); ctx.ellipse(0, 7, 22, 9, 0, 0, 7); ctx.fill();
+  ctx.translate(0, -air); ctx.rotate(f.face); ctx.scale(1.7, 1.7);
+  const fur = '#d0702c', dark = '#8a4317', step = f.moving ? Math.sin(t*22)*2.5 : 0;
+  ctx.fillStyle = dark; for (const [lx, ly] of [[5, -5], [5, 5], [-6, -5], [-6, 5]]) { ctx.beginPath(); ctx.ellipse(lx + (lx > 0 ? step : -step), ly*1.1, 2.6, 1.8, 0, 0, 7); ctx.fill(); }
+  const wag = Math.sin(t*(f.moving ? 10 : 3))*.25;   // the bushy tail with a white tip
+  ctx.save(); ctx.translate(-9, 0); ctx.rotate(Math.PI + wag); ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(7, 0, 8, 3.6, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f4efe6'; ctx.beginPath(); ctx.ellipse(13, 0, 3, 2.6, 0, 0, 7); ctx.fill(); ctx.restore();
+  ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(0, 0, crouch ? 9 : 10, crouch ? 6.5 : 5.5, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(crouch ? 8 : 10, 0);
+  ctx.fillStyle = fur; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(0, -5); ctx.lineTo(-3, 0); ctx.lineTo(0, 5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f4efe6'; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(2, -2.5); ctx.lineTo(2, 2.5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#1d1a17'; ctx.beginPath(); ctx.arc(8, 0, 1.2, 0, 7); ctx.fill();
+  ctx.fillStyle = dark; for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-1, sg*3); ctx.lineTo(-4, sg*7); ctx.lineTo(1, sg*5); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle = crouch ? '#ffd23f' : '#1d1a17'; for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(2.5, sg*2.2, .9, 0, 7); ctx.fill(); }
+  ctx.restore(); ctx.restore();
+  if (crouch) { ctx.strokeStyle = 'rgba(216,69,59,.8)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath();
+    ctx.moveTo(f.x, f.y); ctx.lineTo(f.x + Math.cos(f.face)*150, f.y + Math.sin(f.face)*150); ctx.stroke(); ctx.setLineDash([]); }
+  if (f.stun > 0 && f.mode === 'flee' && f.stun > 2) { ctx.fillStyle = 'rgba(80,150,205,.3)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 3, 16, 9, 0, 0, 7); ctx.fill(); }
 }
 function drawSnake(s, t) {
   ctx.save(); ctx.translate(s.x, s.y); ctx.scale(1.45, 1.45);
@@ -1477,6 +1532,8 @@ function update(dt) {
     if (e) { soak(e, Math.atan2(s.vy, s.vx), !s.friend); shots.splice(i, 1); continue; }
     const sn = !inside && snakes.find(n => n.stun <= 0 && Math.hypot(n.x - s.x, n.y - s.y) < 20);
     if (sn) { sn.stun = 2.4; sn.mode = 'flee'; splash(sn.x, sn.y, 16); sfx('splash'); shots.splice(i, 1); continue; }
+    const fx = !inside && foxes.find(n => n.stun <= 0 && Math.hypot(n.x - s.x, n.y - s.y) < 22);
+    if (fx) { fx.stun = 3; fx.mode = 'flee'; splash(fx.x, fx.y, 16); sfx('yip'); shots.splice(i, 1); continue; }
     if (s.d > SHOT_RANGE || collides(s.x, s.y, 3)) { splash(s.x, s.y); shots.splice(i, 1); } }
   for (let i = clods.length - 1; i >= 0; i--) { const c = clods[i]; c.x += c.vx*dt; c.y += c.vy*dt;
     if (K.hop <= 0 && Math.hypot(c.x - K.x, c.y - K.y) < K.r + 6) { clods.splice(i, 1); burst(c.x, c.y, '#6b5038', 6, 60); hurt(c); if (justKO) return; continue; }
@@ -1493,7 +1550,7 @@ function update(dt) {
       toast(it === 'torch' ? 'Got the torch! Head out and find the red tree.' : 'Got the key! It opens Arman’s hideout.'); }
     // leaving takes intent: walk well into the room first, then hold toward the stairs for a moment
     if (K.y < L.h - L.wall - 110) L.armed = true;
-    const onStairs = L.armed && K.y > L.h - L.wall + 4 && K.moving && Math.sin(K.face) > .5;
+    const onStairs = L.armed && K.y > L.h - L.wall - 8 && K.moving && Math.sin(K.face) > .3;
     L.exitT = onStairs ? (L.exitT || 0) + dt : Math.max(0, (L.exitT || 0) - dt*3);
     if (L.exitT >= EXIT_HOLD) leaveLevel();
     return;
@@ -1888,7 +1945,8 @@ function draw(dt) {
   if (!L) { for (const d of deer) if (d !== K.riding) ents.push({ y:d.y, f:() => drawDeer(d, t) });
     if (!q.pole) ents.push({ y:POLE.y, f:() => drawPole(t) });
     for (const p of potions) if (!p.got) ents.push({ y:p.y, f:() => drawPotion(p, t) });
-    for (const s of snakes) if (Math.abs(s.x - K.x) < viewW && Math.abs(s.y - K.y) < viewH) ents.push({ y:s.y, f:() => drawSnake(s, t) }); }
+    for (const s of snakes) if (Math.abs(s.x - K.x) < viewW && Math.abs(s.y - K.y) < viewH) ents.push({ y:s.y, f:() => drawSnake(s, t) });
+    for (const f of foxes) if (Math.abs(f.x - K.x) < viewW && Math.abs(f.y - K.y) < viewH) ents.push({ y:f.y, f:() => drawFox(f, t) }); }
   if (!L && !K.hasBat) ents.push({ y:bat.y, f:() => { if (q.cageOpen) drawBat(bat.x, bat.y, -.5, false, t); else drawCage(t); } });
   if (L && L.fish) ents.push({ y:1e9, f:() => drawFishScene(t) });
   else ents.push({ y:K.y + .5, f:() => {
@@ -2030,6 +2088,24 @@ function hiss(dur, o = {}) {
   s.connect(fl); fl.connect(g); g.connect(o.bus || AU.sfx); s.start(t, Math.random()*.5); s.stop(t + dur + .05);
 }
 const NOTE = m => 440 * Math.pow(2, (m - 69) / 12);
+// a cartoon voice: a buzzy throat sound shaped by two mouth filters (vowels), with the pitch bending as it shouts
+const VOW = { a:[820, 1250], e:[480, 1900], i:[300, 2350], o:[520, 880], u:[330, 760] };
+function yell(o) {
+  if (!AU.c) return; const c = AU.c, t = c.currentTime + (o.delay || 0), dur = o.dur, out = c.createGain();
+  const src = c.createOscillator(), vib = c.createOscillator(), vg = c.createGain();
+  src.type = 'sawtooth'; src.frequency.setValueAtTime(o.f0, t);
+  if (o.mid) src.frequency.linearRampToValueAtTime(o.mid, t + dur*.35);
+  src.frequency.exponentialRampToValueAtTime(o.f1 || o.f0, t + dur);
+  vib.frequency.value = o.wob || 6; vg.gain.value = o.f0 * (o.vib ?? .03); vib.connect(vg); vg.connect(src.frequency);
+  const [v0, v1] = [VOW[o.v[0]], VOW[o.v[1] || o.v[0]]];
+  for (let k = 0; k < 2; k++) { const bp = c.createBiquadFilter(), g = c.createGain(); bp.type = 'bandpass'; bp.Q.value = k ? 9 : 6;
+    bp.frequency.setValueAtTime(v0[k] * (o.size || 1), t); bp.frequency.linearRampToValueAtTime(v1[k] * (o.size || 1), t + dur*.6);
+    g.gain.value = k ? .55 : 1; src.connect(bp); bp.connect(g); g.connect(out); }
+  const v = (o.vol || .5) * .6; out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(v, t + .03);
+  out.gain.setValueAtTime(v, t + dur*.7); out.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  out.connect(AU.sfx); src.start(t); vib.start(t); src.stop(t + dur + .05); vib.stop(t + dur + .05);
+  if (o.h) hiss(.07, { f:o.h, vol:.12, q:1.5, delay:o.delay || 0 });   // the breathy "h" or "k" at the start
+}
 const SFX = {
   shoot: () => hiss(.14, { f:2600, to:900, vol:.16, q:2 }),
   splash: () => { hiss(.3, { f:1400, to:260, vol:.3 }); tone(600, .14, { type:'sine', vol:.07, slide:.45 }); },
@@ -2055,20 +2131,26 @@ const SFX = {
   snap: () => { tone(1100, .05, { type:'square', vol:.08 }); tone(420, .12, { type:'square', vol:.06, delay:.03, slide:.5 }); },
   tell: () => { tone(330, .1, { type:'square', vol:.05 }); tone(495, .14, { type:'square', vol:.05, delay:.1 }); },
   // signature sounds: a warning call when they flash, then the move itself
-  tell_cartwheel: () => [0, 4, 7, 12].forEach((s, i) => tone(NOTE(60 + s), .09, { type:'square', vol:.08, delay:i*.07 })),   // Cole: a quick bugle run up
+  tell_cartwheel: () => { yell({ f0:150, f1:140, dur:.13, v:'u', vol:.45, h:1400 }); yell({ f0:155, f1:145, dur:.13, v:'u', vol:.45, h:1400, delay:.17 });   // Cole: "hup, hup, HYAAAH!"
+    yell({ f0:170, mid:215, f1:150, dur:.5, v:'aa', vol:.6, h:1800, delay:.34 }); },
   mv_cartwheel: () => { for (let i = 0; i < 5; i++) { hiss(.11, { f:700 + i*260, to:2600 + i*300, vol:.16, att:.02, delay:i*.14 }); tone(220 + i*40, .08, { type:'triangle', vol:.05, delay:i*.14 + .04 }); }
     tone(300, .3, { type:'sine', vol:.07, slide:2.4, delay:.72 }); },   // whup-whup-whup, then a springy boing
-  tell_flykick: () => { tone(NOTE(81), .06, { type:'square', vol:.08 }); tone(NOTE(84), .06, { type:'square', vol:.08, delay:.07 }); tone(NOTE(88), .12, { type:'square', vol:.08, delay:.14 }); },   // Ellie: a sharp triple chirp
+  tell_flykick: () => { yell({ f0:380, mid:470, f1:440, dur:.28, v:'ii', vol:.42, size:1.15, h:3200 });   // Ellie: "KIIII-YAH!"
+    yell({ f0:520, f1:360, dur:.32, v:'ea', vol:.5, size:1.15, delay:.3, vib:.02 }); },
   mv_flykick: () => { tone(380, .14, { type:'square', vol:.07, slide:1.7 }); hiss(.12, { f:2400, vol:.08, q:3 });   // "hi-"
     tone(760, .26, { type:'square', vol:.08, slide:.55, delay:.15 }); hiss(.25, { f:1800, to:600, vol:.1, q:2, delay:.15 });   // "-YAH!"
     hiss(.45, { f:500, to:2600, vol:.14, att:.05, delay:.2 }); },   // spinning through the air
-  tell_slide: () => [67, 63, 60].forEach((m, i) => tone(NOTE(m), .1, { type:'sawtooth', vol:.07, delay:i*.08 })),   // Aryan: a sly slide down
+  tell_slide: () => { yell({ f0:200, mid:240, f1:130, dur:.55, v:'oa', vol:.5, h:1200, vib:.015 }); },   // Aryan: a long sliding "whoaaa!"
   mv_slide: () => { hiss(.55, { f:900, to:180, vol:.24, type:'bandpass', q:.8 }); hiss(.5, { f:260, vol:.16, type:'lowpass', att:.02 }); tone(90, .5, { type:'sawtooth', vol:.05, slide:.7 }); },   // a gritty ground scrape
-  tell_whirl: () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 330 : 440, .08, { type:'triangle', vol:.10, delay:i*.07 }); },   // Baba: a wobble
+  tell_whirl: () => { for (let i = 0; i < 3; i++) yell({ f0:230 + i*30, mid:300 + i*30, f1:220 + i*30, dur:.18, v:'uo', vol:.42, delay:i*.19, wob:9, vib:.05 }); },   // Baba: "woo-woo-WOO!"
   mv_whirl: () => { hiss(1.6, { f:700, to:1500, vol:.14, type:'bandpass', q:2.5, att:.15 });   // wind, with a rising-falling siren on top
     for (let i = 0; i < 10; i++) tone(i % 2 ? 260 : 390, .2, { type:'triangle', vol:.045, delay:i*.15, slide:i % 2 ? 1.5 : .67 }); },
   whoosh2: () => hiss(.4, { f:600, to:2400, vol:.18, att:.03 }),
   whirl: () => { hiss(1.5, { f:900, to:1600, vol:.14, type:'bandpass', q:2, att:.1 }); tone(180, 1.4, { type:'triangle', vol:.05, slide:1.6 }); },
+  yip: () => { yell({ f0:900, f1:620, dur:.12, v:'ie', vol:.35, size:1.4 }); yell({ f0:950, f1:600, dur:.1, v:'ie', vol:.28, size:1.4, delay:.15 }); },   // a fox yelp
+  growl: () => { yell({ f0:85, f1:80, dur:.5, v:'o', vol:.35, wob:22, vib:.12, size:.9 }); hiss(.5, { f:300, vol:.06, type:'lowpass' }); },
+  arman_yell: () => { yell({ f0:95, mid:130, f1:75, dur:1.3, v:'aa', vol:.75, size:.85, h:900, wob:5, vib:.05 });   // Arman: a huge "RRAAAAAH!"
+    yell({ f0:190, mid:260, f1:150, dur:1.2, v:'ao', vol:.25, size:.9, delay:.05 }); hiss(1.2, { f:260, to:120, vol:.18, type:'lowpass', att:.05 }); tone(55, 1.3, { type:'sine', vol:.25, slide:.7 }); },
   ko: () => { tone(520, 1.5, { type:'triangle', vol:.12, slide:.18, att:.02 }); tone(390, 1.5, { type:'sine', vol:.08, slide:.2, delay:.12 }); },
 };
 function sfx(n) { if (AU.c && !AU.muted) try { SFX[n](); } catch (e) {} }
@@ -2076,13 +2158,13 @@ function sfx(n) { if (AU.c && !AU.muted) try { SFX[n](); } catch (e) {} }
    Each song has chords (one per bar), a melody (8 notes per bar; "-" holds the note, "." rests), a bass pattern
    (semitones above the chord's root, 8 per bar) and drum patterns (16 steps per bar: x hit, o soft hit). */
 const SONGS = {
-  town: { bpm:118, swing:.1, lead:'square', vol:{ lead:.05, bass:.09, pad:.025, kick:.32, snare:.09, hat:.03 },
-    chords:'C Am F G C Am F G F G Em Am F G C C',
-    mel:['e5 - g5 . a5 g5 e5 -', 'c5 - e5 . d5 c5 a4 -', 'f5 - e5 . d5 - c5 .', 'd5 - - . g4 a4 b4 .',
-         'e5 - g5 . a5 g5 e5 -', 'c5 - e5 . g5 - a5 .', 'c6 - b5 . a5 - g5 .', 'g5 - - - - . . .',
-         'a5 - a5 g5 f5 - e5 .', 'd5 - d5 e5 f5 - g5 .', 'g5 - e5 . b4 - e5 .', 'c5 - - . e5 . a5 .',
-         'a5 - c6 - a5 . f5 .', 'g5 - b5 - d6 . b5 .', 'c6 - - - g5 . e5 .', 'c5 - - - - . . .'],
-    bass:'0 . 12 0 . 0 12 7', kick:'x.......x.x.....', snare:'....x.......x...', hat:'x.x.x.x.x.x.x.xo' },
+  town: { bpm:100, swing:.18, lead:'triangle', vol:{ lead:.085, bass:.12, pad:.03, arp:.02, kick:.36, snare:.12, hat:.035 },   // a laid-back, swung neighborhood groove
+    chords:'G F C G G F C D Em C G D Em C D D',
+    mel:['d5 . b4 d5 . g5 - .', 'f5 - e5 . c5 . a4 .', 'g4 . c5 e5 . g5 - e5', 'd5 - - . b4 . g4 .',
+         'd5 . b4 d5 . g5 - a5', 'f5 - a5 . f5 . c5 .', 'e5 . g5 . c6 - b5 .', 'a5 - - - f#5 . d5 .',
+         'e5 . g5 . b5 - a5 g5', 'e5 - - . c5 . e5 .', 'd5 . g5 . b5 - a5 g5', 'a5 - - . f#5 . a4 .',
+         'g5 . e5 . b4 . e5 g5', 'a5 - g5 . e5 . c5 .', 'd5 . f#5 . a5 . c6 .', 'b5 - a5 - f#5 - . .'],
+    bass:'0 . . 0 7 . 12 7', kick:'x.....x...x.....', snare:'....x.......x..o', hat:'x.xox.xox.xox.xo', arp:true },
   cave: { bpm:84, swing:0, lead:'triangle', dark:true, vol:{ lead:.07, bass:.12, pad:.03, arp:.035, kick:.3, hat:.012 },
     chords:'Am Am F F Dm Dm E E',
     mel:['a4 - - - c5 - b4 -', '. . . . e4 - - -', 'a4 - - - c5 - e5 -', 'd5 - - - - . . .',
@@ -2263,6 +2345,9 @@ let last = performance.now(), uiKey = '';
 function frame(now, manual) {
   const dt = Math.max(0, Math.min(.05, (now - last)/1000)); last = Math.max(last, now);
   if (focus && (focus.t -= dt) <= 0) focus = null;
+  if (arman && arman.rise > 0) { arman.rise -= dt; const p = Math.min(1, 1 - arman.rise / RISE);
+    arman.look.size = 2.2 + 1.7 * Math.sin(Math.min(1, p / .7) * Math.PI / 2) * (p < .75 ? 1 : 1 - (p - .75) / .25);   // towers up fast, holds, then shrinks back
+    if (p < .6) shake = Math.max(shake, .12); if (arman.rise <= 0) arman.look.size = 2.2; }
   if (fade > 0) fade -= dt;
   if (state === 'intro') { introT += dt; if (introT >= INTRO_HOLD + INTRO_DROP) beginPlay(); }
   const gdt = focus ? dt * .12 : dt;   // slow motion during the focus moment
@@ -2283,8 +2368,8 @@ window.G = { collides, get K() { return K; }, get enemies() { return enemies; },
   start: startGame, snapCam, trees: () => trees.length, bounds: { X0, Y0, X1, Y1 }, shoot, hop, shortcut, get focus() { return focus; },
   get q() { return q; }, get inside() { return inside; }, get arman() { return arman; }, enterLevel, leaveLevel, step, DOOR, RED_TREE, GATES,
   get hearts() { return hearts; }, set hearts(v) { hearts = v; }, get zoom() { return curZ; }, get deer() { return deer; }, POLE, get fishLog() { return fishLog; },
-  renderSound, get snakes() { return snakes; }, get traps() { return traps; }, get potions() { return potions; }, CAPSULE, get ko() { return ko; }, endGame,
-  get elapsed() { return elapsed; }, set elapsed(v) { elapsed = v; }, set name(v) { playerName = v; }, get state() { return state; }, ranking,
+  renderSound, get snakes() { return snakes; }, get foxes() { return foxes; }, get traps() { return traps; }, get potions() { return potions; }, CAPSULE, get ko() { return ko; }, endGame,
+  keys, MODES, get clods() { return clods; }, get elapsed() { return elapsed; }, set elapsed(v) { elapsed = v; }, set name(v) { playerName = v; }, get state() { return state; }, ranking,
   tick(n = 1) { for (let i = 0; i < n; i++) { last = performance.now() - 1000/60; frame(performance.now(), true); } } };   // test hook: run frames by hand
 })();
 </script>
