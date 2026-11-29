@@ -376,9 +376,10 @@ function cleared(x, y) {
   for (let i = 0; i < shortcut.length - 1; i++) { const [a, b] = [shortcut[i], shortcut[i+1]], L = Math.hypot(b[0]-a[0], b[1]-a[1]);
     for (let d = 30; d < L; d += 62) { const ux = (b[0]-a[0])/L, uy = (b[1]-a[1])/L; side = -side;
       trees.push(makeTree(a[0] + ux*d - uy*side*14, a[1] + uy*d + ux*side*14, 0, 28 + r()*6, r, true)); } } }
-{   // no trees growing in the backyard pools (their canopy can't hang over the water either)
+{   // no trees growing in the backyard pools or out of a roof (their canopy can't hang over the water or a house either)
+  const near = (t, p, pad, m) => Math.hypot(t.x - Math.max(p.x - pad, Math.min(t.x, p.x + p.w + pad)), t.y - Math.max(p.y - pad, Math.min(t.y, p.y + p.h + pad))) < m;
   for (let i = trees.length - 1; i >= 0; i--) { const t = trees[i];
-    if (pools.some(p => Math.hypot(t.x - Math.max(p.x - 5, Math.min(t.x, p.x + p.w + 5)), t.y - Math.max(p.y - 5, Math.min(t.y, p.y + p.h + 5))) < t.cr*.8 + 4)) trees.splice(i, 1); }
+    if (pools.some(p => near(t, p, 5, t.cr*.8 + 4)) || houses.some(h => near(t, h, 0, t.cr*.6))) trees.splice(i, 1); }
 }
 trees.sort((a, b) => a.y - b.y);
 const TG = 100, tgrid = new Map(), tkey = (gx, gy) => (gx + 500) * 2000 + (gy + 500);
