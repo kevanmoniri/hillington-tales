@@ -549,7 +549,7 @@ function drawMapLabels(z) {
   ctx.font = `600 ${fs}px system-ui,-apple-system,sans-serif`; ctx.textBaseline = 'middle';
   for (const [txt, x, y, a, col, align] of MAP_LABELS) { ctx.save(); ctx.translate(x, y); ctx.rotate(a);
     ctx.fillStyle = col; ctx.textAlign = align || 'center'; ctx.fillText(txt, 0, 0); ctx.restore(); }
-  pill(ctx, 'Home base', homeZone.x + homeZone.w - 72, homeZone.y + homeZone.h - 24, '#2f5fd0', fs);
+  if (adv !== 'brawl') pill(ctx, 'Home base', homeZone.x + homeZone.w - 72, homeZone.y + homeZone.h - 24, '#2f5fd0', fs);
 }
 function drawRoof(g, x, y, w, h) {
   const k = Math.min(h, w) / 2, my = y + h/2;
@@ -1364,6 +1364,11 @@ const FISH = {
   golden:    { len:34, w:12, sp:96, col:'#e3a72f', belly:'#f7d77a', band:'#d84a3a', gold:true },
   whiskers:  { len:96, w:30, sp:40, col:'#4f5a63', belly:'#b8bdc0', whiskers:true, spots:true },
   boot:      { len:34, w:20, sp:30, col:'#7a4a24', belly:'#7a4a24', boot:true },
+  koi:       { len:40, w:16, sp:58, col:'#f2f0ea', belly:'#ffffff', koi:true },
+  gar:       { len:70, w:9,  sp:70, col:'#7a8a5a', belly:'#d8dcb4', gar:true, spots:true },
+  zapper:    { len:72, w:9,  sp:60, col:'#2e3a4a', belly:'#f2d24a', zap:true },
+  crawdad:   { len:30, w:14, sp:40, col:'#c2452f', belly:'#c2452f', craw:true },
+  angel:     { len:30, w:26, sp:50, col:'#f2d24a', belly:'#ffffff', angel:true },
   bertha:    { len:96, w:30, sp:40, col:'#5d6b3a', belly:'#d9d39a', band:'#8a9a4a', spots:true },
 };
 const FISH_SCENE = { name:'Difficult Run', w:900, h:620, wall:34, sx:0, sw:0, dark:0, rects:[], fish:true };
@@ -1468,7 +1473,23 @@ function drawFish(f, t) {
     ctx.fillStyle = '#7a4a24'; ctx.beginPath(); ctx.roundRect(-16, -7, 22, 14, 4); ctx.fill(); ctx.beginPath(); ctx.moveTo(4, -7); ctx.quadraticCurveTo(20, -6, 18, 0); ctx.quadraticCurveTo(20, 6, 4, 7); ctx.fill();
     ctx.fillStyle = '#5a3418'; ctx.fillRect(-18, -8, 5, 16); ctx.strokeStyle = '#c9a26b'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-10, -4); ctx.quadraticCurveTo(-4, 0, -10, 4); ctx.stroke();
     ctx.restore(); if (f.state === 'bite') pill(ctx, '!', f.x, f.y - 26, '#d8453b', 14 / Math.min(1, curZ)); return; }
+  if (F.craw) {   // a crawdad: claws out front, a fanned tail
+    ctx.fillStyle = F.col; ctx.beginPath(); ctx.ellipse(0, 0, 12, 5.5, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-18, -6); ctx.lineTo(-18, 6); ctx.closePath(); ctx.fill();
+    for (const sg of [-1, 1]) { ctx.strokeStyle = F.col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(8, sg*3); ctx.lineTo(14, sg*8); ctx.stroke(); ctx.beginPath(); ctx.ellipse(17, sg*9, 4.5, 2.6, sg*.4, 0, 7); ctx.fill();
+      for (let i = 0; i < 3; i++) { ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-2 + i*4, sg*4); ctx.lineTo(-4 + i*4 + Math.sin(f.ph + i)*2, sg*9); ctx.stroke(); } }
+    ctx.restore(); if (f.state === 'bite') pill(ctx, '!', f.x, f.y - 26, '#d8453b', 14 / Math.min(1, curZ)); return; }
+  if (F.angel) {   // tall, striped, trailing fins
+    const wag = Math.sin(f.ph)*.3; ctx.fillStyle = '#e3b341'; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-16, -9 + wag*4); ctx.lineTo(-16, 9 + wag*4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = F.col; ctx.beginPath(); ctx.moveTo(14, 0); ctx.quadraticCurveTo(0, -24, -8, -16); ctx.lineTo(-8, 16); ctx.quadraticCurveTo(0, 24, 14, 0); ctx.fill();
+    ctx.strokeStyle = '#2f3a8a'; ctx.lineWidth = 2.5; for (const x of [-3, 5]) { ctx.beginPath(); ctx.moveTo(x, -14); ctx.lineTo(x, 14); ctx.stroke(); }
+    ctx.fillStyle = '#16181d'; ctx.beginPath(); ctx.arc(9, -2, 1.4, 0, 7); ctx.fill();
+    ctx.restore(); if (f.state === 'bite') pill(ctx, '!', f.x, f.y - 26, '#d8453b', 14 / Math.min(1, curZ)); return; }
   if (F.hump) { ctx.fillStyle = 'rgba(60,70,55,.5)'; ctx.beginPath(); ctx.ellipse(L2*.08, 0, L2*.26, W2*.42, 0, 0, 7); ctx.fill(); }
+  if (F.zap) {   // an electric eel: dark, a yellow stripe, little sparks
+    ctx.lineCap = 'round'; ctx.strokeStyle = F.col; ctx.lineWidth = W2; ctx.beginPath(); for (let i = 0; i <= 14; i++) { const x = L2/2 - i*L2/14, y = Math.sin(i*.55 - f.ph)*3.5*(i/14 + .3); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+    ctx.strokeStyle = F.belly; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#e8e0b0'; ctx.beginPath(); ctx.arc(L2/2 - 3, -1.5, 1.2, 0, 7); ctx.fill();
+    if (Math.sin(f.ph*3) > .4) { ctx.strokeStyle = '#fff59a'; ctx.lineWidth = 1.4; for (let k = 0; k < 3; k++) { const x = -L2/3 + k*L2/3; ctx.beginPath(); ctx.moveTo(x, -6); ctx.lineTo(x + 3, -11); ctx.lineTo(x - 1, -13); ctx.lineTo(x + 2, -18); ctx.stroke(); } }
+    ctx.restore(); if (f.state === 'bite') pill(ctx, '!', f.x, f.y - 26, '#d8453b', 14 / Math.min(1, curZ)); return; }
   if (f.type === 'eel') {
     ctx.lineCap = 'round'; ctx.strokeStyle = F.col; ctx.lineWidth = W2; ctx.beginPath();
     for (let i = 0; i <= 14; i++) { const x = L2/2 - i*L2/14, y = Math.sin(i*.55 - f.ph)*3.5*(i/14 + .3); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
@@ -1485,6 +1506,8 @@ function drawFish(f, t) {
     if (F.band) { ctx.fillStyle = F.band; ctx.globalAlpha = .75; ctx.beginPath(); ctx.ellipse(-L2*.02, 0, L2*.38, W2*.13, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
     if (F.stripes) { ctx.strokeStyle = 'rgba(40,45,55,.55)'; ctx.lineWidth = 1.2; for (const y of [-.3, -.15, .15, .3]) { ctx.beginPath(); ctx.moveTo(-L2*.34, y*W2); ctx.lineTo(L2*.3, y*W2); ctx.stroke(); } }
     if (F.hump) { ctx.fillStyle = 'rgba(60,70,55,.45)'; ctx.beginPath(); ctx.ellipse(L2*.06, 0, L2*.18, W2*.2, 0, 0, 7); ctx.fill(); }
+    if (F.koi) { ctx.fillStyle = '#e8622c'; for (const [x, y, r] of [[.2, -.1, .22], [-.12, .12, .18], [-.3, -.08, .12]]) { ctx.beginPath(); ctx.ellipse(x*L2, y*W2, r*L2, r*W2*1.6, 0, 0, 7); ctx.fill(); } ctx.fillStyle = '#1e1f24'; ctx.beginPath(); ctx.ellipse(0, .2*W2, .07*L2, .12*W2, 0, 0, 7); ctx.fill(); }
+    if (F.gar) { ctx.fillStyle = F.col; ctx.beginPath(); ctx.moveTo(L2/2 - 2, -2.5); ctx.lineTo(L2/2 + 18, -.8); ctx.lineTo(L2/2 + 18, .8); ctx.lineTo(L2/2 - 2, 2.5); ctx.fill(); }
     if (F.spots) { ctx.fillStyle = 'rgba(40,30,20,.5)'; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(-L2*.3 + i*L2*.11, (i % 2 ? -1 : 1)*W2*.18, 1.1, 0, 7); ctx.fill(); } }
     if (F.whiskers) { ctx.strokeStyle = 'rgba(30,24,18,.7)'; ctx.lineWidth = 1; for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(L2/2 - 2, sg*2); ctx.quadraticCurveTo(L2/2 + 6, sg*6, L2/2 + 4, sg*10); ctx.stroke(); } }
     ctx.fillStyle = '#16181d'; for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(L2/2 - 4, sg*W2*.28, 1.3, 0, 7); ctx.fill(); }
@@ -2596,6 +2619,13 @@ const SONGS = {
          'a5 . c6 . e6 - d6 c6', 'b5 - a5 . e5 - - .', 'g5 . b5 . e6 - d6 b5', 'b5 - - - g5 . e5 .',
          'c6 . b5 . a5 . g5 .', 'a5 - g5 . f#5 - d5 .', 'd#5 . f#5 . b5 . a5 .', 'b5 - f#5 - d#5 - b4 .'],
     bass:'0 0 12 0 7 0 12 0', kick:'x...x...x...x.x.', snare:'....x.......x...', hat:'xoxoxoxoxoxoxoxo' },
+  mall: { bpm:108, swing:.12, lead:'square', vol:{ lead:.032, bass:.12, pad:.035, arp:.025, kick:.3, snare:.1, hat:.03 },   // a cheesy shopping-mall synth groove
+    chords:'F F Dm Dm Bb Bb C C F F Dm Dm Bb C F F',
+    mel:['a5 - c6 . a5 . f5 .', 'g5 . a5 - - . . .', 'f5 - a5 . d6 . c6 a5', 'c6 - - - a5 . . .',
+         'd6 . c6 . bb5 . a5 .', 'g5 - f5 . d5 - - .', 'e5 . g5 . c6 - bb5 .', 'g5 - - - e5 . c5 .',
+         'a5 - c6 . a5 . f5 .', 'g5 . a5 - - . c6 .', 'd6 - c6 . a5 . f5 .', 'a5 - - - g5 . f5 .',
+         'd6 . f6 . d6 . bb5 .', 'c6 . e6 . g6 - e6 .', 'f6 - - . c6 . a5 .', 'f5 - - - . . . .'],
+    bass:'0 . 12 . 0 7 12 .', kick:'x.....x...x.....', snare:'....x.......x...', hat:'x.xox.xox.xox.xo', arp:true },
   creek: { bpm:92, swing:.16, lead:'triangle', vol:{ lead:.07, bass:.08, pad:.03, arp:.03, kick:.18, hat:.018 },
     chords:'G Em C D G Em C D',
     mel:['b4 - d5 - g5 - - .', 'e5 - d5 - b4 - - .', 'c5 - e5 - g5 - e5 .', 'd5 - - - - . . .',
@@ -2631,7 +2661,7 @@ function drum(kind, t, vol) {
 }
 function musicTick() {
   if (!AU.c || AU.muted || (AU.level === 'sfx' && !AU.force)) { AU.mood = null; if (AU.mus) AU.mus.gain.value = .0001; return; }
-  const want = AU.force || (state === 'play' || state === 'intro' ? adv === 'hill' ? 'sled' : adv === 'brawl' ? (GB && GB.boss && GB.boss.some(e => !e.dead) ? 'chase' : 'brawl') : (inside ? (inside.fish ? 'creek' : 'cave') : (K.hasBat || FIGHT.includes(arman.mode)) ? 'chase' : 'town') : null);
+  const want = AU.force || (state === 'play' || state === 'intro' ? adv === 'hill' ? 'sled' : adv === 'brawl' ? (GB && GB.side ? (GB.sv.boss && !GB.sv.boss.dead ? 'chase' : 'mall') : GB && GB.boss && GB.boss.some(e => !e.dead) ? 'chase' : 'brawl') : (inside ? (inside.fish ? 'creek' : 'cave') : (K.hasBat || FIGHT.includes(arman.mode)) ? 'chase' : 'town') : null);
   if (want !== AU.mood) { AU.mood = want; AU.step = 0; AU.next = AU.c.currentTime + .1;
     AU.mus.gain.cancelScheduledValues(AU.c.currentTime); AU.mus.gain.setValueAtTime(.0001, AU.c.currentTime); AU.mus.gain.exponentialRampToValueAtTime(.3, AU.c.currentTime + .6); }   // fade the new song in
   if (!want) return;
@@ -3957,8 +3987,9 @@ const svSpot = () => K.x;   // (kept simple: the side view has no walls)
 function svShot() {
   const P = K, W = WEAPONS[P.wl], V = svView(); if (P.fireT > 0 || P.hurtT > 0 || GB.clearT > 0) return;
   P.fireT = W.gap; P.shootT = .14; const jit = W.auto && !W.big;
-  const low = P.h <= 0 && GB.sv.foes.some(e => e.low && !e.dead && (e.x - P.x)*P.face > 0 && (e.x - P.x)*P.face < 380 && Math.abs(e.z - P.z) < 24);   // aim down at a raccoon
-  GB.sv.shots.push({ x:P.x + P.face*34, z:P.z + (jit ? (Math.random() - .5)*4 : 0), h:low ? 16 : P.h + 57 + (jit ? (Math.random() - .5)*7 : 0), vx:P.face*W.speed, dmg:W.dmg, big:!!W.big, left:W.big ? 6 : 1, hit:new Set() });
+  const low = P.h <= 0 && GB.sv.foes.filter(e => e.low && !e.dead && (e.x - P.x)*P.face > 20 && (e.x - P.x)*P.face < 420 && Math.abs(e.z - P.z) < 34).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x))[0];   // a raccoon ahead: angle the shot down at it
+  const dropT = low ? Math.max(.08, (Math.abs(low.x - P.x) - 34)/W.speed) : 0;
+  GB.sv.shots.push({ x:P.x + P.face*34, z:low ? P.z + (low.z - P.z)*.9 : P.z + (jit ? (Math.random() - .5)*4 : 0), vz:low ? (low.z - P.z)*.1/dropT : 0, vhh:low ? (14 - (P.h + 57))/dropT : 0, h:P.h + 57 + (jit && !low ? (Math.random() - .5)*7 : 0), vx:P.face*W.speed, dmg:W.dmg, big:!!W.big, left:W.big ? 6 : 1, hit:new Set() });
   GB.sn = (GB.sn || 0) + 1; if (!W.auto || GB.sn % 2) sfx(W.big ? 'splash' : 'shoot');
 }
 function svJump() { const P = K; if (P.hurtT > 0) return;
@@ -4067,7 +4098,7 @@ function svUpdate(dt) {
       e.x = Math.max(sv.camX + 30, Math.min(sv.camX + V.play - 30, e.x)); }
     e.z = Math.max(0, Math.min(MALL.LANE, e.z)); }
   // water
-  for (let i = sv.shots.length - 1; i >= 0; i--) { const s = sv.shots[i]; s.x += s.vx*dt; let gone = s.x < sv.camX - 40 || s.x > sv.camX + V.w + 40;
+  for (let i = sv.shots.length - 1; i >= 0; i--) { const s = sv.shots[i]; s.x += s.vx*dt; if (s.vhh) { s.h = Math.max(12, s.h + s.vhh*dt); s.z += (s.vz || 0)*dt; } let gone = s.x < sv.camX - 40 || s.x > sv.camX + V.w + 40;
     for (const e of sv.foes) { if (gone || e.dead || e.state === 'warn' || s.hit.has(e)) continue; const top = 96*(e.k || 1), w = e.kind === 'cart' ? 30 : e.kind === 'sun' ? 60 : e.boss ? 26 : 18;
       if (Math.abs(e.x - s.x) < w + (s.big ? 10 : 4) && Math.abs(e.z - s.z) < (e.kind === 'sun' ? 44 : s.big ? 26 : 18) && s.h > e.h - 6 && s.h < e.h + top + 6) { s.hit.add(e);
         if (e.shield && Math.sign(s.vx) === -e.face && !s.big) { sfx('block'); gone = true; continue; } if (s.big && e.shield) { e.shield = false; sfx('block'); }
@@ -4234,6 +4265,9 @@ function svDraw(dt) {
   for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   for (const e of sv.foes) if (e.state === 'warn') { const y = V.oy + (MALL.G + e.z - 40)*V.s, x = e.side > 0 ? vw - 34 : 34; ctx.fillStyle = '#d8453b'; ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '800 20px system-ui,-apple-system,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', x, y + 1); }
+  if (sv.lock && !sv.exit && state === 'play') { const x = V.play*V.s, t2 = performance.now()/1000, g = ctx.createLinearGradient(x - 40, 0, x, 0);   // the screen is held until this wave is down: show the edge
+    g.addColorStop(0, 'rgba(216,69,59,0)'); g.addColorStop(1, `rgba(216,69,59,${.28 + Math.sin(t2*4)*.08})`); ctx.fillStyle = g; ctx.fillRect(x - 40, V.oy + 340*V.s, 40, 220*V.s);
+    ctx.strokeStyle = 'rgba(216,69,59,.7)'; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(x - 2, V.oy + 340*V.s); ctx.lineTo(x - 2, V.oy + 560*V.s); ctx.stroke(); ctx.setLineDash([]); }
   if (!sv.lock && state === 'play') { const x = V.play*V.s - 100, y = V.oy + 300*V.s; ctx.fillStyle = '#16181d'; ctx.beginPath(); ctx.roundRect(x - 36, y - 20, 84, 40, 20); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '800 18px system-ui,-apple-system,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Go →', x + 6, y + 1); }
 }
 function svOverlay() {
@@ -4255,9 +4289,9 @@ const RIVER = { len:6400, cur:150 };
 const rvX = y => 600 + Math.sin(y/520)*170 + Math.sin(y/210)*40;   // the middle of the river
 const rvW = y => 205 + Math.sin(y/700)*35;   // half its width
 const rvRapid = y => GB.rv.rapids.some(([a, b]) => y > a && y < b);
-const RFISH = { rainbow:30, channelcat:22, striper:22, chub:16, golden:5, boot:5 };   // what bites in the Colorado, and how often
-const RFISH_NAME = { rainbow:'Rainbow trout', channelcat:'Channel catfish', striper:'Striped bass', chub:'Humpback chub', golden:'Golden trout', whiskers:'Old Whiskers', boot:'A cowboy boot' };
-const RFISH_LEN = { rainbow:[11, 19], channelcat:[16, 28], striper:[14, 24], chub:[9, 15], golden:[10, 16], whiskers:[52, 61], boot:[10, 10] };
+const RFISH = { rainbow:20, channelcat:15, striper:13, chub:10, koi:9, gar:9, zapper:7, angel:6, crawdad:5, golden:4, boot:2 };   // what bites in the Colorado, and how often
+const RFISH_NAME = { koi:'Ghost koi', gar:'Longnose gar', zapper:'Electric eel', crawdad:'A crawdad', angel:'Canyon angelfish', rainbow:'Rainbow trout', channelcat:'Channel catfish', striper:'Striped bass', chub:'Humpback chub', golden:'Golden trout', whiskers:'Old Whiskers', boot:'A cowboy boot' };
+const RFISH_LEN = { koi:[14, 24], gar:[30, 44], zapper:[36, 52], crawdad:[4, 6], angel:[6, 9], rainbow:[11, 19], channelcat:[16, 28], striper:[14, 24], chub:[9, 15], golden:[10, 16], whiskers:[52, 61], boot:[10, 10] };
 function rvPick() { let r = Math.random()*100; for (const [k, w] of Object.entries(RFISH)) if ((r -= w) <= 0) return k; return 'rainbow'; }
 const azLook = (L, i) => ({ ...L, hat:'cowboy', hatCol:['#8a5a2b', '#5a3a1f', '#c9a26b', '#2f2a26'][i % 4], band:'#d8453b' });
 
@@ -4402,7 +4436,7 @@ function rvFishPress() {   // Fire: cast, then hook a biting fish (holding Fire 
   if (L.hook !== 'water') return;
   const f = L.fishes.find(f => f.state === 'bite');
   if (!f) { for (const g of L.fishes) if (dist(g, H) < 130) { g.state = 'flee'; g.t = 1.6; } sfx('block'); L.hook = 'back'; L.fly = { t:0, max:.35, x0:H.x, y0:H.y, x1:tip.x, y1:tip.y + 18 }; brSay('Too soon. Wait for the !', 1.4); return; }
-  Object.assign(f, { state:'fight', p:0, sx:f.x, sy:f.y, pull:false, pt:1.1, hooked:.7, strong:{ whiskers:1.7, golden:1.3, channelcat:1.15, striper:1.15, boot:.6 }[f.type] || 1 });
+  Object.assign(f, { state:'fight', p:0, sx:f.x, sy:f.y, pull:false, pt:1.1, hooked:.7, strong:{ whiskers:1.7, golden:1.3, zapper:1.35, gar:1.25, channelcat:1.15, striper:1.15, koi:1.1, boot:.6, crawdad:.6 }[f.type] || 1 });
   L.tension = 0; sfx('bite'); shake = .15; lastShown = '';
 }
 function rvFishUpdate(dt) {
@@ -4439,11 +4473,29 @@ function rvLand(type) {   // a catch: a card with the fish on it
   rv.fishLog.push(type); const before = hearts;
   if (type === 'golden' || type === 'whiskers') hearts = maxHearts; else if (type !== 'boot') hearts = Math.min(maxHearts, hearts + 1);
   const healed = hearts - before;
-  rv.card = { type, inch, isNew, t:3, max:3, sub:type === 'boot' ? 'Somebody lost a boot.' : `${inch} inches${healed > 1 ? ' · full hearts' : healed ? ' · +1 heart' : ''}` };
+  rv.card = { type, inch, isNew, t:3, max:3, sub:type === 'boot' ? 'Somebody lost a boot.' : type === 'crawdad' ? 'It pinched the line all the way in.' : `${inch} inches${healed > 1 ? ' · full hearts' : healed ? ' · +1 heart' : ''}` };
   if (type === 'boot') { sfx('bonk'); GB.shout = { txt:'…a boot?', t:1.4 }; }
+  else if (type === 'crawdad') { sfx('snap'); GB.shout = { txt:'Pinch!', t:1.2 }; }
+  else if (type === 'zapper') { sfx('laser'); shake = .25; GB.shout = { txt:'Zap!', t:1.4 }; }
   else if (type === 'golden' || type === 'whiskers') { sfx('win'); sfx('yeehaw'); GB.shout = { txt:type === 'golden' ? 'Legendary!' : 'Old Whiskers!', t:1.8 }; shake = .3; }
   else { sfx('item'); if (isNew) GB.shout = { txt:'New fish!', t:1.2 }; }
   lastShown = '';
+}
+function rvDeco(L, t) {   // the riverbed: swaying weeds, a treasure chest, a wagon wheel, a turtle cruising past
+  if (!L.deco) { const r = mulberry32(5), W = L.w, H = L.h; L.deco = { weeds:Array.from({ length:Math.round(W/60) }, () => ({ x:40 + r()*(W - 80), y:60 + r()*(H - 160), h:30 + r()*40, ph:r()*6 })),
+    chest:{ x:W*.78, y:H*.3 }, wheel:{ x:W*.2, y:H*.62 }, turtle:{ x:-60, y:H*.45, t:4 } }; }
+  const D = L.deco;
+  for (const w of D.weeds) { ctx.strokeStyle = 'rgba(90,150,90,.75)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(w.x + k*4, w.y);
+    ctx.quadraticCurveTo(w.x + k*6 + Math.sin(t*1.5 + w.ph + k)*10, w.y - w.h*.5, w.x + k*4 + Math.sin(t*1.5 + w.ph + k)*16, w.y - w.h); ctx.stroke(); } }
+  const C = D.chest; ctx.fillStyle = 'rgba(10,30,30,.3)'; ctx.fillRect(C.x - 20, C.y - 8, 46, 26); ctx.fillStyle = '#7a4a24'; ctx.fillRect(C.x - 24, C.y - 14, 46, 26); ctx.fillStyle = '#9a6034'; ctx.beginPath(); ctx.ellipse(C.x - 1, C.y - 14, 23, 9, 0, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#e3b341'; ctx.fillRect(C.x - 4, C.y - 12, 6, 8); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(C.x - 18 + i*11, C.y - 16 + Math.sin(i)*2, 3, 0, 7); ctx.fill(); }
+  if (Math.random() < .05) parts.push({ x:C.x + (Math.random() - .5)*20, y:C.y - 20, vx:0, vy:-20, life:1.5, max:1.5, color:'rgba(230,245,255,.6)', size:2 + Math.random()*2, fish:true });
+  const Wh = D.wheel; ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(Wh.x, Wh.y, 30, 18, .3, 0, 7); ctx.stroke(); ctx.lineWidth = 3; for (let i = 0; i < 6; i++) { const a = i/6*Math.PI; ctx.beginPath(); ctx.moveTo(Wh.x - Math.cos(a)*28, Wh.y - Math.sin(a)*16); ctx.lineTo(Wh.x + Math.cos(a)*28, Wh.y + Math.sin(a)*16); ctx.stroke(); }
+  const T = D.turtle; T.t -= 1/60; if (T.t <= 0) { T.x += 40/60; if (T.x > L.w + 80) { T.x = -60; T.t = 6 + Math.random()*6; T.y = L.h*(.25 + Math.random()*.4); } }
+  if (T.x > -50) { const fl = Math.sin(t*4)*.5; ctx.save(); ctx.translate(T.x, T.y); ctx.fillStyle = 'rgba(10,30,30,.25)'; ctx.beginPath(); ctx.ellipse(8, 10, 22, 16, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#8aa070'; for (const [x, y, a] of [[12, -14, -.6 + fl], [12, 14, .6 - fl], [-12, -12, -2.4 - fl*.5], [-12, 12, 2.4 + fl*.5]]) { ctx.beginPath(); ctx.ellipse(x, y, 10, 4, a, 0, 7); ctx.fill(); }
+    ctx.beginPath(); ctx.ellipse(24, 0, 7, 6, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#5a6b3a'; ctx.beginPath(); ctx.ellipse(0, 0, 20, 16, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(30,40,20,.5)'; ctx.lineWidth = 1.5; for (let i = 0; i < 6; i++) { const a = i/6*Math.PI*2; ctx.beginPath(); ctx.moveTo(Math.cos(a)*6, Math.sin(a)*5); ctx.lineTo(Math.cos(a)*18, Math.sin(a)*14); ctx.stroke(); } ctx.restore(); }
 }
 function rvFishBG(W, H) {   // under the Colorado: green water over red sand and river stones
   const S = 2, B = 34, c = document.createElement('canvas'); c.width = W*S; c.height = H*S; const g = c.getContext('2d'); g.scale(S, S); const r = mulberry32(81);
@@ -4580,6 +4632,7 @@ function rvFishDraw(t) {   // the fishing scene, fit to the screen below the top
   ctx.save(); ctx.globalAlpha = .08; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
   for (let i = 0; i < L.h/68; i++) { const y0 = L.wall + 30 + i*62; ctx.beginPath(); for (let x = L.wall; x <= L.w - L.wall; x += 20) { const y = y0 + Math.sin(x/60 + t*1.6 + i)*9; x === L.wall ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); }
   ctx.restore();
+  rvDeco(L, t);
   for (const f of [...L.fishes].sort((a, b) => a.y - b.y)) drawFish(f, t);
   const kx = L.w/2, ky = L.h - 14, tipx = kx + 8, tipy = ky - 46, fight = L.fishes.find(f => f.state === 'fight'), taut = fight && reelHeld;
   ctx.strokeStyle = taut && L.tension > .7 ? 'rgba(255,190,180,.95)' : 'rgba(255,255,255,.85)'; ctx.lineWidth = taut ? 1.8 : 1.2; ctx.beginPath(); ctx.moveTo(tipx, tipy);
@@ -4615,6 +4668,12 @@ function rvCardDraw(t) {   // the catch card
 /* ---------- Graham the Great: little animals between the fights, and five secrets ---------- */
 const CRIT = { home:['raccoon', 'squirrel', 'bunny', 'raccoon'], az:['jackrabbit', 'lizard', 'quail', 'tortoise', 'lizard'] };
 const CRIT_SP = { raccoon:95, squirrel:210, bunny:190, jackrabbit:270, lizard:250, quail:120, tortoise:18, jackalope:300 };
+function critHit(c, a) {
+  c.hit = true; c.mode = 'flee'; c.t = 2.2; c.face = a + (Math.random() - .5)*.6; burst(c.x, c.y - 4, '#bfe3fa', 10, 110); sfx('yip'); addMeter(.12);
+  const r = Math.random(), kind = c.kind === 'tortoise' ? 'heart' : r < .6 ? 'balloon1' : r < .78 ? 'heart' : null;
+  if (kind) GB.drops.push({ kind, x:c.x, y:c.y, h:16 });
+  if (c.kind === 'jackalope') egg('jackalope', 'A jackalope!', 'Half jackrabbit, half antelope. Nobody will believe you.');
+}
 function critTick(dt) {   // they wander, and scatter when Graham comes close
   const P = K, list = GB.crit, kinds = WORLD === AZ ? CRIT.az : CRIT.home;
   const spawn = (kind, x, y) => list.push({ kind, x, y, face:Math.random()*6.28, t:Math.random()*2, mode:'idle', walk:false, ph:Math.random()*6, n:kind === 'quail' ? 3 + Math.floor(Math.random()*3) : 0 });
@@ -4876,7 +4935,7 @@ const brawlBossLook = n => ({ ...badLook(ENEMY_DEFS.find(e => e.name === n)), si
 const ARENA = (name, x, y, spec, r = 300) => ({ name, x, y, spec, r });   // a fight: where, and who's in it (g henchman, t thrower, b bike, d shield, n snake, f fox or coyote, r the Big Kid, s scorpion)
 const STAGES = [
   { name:'Front Yard', sub:'Arman’s crew is up to something.', world:'home', start:[1110, 1395],
-    arenas:[ARENA('The front yard', 1150, 1460, 'g6 n1', 280)], caps:[[960, 1440, 'hose']], hydrants:[[1290, 1500]], moto:null, beam:[1580, 1550] },
+    arenas:[ARENA('The front yard', 1180, 1520, 'g6 n1', 280)], caps:[[960, 1440, 'hose']], hydrants:[[1290, 1500]], moto:null, beam:[1580, 1550] },
   { name:'Route 66', sub:'The beam dropped you in Arizona. Arman’s crew came too.', world:'az', start:[230, 1200], boss:'aryan', beamIn:true, door:[1750, 1066, 'mall', 'Mall door'],
     arenas:[ARENA('The saloon', 850, 800, 'g5 t2 d2'), ARENA('Cactus Flats', 330, 640, 'g4 s3 c1'), ARENA('The Lazy J Ranch', 1110, 1930, 'g5 f2 b3'), ARENA('The motel', 1650, 1200, 'boss', 320)],
     caps:[[420, 1160, 'balloon'], [850, 1010, 'mega'], [560, 700, 'balloon'], [980, 1650, 'heart'], [1450, 1110, 'balloon']], hydrants:[[560, 1290], [780, 930]], moto:[850, 1480] },
@@ -4899,7 +4958,7 @@ function loadStage(i) {
   const st = STAGES[i];
   WORLD = st.world === 'az' ? AZ : null;
   Object.assign(GB, { si:i, st, ai:0, lock:null, q:[], spawnT:0, foes:[], shots:[], eshots:[], bombs:[], drops:[], pals:[], boss:null, bossHits:0, clearT:0, pop:null, done:false,
-    beam:null, warp:0, cheer:0, hats:[], slow:0, rings:[], nums:[], ko:0, trans:null, door:null, arrive:st.beamIn ? { x:st.start[0], y:st.start[1], t:2.6 } : null, tumbles:[], tumT:3, runners:[], crit:[] });
+    beam:null, warp:0, cheer:0, hats:[], slow:0, rings:[], nums:[], ko:0, trans:null, door:null, calm:2.6, arrive:st.beamIn ? { x:st.start[0], y:st.start[1], t:2.6 } : null, tumbles:[], tumT:3, runners:[], crit:[] });
   GB.arenas = st.arenas.map(a => ({ ...a, cleared:false }));
   GB.caps = st.caps.map(([x, y, kind], k) => ({ x, y, kind, open:false, ph:k*1.7 })); GB.capsAll += GB.caps.length;
   GB.hyd = st.hydrants.map(([x, y]) => ({ x, y, open:0, used:false }));
@@ -4925,6 +4984,8 @@ function brawlAim() {   // a little help: point at the closest bad guy roughly i
   const P = K; let best = null, bd = .5;
   for (const e of GB.foes) { if (e.dead || e.state === 'warn' || e.hide || e.under) continue; const d = dist(e, P); if (d > 560) continue;
     const off = Math.abs(angDiff(Math.atan2(e.y - P.y, e.x - P.x), P.face)); if (off < bd) { bd = off; best = e; } }
+  if (!best && GB.crit) for (const c of GB.crit) { if (c.hit) continue; const d = Math.hypot(c.x - P.x, c.y - P.y); if (d > 420) continue;   // nobody to fight: help aim at a critter
+    const off = Math.abs(angDiff(Math.atan2(c.y - P.y, c.x - P.x), P.face)); if (off < bd) { bd = off; best = c; } }
   return best ? Math.atan2(best.y - P.y, best.x - P.x) : P.face;
 }
 function brawlShot() {
@@ -4997,8 +5058,8 @@ function makeFoe(kind, x, y) {
   if (kind !== 'snake' && kind !== 'fox' && kind !== 'scorp' && kind !== 'bike' && kind !== 'shield') e.look = azHat(e.look, GB.kidN);
   if (kind === 'snake') e.sp = 60; if (kind === 'fox') { e.sp = 210*pace.spd; e.mode = 'run'; if (WORLD === AZ) e.fur = '#b08d5e'; }
   if (kind === 'scorp') { e.sp = 120*pace.spd; e.hp = e.max = 1; }
-  if (kind === 'cactus') { Object.assign(e, { big:true, name:'Big Prickly', r:20, sp:55*pace.spd, cool:1.8, look:{ size:1.6 } }); e.hp = e.max = Math.round(16*pace.hp);
-    GB.banner = { name:'Big Prickly', sub:'An evil cactus. Jump over his needles.', t:2.8 }; sfx('growl'); }
+  if (kind === 'cactus') { Object.assign(e, { big:true, name:'Cole the Cactus', r:20, sp:55*pace.spd, cool:1.8, look:{ size:1.6 } }); e.hp = e.max = Math.round(16*pace.hp);
+    GB.banner = { name:'Cole the Cactus', sub:'An evil cactus. Jump over his needles.', t:2.8 }; sfx('growl'); }
   if (kind === 'bigfox') { Object.assign(e, { big:true, name:'Dusty the Bandit Fox', r:16, sp:150*pace.spd, cool:1.4, look:{ size:1.5 }, n:0 }); e.hp = e.max = Math.round(14*pace.hp);
     GB.banner = { name:'Dusty the Bandit Fox', sub:'Three claw dashes in a row. Jump them.', t:2.8 }; sfx('yip'); }
   if (kind === 'bike') { const a = Math.random()*Math.PI*2;   // a bike comes flying in, straight through where you're standing
@@ -5011,8 +5072,8 @@ function spawnBoss(A) {
     Object.assign(e, { boss:true, name:'Aryan', look:brawlBossLook('Aryan'), hp:Math.round(75*pace.hp), sp:150, cool:1.3, n:0 }); e.max = e.hp; GB.boss = [e];
     GB.banner = { name:'Aryan', sub:'Jump his slide tackle. Kicks and balloons knock him down.', t:3 }; sfx('tell_slide'); }
   else { const a = makeFoe('ellie', ...at(-.5)), b = makeFoe('baba', ...at(.5));
-    Object.assign(a, { boss:true, name:'Ellie', look:brawlBossLook('Ellie'), hp:Math.round(42*pace.hp), sp:150, cool:1.2 });
-    Object.assign(b, { boss:true, name:'Baba', look:brawlBossLook('Baba'), hp:Math.round(42*pace.hp), sp:120, cool:3 });
+    Object.assign(a, { boss:true, name:'Ellie', look:brawlBossLook('Ellie'), hp:Math.round(26*pace.hp), sp:150, cool:1.2 });
+    Object.assign(b, { boss:true, name:'Baba', look:brawlBossLook('Baba'), hp:Math.round(26*pace.hp), sp:120, cool:3 });
     a.max = a.hp; b.max = b.hp; GB.boss = [a, b];
     GB.banner = { name:'Ellie and Baba', sub:'Watch for Ellie’s landing ring. Stay clear of Baba’s whirlwind.', t:3 }; sfx('tell_flykick'); setTimeout(() => sfx('tell_whirl'), 400); }
 }
@@ -5073,6 +5134,7 @@ function updateBrawl(dt) {
   if (GB.raft) { rvUpdate(dt); return; }
 
   // Graham
+  if (collides(P.x, P.y, P.r - 2) && !(GB.warp > 0)) { const f = freeNear(P.x, P.y); P.x = f.x; P.y = f.y; }   // never wedged inside a wall, tree or cactus
   let [sx, sy] = steerIn(); const len = Math.hypot(sx, sy); if (len > 1) { sx /= len; sy /= len; }
   P.moving = len > .2 && P.hurtT <= 0;
   if (P.kb && (P.kb.t -= dt) > 0) slideMove(P, P.kb.vx, P.kb.vy, dt); else P.kb = null;
@@ -5111,7 +5173,8 @@ function updateBrawl(dt) {
 
   // arenas: walk in and a ring closes around you until everyone inside is down
   const A0 = nextArena();
-  if (!GB.lock && A0 && Math.hypot(P.x - A0.x, P.y - A0.y) < A0.r - 70) { GB.lock = A0; sfx('charge');
+  if (GB.calm > 0) GB.calm -= dt;   // a moment to read the stage title before anything starts
+  if (!GB.lock && A0 && !(GB.calm > 0) && Math.hypot(P.x - A0.x, P.y - A0.y) < A0.r - 70) { GB.lock = A0; sfx('charge');
     if (A0.spec === 'boss') spawnBoss(A0);
     else { GB.q = A0.spec.split(' ').flatMap(s => Array(+s.slice(1)).fill(s[0])).sort(() => Math.random() - .5); while (GB.q[0] === 'b' && GB.q.length > 1) GB.q.push(GB.q.shift()); GB.spawnT = .3;
       GB.banner = { name:A0.name, sub:'Here they come!', t:1.8 }; } lastShown = ''; }
@@ -5216,6 +5279,7 @@ function updateBrawl(dt) {
     for (const c of GB.caps) if (!gone && !c.open && Math.hypot(c.x - s.x, c.y - 26 - s.y) < 24) {   // a capsule pops open
       c.open = true; gone = true; sfx('pop'); sfx('item'); burst(c.x, c.y - 26, '#8fd0ff', 18, 140); const dr = { kind:c.kind, x:c.x, y:c.y, cap:true, h:26 }; GB.drops.push(dr);
       if (WORLD === AZ && Math.random() < .55) { const a = Math.random()*Math.PI*2; GB.runners.push({ x:c.x + Math.cos(a)*520, y:c.y + Math.sin(a)*520, r:8, face:a + Math.PI, tgt:dr, carry:null }); } }   // a roadrunner zips in for it
+    for (const c of GB.crit) if (!gone && !c.hit && Math.hypot(c.x - s.x, c.y - s.y) < 18) { gone = true; critHit(c, Math.atan2(s.vy, s.vx)); }
     if (GB.ufo && !GB.ufo.leave && !gone && Math.hypot(GB.ufo.x - s.x, GB.ufo.y - s.y) < 50) { gone = true; GB.ufo.leave = .01; sfx('laser'); egg('ufo', 'A UFO!', 'It dropped the cow and left in a hurry.'); }
     for (const w of GB.tumbles) if (!gone && Math.hypot(w.x - s.x, w.y - s.y) < w.r + 4) { w.dead = true; gone = true; burst(w.x, w.y, '#c9a66b', 14, 110); sfx('thud'); }
     for (const r of GB.runners) if (!gone && Math.hypot(r.x - s.x, r.y - s.y) < 16) { gone = true; burst(r.x, r.y, '#bfe3fa', 8, 80); sfx('yip');
@@ -5431,7 +5495,7 @@ function drawGraham(t) {   // Graham the Great: olive shirt, a red headband with
   if (P.ride) drawDirtBike(P.x, P.y, P.face, t, elapsed*8);
   if (P.kick > 0) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(P.x, P.y - lift, 28, P.kickDir - .9, P.kickDir + .9); ctx.stroke(); }
   const look = WORLD === AZ || GB.raft ? { ...GRAHAM_LOOK, hat:'cowboy', hatCol:'#b07a3a', band:'#c23b3b', headband:null } : GRAHAM_LOOK;   // out west, Graham gets a cowboy hat
-  drawBody({ ...P, face, moving:P.moving && !P.ride }, look, t, { name:elapsed < 3 ? 'Graham the Great' : null, pillBg:'#2f5fd0', lift, pose:P.kick > 0 ? 'kick' : GB.cheer > 0 ? 'up' : P.flip > 0 ? 'up' : 'aim',
+  drawBody({ ...P, face, moving:P.moving && !P.ride }, look, t, { name:null, pillBg:'#2f5fd0', lift, pose:P.kick > 0 ? 'kick' : GB.cheer > 0 ? 'up' : P.flip > 0 ? 'up' : 'aim',
     blaster:P.kick > 0 || P.flip > 0 || GB.cheer > 0 ? 0 : P.wl, tank:P.wl > 1 && !(P.kick > 0) ? (P.wl > 2 ? '#e08a2a' : '#3d8fd6') : null });
   ctx.globalAlpha = 1; ctx.restore();
   if (GB.pop) pill(ctx, GB.pop.txt, P.x, P.y - lift - 40, '#2f5fd0', 12 / Math.min(1, curZ));
