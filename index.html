@@ -3676,7 +3676,7 @@ const BR = { G:385, LANE:150, H:560, GRAV:1900 };   // G: where the far curb mee
 const WEAPONS = [null,
   { name:'Water blaster', gap:.09, speed:720, dmg:1, auto:false },
   { name:'Hose blaster', gap:.08, speed:800, dmg:1, auto:true },
-  { name:'Mega soaker', gap:.17, speed:640, dmg:3, auto:true, big:true } ];
+  { name:'Mega soaker', gap:.08, speed:760, dmg:2, auto:true, big:true } ];   // as fast as the hose, but bigger and it goes through a whole line
 // hearts, henchmen toughness and speed, time between their attacks, how many on screen at once
 const BRAWL_PACE = { easy:{ hearts:6, hp:1, spd:.9, gap:1.3, cap:6 }, medium:{ hearts:5, hp:1.3, spd:1, gap:1, cap:8 }, hard:{ hearts:4, hp:1.6, spd:1.12, gap:.8, cap:9 } };
 const BP = () => BRAWL_PACE[mode];
@@ -3723,7 +3723,10 @@ const brSay = (txt, t = 1.6) => { GB.pop = { txt, t }; };
 function brawlShot() {
   const P = GB.P, W = WEAPONS[P.wl]; if (P.fireT > 0 || P.hurtT > 0 || GB.clearT > 0) return;
   P.fireT = W.gap; P.shootT = .14; const jit = W.auto && !W.big;
-  GB.shots.push({ x:P.x + P.face*34, z:P.z + (jit ? (Math.random() - .5)*4 : 0), h:P.h + 57 + (jit ? (Math.random() - .5)*7 : 0), vx:P.face*W.speed, dmg:W.dmg, big:!!W.big, left:W.big ? 6 : 1, life:4, hit:new Set() });   // it keeps going until it hits someone or leaves the screen
+  // an animal on the ground in your lane, in front of you: aim the water down at it
+  const low = GB.foes.find(e => e.low && !e.dead && e.state !== 'warn' && Math.sign(e.x - P.x) === P.face && Math.abs(e.x - P.x) < 360 && Math.abs(e.z - P.z) < 22);
+  P.aimDown = low ? .2 : 0; const h0 = P.h + (low ? 44 : 57), vh = low ? (8 - h0) / (Math.max(30, Math.abs(low.x - P.x) - 30) / W.speed) : 0;
+  GB.shots.push({ x:P.x + P.face*34, z:P.z + (jit ? (Math.random() - .5)*4 : 0), h:h0 + (jit && !low ? (Math.random() - .5)*7 : 0), vh, vx:P.face*W.speed, dmg:W.dmg, big:!!W.big, left:W.big ? 6 : 1, life:4, hit:new Set() });   // it keeps going until it hits someone or leaves the screen
   GB.sn = (GB.sn || 0) + 1; if (!W.auto || GB.sn % 2) sfx(W.big ? 'splash' : 'shoot');
 }
 function brawlJump() {
@@ -3812,7 +3815,7 @@ function updateBrawl(dt) {
   if (GB.banner && (GB.banner.t -= dt) <= 0) GB.banner = null; if (GB.pop && (GB.pop.t -= dt) <= 0) GB.pop = null;
   if (GB.clearT > 0 && (GB.clearT -= dt) <= 0) { if (GB.si + 1 < STAGES.length) { loadStage(GB.si + 1); hearts = Math.min(maxHearts, hearts + 2); fade = .9; lastShown = ''; } else { brawlFinish(); return; } }
   if (!GB.done) elapsed += dt;
-  for (const k of ['inv', 'flip', 'kickCool', 'fireT', 'shootT', 'hurtT', 'comboT']) if (P[k] > 0) P[k] -= dt;
+  for (const k of ['inv', 'flip', 'kickCool', 'fireT', 'shootT', 'hurtT', 'comboT', 'aimDown']) if (P[k] > 0) P[k] -= dt;
   if (P.comboT <= 0) P.combo = 0;
 
   // Graham
@@ -3925,10 +3928,11 @@ function updateBrawl(dt) {
   }
 
   // water: Graham's shots
-  for (let i = GB.shots.length - 1; i >= 0; i--) { const s = GB.shots[i]; s.x += s.vx*dt; s.life -= dt; let gone = s.life <= 0 || s.x < GB.camX - 40 || s.x > GB.camX + V.w + 40;
+  for (let i = GB.shots.length - 1; i >= 0; i--) { const s = GB.shots[i]; s.x += s.vx*dt; s.h += (s.vh || 0)*dt; s.life -= dt; let gone = s.life <= 0 || s.x < GB.camX - 40 || s.x > GB.camX + V.w + 40;
+    if (s.h <= 0) { gone = true; burst(s.x, BR.G + s.z, '#bfe3fa', 6, 70); }   // aimed low: it splashes on the ground
     for (const e of GB.foes) { if (gone || e.dead || e.state === 'warn' || s.hit.has(e)) continue;
       const top = foeTop(e), w = e.kind === 'bike' ? 30 : e.boss || e.kind === 'bruiser' ? 26 : 18;
-      if (Math.abs(e.x - s.x) < w + (s.big ? 10 : 4) && Math.abs(e.z - s.z) < (s.big ? 26 : 18) && ((s.h > e.h - 6 && s.h < e.h + top + 6) || (e.low && s.h < 80))) {
+      if (Math.abs(e.x - s.x) < w + (s.big ? 10 : 4) && Math.abs(e.z - s.z) < (s.big ? 26 : 18) && s.h > e.h - 6 && s.h < e.h + top + 6) {
         s.hit.add(e);
         if (e.shield && Math.sign(s.vx) === -e.face && !s.big) { sfx('block'); burst(s.x, BR.G + s.z - s.h, '#dfe6ee', 6, 80); gone = true; continue; }   // the trash can lid blocks it
         if (s.big) breakShield(e);
@@ -4070,6 +4074,7 @@ function drawFighter(o, t) {
   else if (pose === 'punch') { frontHand = [32, -57]; frontElbow = [16, -58]; backHand = [-8, -46]; }
   else if (pose === 'wind') { frontHand = [-10, -52]; frontElbow = [-6, -46]; backHand = [10, -54]; }
   else if (pose === 'throw') { frontHand = [-12, -80]; frontElbow = [-6, -70]; }
+  else if ((pose === 'shoot' || o.blaster) && o.aimDown) { frontHand = [18, -36]; frontElbow = [9, -46]; backHand = [12, -38]; }
   else if (pose === 'shoot' || o.blaster) { frontHand = [20, -50]; frontElbow = [11, -50]; backHand = [14, -46]; }
   else if (pose === 'slide') { backHand = [-16, -40]; frontHand = [6, -60]; }
   else if (o.bike) { backHand = [18, -50]; frontHand = [20, -50]; }
@@ -4287,7 +4292,7 @@ function drawBrawl(dt) {
   ents.push({ z:P.z, f:() => {
     const air = brAir(P), pose = P.hurtT > 0 ? 'hurt' : P.flip > 0 ? 'flip' : P.kick > 0 ? (air ? 'dive' : 'kick') : air ? 'jump' : fired ? 'shoot' : Math.abs(P.vx) > 10 || Math.abs(steerIn()[1]) > .2 ? 'walk' : 'stand';
     if (P.ride) drawMoto(P.x, BR.G + P.z - P.h, P.face, P.walk*3, t, true);
-    drawFighter({ x:P.x, z:P.z, h:P.h, face:P.face, look:GRAHAM_LOOK, pose:P.ride ? (pose === 'hurt' ? 'hurt' : 'moto') : pose, walk:P.walk, noShadow:P.ride, spin:(1 - P.flip/.5)*Math.PI*2, blaster:pose === 'kick' || pose === 'dive' || pose === 'flip' ? 0 : blasterLv, fired, blink:P.inv > 0 && P.hurtT <= 0, k:1.04 }, t);
+    drawFighter({ x:P.x, z:P.z, h:P.h, face:P.face, look:GRAHAM_LOOK, pose:P.ride ? (pose === 'hurt' ? 'hurt' : 'moto') : pose, walk:P.walk, noShadow:P.ride, spin:(1 - P.flip/.5)*Math.PI*2, blaster:pose === 'kick' || pose === 'dive' || pose === 'flip' ? 0 : blasterLv, fired, aimDown:P.aimDown > 0, blink:P.inv > 0 && P.hurtT <= 0, k:1.04 }, t);
     if (GB.pop) pill(ctx, GB.pop.txt, P.x, BR.G + P.z - P.h - 128, '#2f5fd0', 12); } });
   for (const s of GB.shots) ents.push({ z:s.z, f:() => { const y = BR.G + s.z - s.h, d = Math.sign(s.vx);
     if (s.big) { ctx.fillStyle = 'rgba(95,176,230,.35)'; ctx.beginPath(); ctx.ellipse(s.x - d*14, y, 18, 8, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#4aa3e0'; ctx.beginPath(); ctx.arc(s.x, y, 10, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(s.x - 3, y - 3, 3.5, 0, 7); ctx.fill(); }
