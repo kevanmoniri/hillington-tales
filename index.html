@@ -2655,10 +2655,11 @@ function drawMini(t) {
 
 /* ---------- phone controls ----------
    A visible thumb pad sits bottom-left. Press its arrows or drag its knob; touching anywhere else on the left side
-   moves the pad under your thumb, and it follows if your thumb slides past its edge. Two fingers pinch to zoom. */
+   moves the pad under your thumb. If your thumb slides past its edge the pad follows a little way, never far from where
+   it started and never off the screen, and keeps steering toward your thumb. Two fingers pinch to zoom. */
 const isTouch = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches);
 if (isTouch) document.body.classList.add('touch');
-const stick = { id:null, ox:0, oy:0, x:0, y:0 }, JOY_R = 52;
+const stick = { id:null, ox:0, oy:0, sx:0, sy:0, x:0, y:0 }, JOY_R = 52, JOY_LEASH = 40, JOY_EDGE = 76;
 const joyHome = () => [Math.max(28 + 68, vw*.06 + 68), vh - Math.max(48, 48) - 68];   // resting spot, clear of the home bar
 function placeJoy(x, y) { const j = $('joy'); j.style.left = x + 'px'; j.style.top = y + 'px'; }
 function stickEnd() { stick.id = null; stick.x = stick.y = 0; $('knob').style.transform = ''; $('joy').classList.remove('on'); placeJoy(...joyHome()); }
@@ -2670,14 +2671,20 @@ cv.addEventListener('pointerdown', e => {
   audioStart(); try { cv.setPointerCapture(e.pointerId); } catch (err) {}
   if (stick.id === null && e.clientX < vw*.55) {
     const [hx, hy] = joyHome(), onPad = Math.hypot(e.clientX - hx, e.clientY - hy) < 90;
-    stick.id = e.pointerId; [stick.ox, stick.oy] = onPad ? [hx, hy] : [e.clientX, e.clientY];
+    stick.id = e.pointerId; [stick.ox, stick.oy] = onPad ? [hx, hy] : [Math.max(JOY_EDGE, Math.min(vw - JOY_EDGE, e.clientX)), Math.max(JOY_EDGE, Math.min(vh - JOY_EDGE, e.clientY))];
+    [stick.sx, stick.sy] = [stick.ox, stick.oy];
     placeJoy(stick.ox, stick.oy); $('joy').classList.add('on'); moveStick(e); return;
   }
   pinch.set(e.pointerId, [e.clientX, e.clientY]); if (pinch.size === 2) { const [a, b] = [...pinch.values()]; pinchD = Math.hypot(a[0]-b[0], a[1]-b[1]); }
 });
 function moveStick(e) {
-  let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy; const d = Math.hypot(dx, dy);
-  if (d > JOY_R) { stick.ox += dx * (1 - JOY_R/d); stick.oy += dy * (1 - JOY_R/d); placeJoy(stick.ox, stick.oy); dx *= JOY_R/d; dy *= JOY_R/d; }   // the pad follows your thumb
+  let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy, d = Math.hypot(dx, dy);
+  if (d > JOY_R) {   // the pad follows your thumb a little way: on a leash from where it started, and always fully on screen
+    let nx = stick.ox + dx*(1 - JOY_R/d), ny = stick.oy + dy*(1 - JOY_R/d);
+    const lx = nx - stick.sx, ly = ny - stick.sy, l = Math.hypot(lx, ly);
+    if (l > JOY_LEASH) { nx = stick.sx + lx*JOY_LEASH/l; ny = stick.sy + ly*JOY_LEASH/l; }
+    stick.ox = Math.max(JOY_EDGE, Math.min(vw - JOY_EDGE, nx)); stick.oy = Math.max(JOY_EDGE, Math.min(vh - JOY_EDGE, ny)); placeJoy(stick.ox, stick.oy);
+    dx = e.clientX - stick.ox; dy = e.clientY - stick.oy; d = Math.hypot(dx, dy); if (d > JOY_R) { dx *= JOY_R/d; dy *= JOY_R/d; } }   // still full tilt toward your thumb
   stick.x = dx/JOY_R; stick.y = dy/JOY_R; $('knob').style.transform = `translate(${dx}px,${dy}px)`;
 }
 cv.addEventListener('pointermove', e => {
