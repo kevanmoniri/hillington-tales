@@ -203,6 +203,53 @@
     #hud { min-width:0; padding:8px 12px; }
     #mini { width:118px; }
   }
+
+  /* the title screen: a dark game panel, an animated poster, then the setup */
+  #overlay.titlebg { background:rgba(10,12,18,.55); }
+  .card.title { scrollbar-color:#2b3140 transparent; scrollbar-width:thin; background:#12151c; color:#eef0f4; padding:0; width:min(780px,94vw); border-radius:20px; box-shadow:0 24px 70px rgba(0,0,0,.55); }
+  .card.title .poster-wrap { position:relative; }
+  .card.title canvas#poster { display:block; width:100%; height:260px; border-radius:20px 20px 0 0; }
+  .card.title .poster-text { padding:20px 32px 0; }
+  .card.title .brand { font:800 15px/1 system-ui,-apple-system,sans-serif; color:#ffd45c; letter-spacing:.2px; margin:0 0 8px; }
+  .card.title h1 { margin:0; font-size:40px; line-height:1.05; font-weight:850; letter-spacing:-1.2px; color:#fff; }
+  .card.title .story { margin:10px 0 0; max-width:560px; font-size:15px; line-height:1.45; color:#c9ced8; }
+  .card.title .body { padding:20px 32px 26px; }
+  .card.title .tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 0 20px; }
+  .card.title .tab { display:flex; align-items:center; gap:10px; background:#1b1f29; color:#c9ced8; border:1.5px solid #262b37; border-radius:14px; padding:8px 12px 8px 8px; text-align:left; font:600 14px system-ui,-apple-system,sans-serif; }
+  .card.title .tab:hover { background:#222734; color:#fff; }
+  .card.title .tab.on { border-color:#ffd45c; color:#fff; background:#20232c; }
+  .card.title .tab img { width:40px; height:40px; border-radius:9px; flex:none; }
+  .card.title .go-row { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+  .card.title .pname { color:#9aa1ad; font-weight:600; font-size:13px; flex:1 1 160px; max-width:220px; }
+  .card.title .pname input { background:#0c0e13; border-color:#2b3140; color:#fff; font-size:16px; padding:10px 12px; }
+  .card.title .pname input:focus { border-color:#ffd45c; }
+  .card.title .modes { display:flex; gap:3px; background:#0c0e13; border:1.5px solid #2b3140; border-radius:12px; padding:3px; margin:0; }
+  .card.title .modes button { background:transparent; color:#9aa1ad; padding:8px 14px; font-size:14px; border-radius:9px; }
+  .card.title .modes button:hover { color:#fff; background:#1b1f29; }
+  .card.title .modes button.on { background:#2b3140; color:#fff; }
+  .card.title button.play { margin-left:auto; background:#ffd45c; color:#16181d; font-size:17px; font-weight:800; padding:13px 30px; border-radius:12px; box-shadow:0 6px 20px rgba(255,212,92,.25); }
+  .card.title button.play:hover { background:#ffe07f; }
+  .card.title .cont-row { display:flex; gap:10px; margin-left:auto; }
+  .card.title button.quiet { background:#1b1f29; color:#c9ced8; padding:13px 18px; border-radius:12px; }
+  .card.title button.quiet:hover { background:#262b37; color:#fff; }
+  .card.title .links { display:flex; align-items:center; gap:6px; margin:18px 0 0; padding:14px 0 0; border-top:1px solid #222734; flex-wrap:wrap; }
+  .card.title .links .lnk { background:transparent; color:#c9ced8; padding:6px 10px; font-size:14px; border-radius:8px; }
+  .card.title .links .lnk:hover { background:#1b1f29; color:#fff; }
+  .card.title .sound { margin-left:auto; background:#0c0e13; border:1.5px solid #2b3140; }
+  .card.title .sound button { color:#9aa1ad; }
+  .card.title .sound button:hover { background:#1b1f29; color:#fff; }
+  .card.title .sound button.on { background:#2b3140; color:#fff; box-shadow:none; }
+  .card.title .cast { display:flex; gap:14px; overflow-x:auto; margin:18px -32px 0; padding:2px 32px 4px; scrollbar-width:none; }
+  .card.title .cast::-webkit-scrollbar { display:none; }
+  .card.title .cast figure { margin:0; flex:none; width:64px; text-align:center; }
+  .card.title .cast img { width:52px; height:52px; border-radius:50%; display:block; margin:0 auto 6px; box-shadow:0 0 0 2px #262b37; }
+  .card.title .cast figure.hero img { box-shadow:0 0 0 2px #ffd45c; }
+  .card.title .cast figcaption { font-size:12px; line-height:1.25; color:#9aa1ad; }
+  .card.title .cast figure.hero figcaption { color:#fff; font-weight:600; }
+  .card.title .cast .sep { flex:none; width:1px; background:#262b37; margin:6px 2px 22px; }
+  @media (max-width:640px) { .card.title canvas#poster { height:190px; } .card.title h1 { font-size:30px; } .card.title .poster-text { padding:16px 20px 0; }
+    .card.title .story { font-size:14px; } .card.title .body { padding:14px 20px 22px; } .card.title .tabs { gap:6px; } .card.title .tab { flex-direction:column; text-align:center; gap:6px; padding:8px 4px; font-size:13px; }
+    .card.title .pname { max-width:none; flex-basis:100%; } .card.title button.play { flex:1; } .card.title .cast { margin:16px -20px 0; padding:2px 20px 4px; } .card.title .sound { margin-left:0; } }
 </style>
 </head>
 <body>
@@ -781,7 +828,7 @@ function leaveLevel() {
 
 /* ---------- overlay / hud ---------- */
 const $ = id => document.getElementById(id);
-function showCard(html, wide = false) { $('card').innerHTML = html; $('card').classList.toggle('wide', wide); $('card').classList.remove('win');
+function showCard(html, wide = false) { $('card').innerHTML = html; $('card').classList.toggle('wide', wide); $('card').classList.remove('win', 'title'); $('overlay').classList.remove('titlebg'); $('card').scrollTop = 0;
   $('overlay').classList.remove('hidden'); $('hud').style.display = 'none'; $('zoom').style.display = 'none'; $('boss').style.display = 'none'; }
 /* start: a look at the whole neighborhood with signposts, then the camera drops down to Kevan */
 let introT = 0;
@@ -896,20 +943,23 @@ function titleCard() {
   const sv = adv === 'bat' ? readSave() : null; if (sv) mode = sv.mode;   // the mode buttons show the saved game's mode
   const who = (img, name, hero) => `<div class="who${hero ? ' hero' : ''}"><img src="${img}" alt=""><b>${name}</b></div>`;
   const hill = adv === 'hill', brawl = adv === 'brawl';
-  const good = brawl ? who(portrait({ shirt:GRAHAM_LOOK.shirt, hair:GRAHAM_LOOK.hair }), 'Graham the Great', 1) : hill ? [who(portrait(sledder(HILL_CREW[0]).look), 'You', 1), ...HILL_DOGS.map(d => who(dogPortrait(d), d.name))].join('')
-    : [who(portrait(KEVAN_LOOK), 'Kevan the Great', 1), ...ALLY_DEFS.map(a => who(portrait({ shirt:a.shirt, hair:a.hair }), a.name))].join('');
-  const bad = brawl ? [...['Aryan', 'Ellie', 'Baba'].map(n => who(portrait(badLook(ENEMY_DEFS.find(e => e.name === n)), true), n)), who(portrait(henchLook(1), true), 'Henchmen')].join('') : hill ? [who(armanPortrait(), 'Arman the T'), who(portrait(hillLook(BIG_BABA), true), BIG_BABA), ...['Ellie', 'Lainey', 'Aryan'].map(n => who(portrait(hillLook(n), true), n)), who(snowmanPortrait(), 'Mean Snowmen'), who(portrait(hillLook('Cole'), true), 'Cole')].join('') : ENEMY_DEFS.map(e => who(e.boss ? armanPortrait() : portrait(badLook(e), true), e.name)).join('');
-  const tile = k => `<button class="adv${k === adv ? ' on' : ''}" data-adv="${k}"><img src="${advArt(k)}" alt=""><span><b>${ADV[k].name}</b><small>${ADV[k].blurb}</small></span></button>`;
+  const P = brawl ? castPortraits() : null, fig = (img, name, hero) => `<figure class="${hero ? 'hero' : ''}"><img src="${img}" alt=""><figcaption>${name}</figcaption></figure>`;
+  const cast = brawl ? [fig(portrait({ shirt:GRAHAM_LOOK.shirt, hair:GRAHAM_LOOK.hair }), 'Graham the Great', 1), '<span class="sep"></span>',
+      ...['Aryan', 'Ellie', 'Baba'].map(n => fig(portrait(badLook(ENEMY_DEFS.find(e => e.name === n)), true), n)), fig(P.cole, 'Cole the Cactus'), fig(P.fox, 'Dusty the Bandit Fox'), fig(P.sun, 'Mr. Scorch'), fig(P.bertha, 'Big Bertha'), fig(P.arman, 'Arman the T')].join('')
+    : hill ? [fig(portrait(sledder(HILL_CREW[0]).look), 'You', 1), ...HILL_DOGS.map(d => fig(dogPortrait(d), d.name, 1)), '<span class="sep"></span>', fig(armanPortrait(), 'Arman the T'), fig(portrait(hillLook(BIG_BABA), true), BIG_BABA), ...['Ellie', 'Lainey', 'Aryan'].map(n => fig(portrait(hillLook(n), true), n)), fig(snowmanPortrait(), 'Mean Snowmen')].join('')
+    : [fig(portrait(KEVAN_LOOK), 'Kevan the Great', 1), ...ALLY_DEFS.map(a => fig(portrait({ shirt:a.shirt, hair:a.hair }), a.name)), '<span class="sep"></span>', ...ENEMY_DEFS.map(e => fig(e.boss ? armanPortrait() : portrait(badLook(e), true), e.name))].join('');
+  const tab = k => `<button class="tab adv${k === adv ? ' on' : ''}" data-adv="${k}"><img src="${advArt(k)}" alt="">${ADV[k].name}</button>`;
   const typed = $('pname') ? $('pname').value : playerName;
-  showCard(`<h1>Hillington Tales</h1>
-    <div class="advs" role="group" aria-label="Adventure">${tile('bat')}${tile('hill')}${tile('brawl')}</div>
-    <p>${brawl ? 'Arman’s crew jumped through a travel beam to Arizona. Chase them down Route 66 to the Grand Canyon.' : hill ? 'Christmas break. Arman the T and his crew want Dead Man’s Hill to themselves. Sled it anyway with Leroy and Ivy, then get home for Old Peking Express.' : 'Kevan the Great has to get Graham’s bat back from Arman the T.'}</p>
-    <div class="setup"><label class="pname"><span>Your name</span><input id="pname" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" value="${esc(typed)}"></label>
-    <div class="modes">${Object.entries(MODES).map(([k, v]) => `<button data-mode="${k}" class="${k === mode ? 'on' : ''}">${v.name}</button>`).join('')}</div></div>
-    <div class="soundrow"><span>Sound</span><div class="sound" role="group" aria-label="Sound">${Object.entries({ all:'Music and effects', sfx:'Effects only', off:'Off' }).map(([k, v]) => `<button data-s="${k}" class="${k === AU.level ? 'on' : ''}">${v}</button>`).join('')}</div></div>
-    <div class="row-btns start">${sv ? `<button id="cont">Continue · ${clock(sv.elapsed || 0)}</button><button id="go" class="ghost">New game</button>` : '<button id="go">Start</button>'}<button id="how" class="ghost">How to play</button><button id="lb" class="ghost">Leaderboard</button></div>
-    <div class="teams"><div><h2>Good guys</h2><div class="friends">${good}</div></div><div><h2>Bad guys</h2><div class="friends bad">${bad}</div></div></div>
-    `, true);
+  showCard(`<div class="poster-wrap"><canvas id="poster"></canvas></div><div class="poster-text"><div class="brand">Hillington Tales</div><h1>${ADV[adv].name}</h1>
+      <p class="story">${brawl ? 'Arman’s crew jumped through a travel beam to Arizona. Chase them down Route 66, through a haunted mall and down the Colorado River.' : hill ? 'Christmas break. Arman the T wants Dead Man’s Hill to himself. Sled it anyway with Leroy and Ivy.' : 'Arman the T took Graham’s bat. Kevan the Great is getting it back.'}</p></div>
+    <div class="body"><div class="tabs" role="group" aria-label="Adventure">${tab('bat')}${tab('hill')}${tab('brawl')}</div>
+    <div class="go-row"><label class="pname"><span>Your name</span><input id="pname" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" value="${esc(typed)}"></label>
+      <div class="modes" role="group" aria-label="Difficulty">${Object.entries(MODES).map(([k, v]) => `<button data-mode="${k}" class="${k === mode ? 'on' : ''}">${v.name}</button>`).join('')}</div>
+      ${sv ? `<div class="cont-row"><button id="go" class="quiet">New game</button><button id="cont" class="play">Continue · ${clock(sv.elapsed || 0)}</button></div>` : '<button id="go" class="play">Play</button>'}</div>
+    <div class="links"><button id="how" class="lnk">How to play</button><button id="lb" class="lnk">Leaderboard</button>
+      <div class="sound" role="group" aria-label="Sound">${Object.entries({ all:'Music', sfx:'Effects only', off:'Sound off' }).map(([k, v]) => `<button data-s="${k}" class="${k === AU.level ? 'on' : ''}">${v}</button>`).join('')}</div></div>
+    <div class="cast">${cast}</div></div>`, true);
+  $('card').classList.add('title'); $('overlay').classList.add('titlebg'); requestAnimationFrame(posterLoop);
   $('go').onclick = tryStart; if ($('cont')) $('cont').onclick = continueGame; $('lb').onclick = () => leaderboardCard(boardKey(), titleCard); $('how').onclick = () => howToCard(titleCard);
   document.querySelectorAll('.adv').forEach(b => b.onclick = () => { setAdv(b.dataset.adv); titleCard(); });
   document.querySelectorAll('.sound button').forEach(b => b.onclick = () => { audioStart(); setSound(b.dataset.s); if (b.dataset.s !== 'off') sfx('join'); });
@@ -942,7 +992,7 @@ function howToCard(back) {   // the story, then the controls; back: where "Back"
   const pts = brawl ? `
       <tr><td>Finish time<div class="sub">5 stars under ${clock(BRAWL_TIERS[0])}</div></td><td>up to 5</td></tr>
       <tr><td>Never knocked out</td><td>1</td></tr><tr><td>A 30-hit combo</td><td>1</td></tr><tr><td>Open every capsule</td><td>1</td></tr>
-      <tr><td>No hits from Aryan</td><td>1</td></tr><tr><td>No hits from Ellie and Baba</td><td>1</td></tr>
+      <tr><td>No hits from Aryan</td><td>1</td></tr><tr><td>No hits from Ellie and Baba</td><td>1</td></tr><tr><td>No hits from Arman the T</td><td>1</td></tr><tr><td>Catch a river fish</td><td>1</td></tr>
       <tr class="max"><td>Most you can get</td><td>${BRAWL_MAX}</td></tr>` : hill ? `
       <tr><td>Finish time<div class="sub">the clock starts on the sled. 5 stars under ${clockT(HILL_TIERS[0])}</div></td><td>up to 5</td></tr>
       <tr><td>Presents on the hill</td><td>1 per ${GIFTS_PER_STAR}, 2 in all</td></tr>
@@ -1779,17 +1829,19 @@ function drawCapsule(t) {   // a shiny brass time capsule poking out of the grou
 }
 
 /* ---------- arrow at the screen edge pointing to an off-screen boss ---------- */
-function edgeArrow(sx, sy, t) {
-  const top = Math.max(150, uiTop + 30), bot = isTouch ? 230 : 40, m = 34;
+const hudTop = sx => { const h = $('hud').getBoundingClientRect(); return h.width && sx < h.right + 40 ? Math.max(150, uiTop + 30) : 40; };   // the top panel only covers the left
+function edgeArrow(sx, sy, t, label) {
+  const top = hudTop(sx), bot = isTouch ? 230 : 40, m = 34;
   if (sx > m && sx < vw - m && sy > top && sy < vh - bot) return;
   const ccx = vw/2, ccy = (top + vh - bot)/2, a = Math.atan2(sy - ccy, sx - ccx);
   const hw = vw/2 - m, hh = Math.max(40, (vh - bot - top)/2), k = Math.min(hw/Math.max(1e-6, Math.abs(Math.cos(a))), hh/Math.max(1e-6, Math.abs(Math.sin(a))));
-  const px = ccx + Math.cos(a)*k, py = ccy + Math.sin(a)*k, p = 1 + Math.sin(t*8)*.08;
+  const px = ccx + Math.cos(a)*k, py = ccy + Math.sin(a)*k, p = 1.3 + Math.sin(t*8)*.1;
   ctx.save(); ctx.translate(px, py); ctx.scale(p, p);
   ctx.fillStyle = '#d8453b'; ctx.beginPath(); ctx.moveTo(Math.cos(a)*26, Math.sin(a)*26); ctx.lineTo(Math.cos(a + 2.5)*14, Math.sin(a + 2.5)*14); ctx.lineTo(Math.cos(a - 2.5)*14, Math.sin(a - 2.5)*14); ctx.fill();
   ctx.beginPath(); ctx.arc(0, 0, 15, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
   ctx.fillStyle = '#fff'; ctx.font = '800 16px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', 0, 1);
   ctx.restore();
+  if (label) { ctx.font = '700 13px system-ui,sans-serif'; const w = ctx.measureText(label).width + 24; pill(ctx, label, Math.max(w/2 + 6, Math.min(vw - w/2 - 6, px)), py + (py > vh/2 ? -32 : 32), '#d8453b', 13); }
 }
 
 function update(dt) {
@@ -3718,6 +3770,98 @@ function dogPortrait(d) {   // a front-facing dog for the start card
   g.restore(); return c.toDataURL();
 }
 
+/* ---------- the title screen: an animated poster for each adventure, then the setup ---------- */
+function artPortrait(bg, draw) {   // a round picture drawn with the game's own drawing code
+  const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = bg; g.beginPath(); g.arc(48, 48, 48, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(48, 48, 48, 0, 7); g.clip();
+  ctx = g; try { draw(g); } catch (e) {} ctx = mainCtx; g.restore(); return c.toDataURL();
+}
+const POSTER_CAST = {};
+function castPortraits() {   // the new Arizona bad guys, drawn once
+  if (POSTER_CAST.cole) return POSTER_CAST; const B = '#f6e1de';
+  POSTER_CAST.cole = artPortrait(B, g => { g.translate(48, 118); g.scale(.62, .62); drawEvilCactus({ x:0, y:0, state:'walk', face:Math.PI/2, dead:true, moving:false }, 0); });
+  POSTER_CAST.fox = artPortrait(B, g => { g.translate(46, 126); g.scale(.82, .82); drawBigFox({ x:0, y:0, state:'walk', face:0, dead:true, moving:false }, 0); });
+  POSTER_CAST.sun = artPortrait(B, g => { g.translate(48, 48); g.scale(.44, .44); g.translate(0, -(MALL.G - 66)); svSun({ x:0, z:0, h:0, hp:10, max:10, state:'walk', face:1, dead:true }, 0); });
+  POSTER_CAST.bertha = artPortrait(B, g => { g.translate(14, 52); g.scale(.62, .62); berthaBody(0, .8, false); });
+  POSTER_CAST.arman = artPortrait(B, g => { g.translate(40, 60); g.scale(.62, .62); drawArman({ x:0, y:0, state:'walk', face:0, look:{ size:2.6 }, r:16, hp:10, max:10, dead:true, under:false }, 0); });
+  return POSTER_CAST;
+}
+function drawPoster(cv, k, t) {   // k: which adventure
+  const dp = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  if (cv.width !== Math.round(W*dp) || cv.height !== Math.round(H*dp)) { cv.width = Math.round(W*dp); cv.height = Math.round(H*dp); }
+  const g = cv.getContext('2d'), s = H/300, VW = W/s; g.setTransform(dp*s, 0, 0, dp*s, 0, 0); ctx = g; const z0 = curZ; curZ = 1;
+  try { (k === 'brawl' ? posterBrawl : k === 'hill' ? posterHill : posterBat)(g, VW, t); } catch (e) {}
+  ctx = mainCtx; curZ = z0;
+  const fade = g.createLinearGradient(0, 230, 0, 300); fade.addColorStop(0, 'rgba(18,21,28,0)'); fade.addColorStop(1, 'rgba(18,21,28,1)'); g.fillStyle = fade; g.fillRect(0, 230, VW, 70);
+}
+const hills = (g, VW, base, amp, f, ph, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, 300); for (let x = 0; x <= VW + 20; x += 20) g.lineTo(x, base + Math.sin(x*f + ph)*amp + Math.sin(x*f*2.7 + ph*2)*amp*.35); g.lineTo(VW, 300); g.closePath(); g.fill(); };
+function posterBrawl(g, VW, t) {   // Arizona at sunset: Mr. Scorch is the sun, Cole the Cactus and Dusty wait on Route 66
+  const sky = g.createLinearGradient(0, 0, 0, 230); sky.addColorStop(0, '#2b1d48'); sky.addColorStop(.45, '#b3466a'); sky.addColorStop(.78, '#f08f4a'); sky.addColorStop(1, '#f7c96a'); g.fillStyle = sky; g.fillRect(0, 0, VW, 300);
+  const sx = VW*.62, sy = 150; const glow = g.createRadialGradient(sx, sy, 20, sx, sy, 170); glow.addColorStop(0, 'rgba(255,220,120,.55)'); glow.addColorStop(1, 'rgba(255,200,100,0)'); g.fillStyle = glow; g.fillRect(0, 0, VW, 300);
+  g.save(); g.translate(sx, sy); g.scale(.62, .62); g.translate(0, -(MALL.G - 66)); svSun({ x:0, z:0, h:0, hp:10, max:10, state:'walk', face:-1, dead:true }, t); g.restore();
+  const mesa = (x, w, h, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - w/2 - 26, 222); g.lineTo(x - w/2, 222 - h); g.lineTo(x + w/2, 222 - h); g.lineTo(x + w/2 + 26, 222); g.closePath(); g.fill(); };
+  mesa(VW*.12, 150, 74, '#6b2e4a'); mesa(VW*.46, 110, 52, '#6b2e4a'); mesa(VW*.9, 190, 88, '#5a2440'); mesa(VW*.3, 80, 40, '#7a3440');
+  const gr = g.createLinearGradient(0, 218, 0, 300); gr.addColorStop(0, '#c97a4a'); gr.addColorStop(1, '#8a4a30'); g.fillStyle = gr; g.fillRect(0, 218, VW, 82);
+  g.fillStyle = '#3a3540'; g.beginPath(); g.moveTo(VW*.47, 220); g.lineTo(VW*.53, 220); g.lineTo(VW*.78, 300); g.lineTo(VW*.22, 300); g.closePath(); g.fill();   // Route 66 to the horizon
+  g.fillStyle = '#f2c94c'; for (let i = 0; i < 6; i++) { const p = ((i + t*.6) % 6)/6, y = 222 + p*p*80, w = 1 + p*4, h = 2 + p*10; g.fillRect(VW*.5 - w/2, y, w, h); }
+  for (const [x, h] of [[.06, 34], [.37, 22], [.97, 28]]) { g.fillStyle = '#2f4a2a'; const X = VW*x; g.fillRect(X - 4, 222 - h, 8, h + 4); g.fillRect(X - 13, 222 - h*.7, 6, h*.35); g.fillRect(X + 7, 222 - h*.85, 6, h*.4); g.fillRect(X - 13, 222 - h*.45, 10, 4); g.fillRect(X + 3, 222 - h*.5, 10, 4); }
+  g.save(); g.translate(VW*.9, 262); g.scale(.75, .75); drawBigFox({ x:0, y:0, state:'walk', face:Math.PI, dead:true, moving:false }, t); g.restore();
+  g.save(); g.translate(VW*.74, 276); g.scale(.85, .85); drawEvilCactus({ x:0, y:0, state:'walk', face:Math.PI, dead:true, moving:false, flash:(t*1.4 % 1.2) < .12 ? .12 : 0 }, t); g.restore();
+  const gx = VW*.2, gy = 272, bx = gx + 30, by = gy - 70, tx = VW*.74 - 4, ty = 200;   // Graham, soaking Cole
+  for (let i = 0; i < 16; i++) { const p = (i/16 + t*1.6) % 1, x = bx + (tx - bx)*p, y = by + (ty - by)*p - Math.sin(Math.PI*p)*34; g.fillStyle = i % 2 ? '#bfe3fa' : '#5fb0e6'; g.beginPath(); g.arc(x, y, 3.4 + p*1.2, 0, 7); g.fill(); }
+  for (let i = 0; i < 6; i++) { const a = t*9 + i*1.05; g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(tx + Math.cos(a)*10, ty + Math.sin(a)*7, 2.4, 0, 7); g.fill(); }
+  svFighter({ x:gx, gy, z:0, h:0, face:1, look:{ ...GRAHAM_LOOK, pants:'#34405a', band:'#c23b3b', hero:true }, pose:'shoot', walk:0, blaster:3, fired:Math.sin(t*20) > 0, k:1.28, noShadow:false }, t);
+}
+function posterBat(g, VW, t) {   // Hillington at dusk: Kevan with his blaster, Arman the T in the trees with Graham's bat
+  const sky = g.createLinearGradient(0, 0, 0, 220); sky.addColorStop(0, '#141b33'); sky.addColorStop(.6, '#2f4470'); sky.addColorStop(1, '#d98a62'); g.fillStyle = sky; g.fillRect(0, 0, VW, 300);
+  g.fillStyle = '#f4ecd2'; g.beginPath(); g.arc(VW*.16, 62, 22, 0, 7); g.fill(); g.fillStyle = '#2a3a60'; g.beginPath(); g.arc(VW*.16 + 9, 56, 20, 0, 7); g.fill();
+  for (let i = 0; i < 30; i++) { const h = Math.sin(i*91.3)*4371.1, fr = h - Math.floor(h); g.fillStyle = `rgba(255,255,255,${.3 + .5*Math.abs(Math.sin(t*2 + i))})`; g.fillRect(fr*VW, (i*37) % 120, 1.5, 1.5); }
+  hills(g, VW, 196, 10, .01, 1, '#1d2a3a');
+  const house = (x, w, h, roof) => { g.fillStyle = '#1a2230'; g.fillRect(x, 230 - h, w, h); g.beginPath(); g.moveTo(x - 8, 230 - h); g.lineTo(x + w/2, 230 - h - roof); g.lineTo(x + w + 8, 230 - h); g.closePath(); g.fill();
+    for (let i = 0; i < Math.floor(w/26); i++) { const on = Math.sin(t*.7 + x*.1 + i*2) > -.6; g.fillStyle = on ? '#f2c94c' : '#2a3242'; g.fillRect(x + 10 + i*26, 230 - h + 14, 12, 12); } };
+  house(VW*.04, 110, 54, 30); house(VW*.3, 90, 46, 26); house(VW*.48, 120, 60, 34);
+  for (const x of [.68, .78, .9, .99]) { const X = VW*x; g.fillStyle = '#121a20'; g.beginPath(); g.moveTo(X, 70 + (x*500 % 30)); g.lineTo(X - 46, 240); g.lineTo(X + 46, 240); g.closePath(); g.fill(); }   // the dark woods
+  const ax = VW*.82, ay = 150 + Math.sin(t*1.2)*3;   // Arman the T, peeking out with the bat
+  g.fillStyle = '#3a1d4a'; g.beginPath(); g.arc(ax, ay, 30, 0, 7); g.fill();
+  g.fillStyle = '#e8e0d0'; for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(ax + sg*16, ay - 22); g.quadraticCurveTo(ax + sg*30, ay - 52, ax + sg*44, ay - 46); g.quadraticCurveTo(ax + sg*28, ay - 38, ax + sg*24, ay - 14); g.closePath(); g.fill(); }
+  const blink = (t % 4) < .12; g.fillStyle = 'rgba(255,225,74,.35)'; for (const sg of [-1, 1]) { g.beginPath(); g.arc(ax + sg*11, ay - 2, 9, 0, 7); g.fill(); }
+  g.fillStyle = '#ffe14a'; for (const sg of [-1, 1]) { g.beginPath(); g.ellipse(ax + sg*11, ay - 2, 5, blink ? .8 : 4, 0, 0, 7); g.fill(); }
+  const bA = -2.3 + Math.sin(t*2)*.12, hx = ax - 34, hy = ay + 34; g.strokeStyle = '#3a1d4a'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(ax - 14, ay + 20); g.quadraticCurveTo(ax - 30, ay + 22, hx, hy); g.stroke();   // his claw, holding the bat
+  g.save(); g.translate(hx - Math.cos(bA)*26, hy - Math.sin(bA)*26); g.scale(2, 2); drawBat(0, 0, bA, true, t); g.restore(); g.fillStyle = '#3a1d4a'; g.beginPath(); g.arc(hx, hy, 7, 0, 7); g.fill();
+  g.fillStyle = '#2a3d2a'; g.fillRect(0, 232, VW, 68); g.fillStyle = '#3d3f48'; g.fillRect(0, 268, VW, 32);
+  for (let i = 0; i < 8; i++) { const a = t*.6 + i*1.7, x = VW*.55 + Math.cos(a)*VW*.2 + i*12, y = 200 + Math.sin(a*1.3)*30; g.fillStyle = `rgba(242,230,120,${.4 + .5*Math.abs(Math.sin(t*3 + i))})`; g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill(); }   // fireflies
+  svFighter({ x:VW*.24, gy:262, z:0, h:0, face:1, look:{ ...KEVAN_LOOK, pants:'#2c3140', band:null, hero:true }, pose:'walk', walk:t*7, blaster:1, k:1.28 }, t);
+}
+function posterHill(g, VW, t) {   // Dead Man's Hill at night: a sled flying down, Leroy and Ivy running after
+  const sky = g.createLinearGradient(0, 0, 0, 260); sky.addColorStop(0, '#0f1a33'); sky.addColorStop(1, '#3e5c8e'); g.fillStyle = sky; g.fillRect(0, 0, VW, 300);
+  for (let i = 0; i < 40; i++) { const h = Math.sin(i*57.1)*7391.3, fr = h - Math.floor(h); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(fr*VW, (i*29) % 140, 1.4, 1.4); }
+  hills(g, VW, 170, 16, .008, 2, '#b9c8de'); hills(g, VW, 200, 10, .012, 0, '#dce6f2');
+  g.fillStyle = '#f4f8fc'; g.beginPath(); g.moveTo(0, 120); g.quadraticCurveTo(VW*.45, 150, VW, 280); g.lineTo(VW, 300); g.lineTo(0, 300); g.closePath(); g.fill();   // the big hill
+  const slopeY = x => { const p = x/VW; return (1 - p)*(1 - p)*120 + 2*(1 - p)*p*150 + p*p*280; };
+  for (const [x, h] of [[.08, 60], [.18, 46], [.9, 54], [.97, 70]]) { const X = VW*x, Y = slopeY(X) + 8; g.fillStyle = '#1f3a2e'; for (let j = 0; j < 3; j++) { g.beginPath(); g.moveTo(X, Y - h + j*h*.28); g.lineTo(X - h*.36 + j*4, Y - h*.4 + j*h*.28); g.lineTo(X + h*.36 - j*4, Y - h*.4 + j*h*.28); g.closePath(); g.fill(); }
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(X, Y - h); g.lineTo(X - 7, Y - h + 10); g.lineTo(X + 7, Y - h + 10); g.closePath(); g.fill();
+    for (let j = 0; j < 4; j++) { g.fillStyle = ['#e0533f', '#f2c94c', '#5fb0e6', '#5ac46a'][(j + Math.floor(t*3)) % 4]; g.beginPath(); g.arc(X - h*.2 + j*h*.13, Y - h*.55 + j*5, 2.2, 0, 7); g.fill(); } }
+  const p = .42 + Math.sin(t*.8)*.04, X = VW*p, Y = slopeY(X), a = Math.atan2(slopeY(X + 5) - slopeY(X - 5), 10);
+  g.save(); g.translate(X, Y); g.rotate(a);
+  g.strokeStyle = '#7a4a24'; g.lineWidth = 3; g.beginPath(); g.moveTo(-34, -2); g.lineTo(30, -2); g.quadraticCurveTo(42, -2, 40, -12); g.stroke();
+  g.fillStyle = '#c23b3b'; g.fillRect(-32, -10, 60, 7);
+  svFighter({ x:-4, gy:14, z:0, h:0, face:1, look:{ ...sledder(HILL_CREW[0]).look, pants:'#2c3140' }, pose:'moto', walk:0, k:.95, noShadow:true }, t);
+  g.restore();
+  for (const [i, d] of HILL_DOGS.entries()) { const dx = X - 90 - i*60, dy = slopeY(dx), da = Math.atan2(slopeY(dx + 5) - slopeY(dx - 5), 10), run = Math.sin(t*16 + i*2);   // Leroy and Ivy running after
+    g.save(); g.translate(dx, dy - 2); g.rotate(da); g.strokeStyle = d.edge; g.lineWidth = 4; g.lineCap = 'round';
+    for (const [lx, s] of [[-10, 1], [-4, -1], [8, 1], [13, -1]]) { g.beginPath(); g.moveTo(lx, -12); g.lineTo(lx + run*s*5, -1); g.stroke(); }
+    g.fillStyle = d.fur; g.beginPath(); g.ellipse(0, -16, 17, 9, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(18, -24, 8, 7, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(25, -22, 5, 3.5, 0, 0, 7); g.fill();
+    g.fillStyle = d.name === 'Leroy' ? '#e3dacb' : '#6a4320'; g.beginPath(); g.ellipse(14, -24, 3.5, 7, .4, 0, 7); g.fill();
+    g.fillStyle = d.collar; g.fillRect(10, -20, 4, 7); g.strokeStyle = d.fur; g.lineWidth = 3; g.beginPath(); g.moveTo(-16, -18); g.quadraticCurveTo(-24, -26 + run*3, -28, -22); g.stroke(); g.restore(); }
+  for (let i = 0; i < 70; i++) { const h = Math.sin(i*12.9)*4371.7, fr = h - Math.floor(h), x = (fr*VW + Math.sin(t + i)*12 + i*7) % VW, y = (i*41 + t*30*(1 + fr)) % 300;   // snow falling
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(x, y, 1 + fr*1.8, 0, 7); g.fill(); }
+}
+let posterRAF = 0;
+function posterLoop() {   // keep the poster moving while the title screen is up
+  cancelAnimationFrame(posterRAF); const cv = $('poster'); if (!cv || state !== 'title') return;
+  drawPoster(cv, adv, performance.now()/1000); posterRAF = requestAnimationFrame(posterLoop);
+}
+
 /* ---------- Arizona: where the travel beam goes ----------
    A second map for Graham the Great: a Route 66 town (the highway, a diner, a gas station, a motel), then a dirt trail
    east through the desert between red rock mesas, to the rim of the Grand Canyon. Seen from above like the neighborhood,
@@ -4593,8 +4737,8 @@ function rvDraw(dt) {
   for (const h of GB.hats) ents.push({ y:h.y + 40, f:() => { ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.spin); ctx.fillStyle = h.col; ctx.beginPath(); ctx.ellipse(0, 0, 14, 12, 0, 0, 7); ctx.fill(); ctx.restore(); } });
   ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
   if (rv.phase === 'beach' && rv.won && !rv.visited && !(GB.warp > 0) && Math.hypot(rv.spot.x - P.x, rv.spot.y - P.y) > 90) { const a = Math.atan2(rv.spot.y - P.y, rv.spot.x - P.x);   // an arrow toward the fishing rocks
-    ctx.save(); ctx.translate(P.x + Math.cos(a)*36, P.y + 3 + Math.sin(a)*26); ctx.rotate(a); ctx.globalAlpha = .92; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8); ctx.closePath();
-    ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#2f5fd0'; ctx.stroke(); ctx.restore(); }
+    const pulse = 1.5 + Math.sin(t*6)*.15; ctx.save(); ctx.translate(P.x + Math.cos(a)*44, P.y + 3 + Math.sin(a)*32); ctx.rotate(a); ctx.scale(pulse, pulse); ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8); ctx.closePath();
+    ctx.fillStyle = '#d8453b'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore(); }
   for (const s of GB.shots) { const r = s.big ? 8 : 4.5; ctx.fillStyle = s.big ? '#4aa3e0' : '#5fb0e6'; ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, 7); ctx.fill(); ctx.fillStyle = '#e6f5ff'; ctx.beginPath(); ctx.arc(s.x - r*.35, s.y - r*.35, r*.4, 0, 7); ctx.fill(); }
   for (const b of GB.bombs) { const k = b.t/b.T, hgt = Math.sin(Math.PI*k)*60; ctx.strokeStyle = 'rgba(61,143,214,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.tx, b.ty, 90, 0, 7); ctx.stroke(); ctx.fillStyle = '#3d8fd6'; ctx.beginPath(); ctx.ellipse(b.x, b.y - hgt, 8, 9.5, 0, 0, 7); ctx.fill(); }
   for (const s of GB.eshots) { const k = s.t/s.T, hgt = Math.sin(Math.PI*k)*55, p = .5 + Math.sin(t*16)*.5; ctx.strokeStyle = `rgba(216,69,59,${.35 + p*.4})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(s.tx, s.ty, 30, 22, 0, 0, 7); ctx.stroke();
@@ -5598,8 +5742,8 @@ function drawBrawl(dt) {
   for (const p of parts) { const k = Math.max(0, p.life / p.max); ctx.globalAlpha = k; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(.1, p.size), 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
   // a ground arrow toward the next fight, when you're between them
   const n = nextArena() || GB.beam || GB.door; if (!A && n && GB.clearT <= 0 && Math.hypot(n.x - P.x, n.y - P.y) > 120) { const a = Math.atan2(n.y - P.y, n.x - P.x);
-    ctx.save(); ctx.translate(P.x + Math.cos(a)*36, P.y + 3 + Math.sin(a)*26); ctx.rotate(a); ctx.globalAlpha = .92; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8); ctx.closePath();
-    ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#2f5fd0'; ctx.stroke(); ctx.restore(); }
+    const pulse = 1.5 + Math.sin(t*6)*.15; ctx.save(); ctx.translate(P.x + Math.cos(a)*44, P.y + 3 + Math.sin(a)*32); ctx.rotate(a); ctx.scale(pulse, pulse); ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8); ctx.closePath();
+    ctx.fillStyle = '#d8453b'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore(); }
   // on top of the screen
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (WORLD === AZ) drawSignsLive(cx, cy, z);
@@ -5608,7 +5752,13 @@ function drawBrawl(dt) {
       ctx.save(); ctx.globalAlpha = .25 + p*.15; ctx.strokeStyle = '#d8453b'; ctx.lineWidth = 26*z; ctx.setLineDash([16*z, 12*z]); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(e.face)*1400*z, sy + Math.sin(e.face)*1400*z); ctx.stroke(); ctx.restore();
       ctx.globalAlpha = .7 + p*.3; ctx.fillStyle = '#d8453b'; ctx.beginPath(); ctx.arc(ex, ey, 18, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.font = '800 20px system-ui,-apple-system,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', ex, ey + 1); }
     else if (e.boss) edgeArrow((e.x - cx)*z, (e.y - cy)*z, t); }
-  if (!A && n && GB.clearT <= 0) edgeArrow((n.x - cx)*z, (n.y - cy)*z, t);
+  if (!A && n && GB.clearT <= 0 && !(GB.warp > 0)) { const sx = (n.x - cx)*z, sy = (n.y - cy)*z, name = n.name || (n === GB.beam ? 'Travel beam' : n.label);   // where to go next: a pin over it, or an arrow at the edge
+    if (sx > 34 && sx < vw - 34 && sy > hudTop(sx) + 40 && sy < vh - (isTouch ? 230 : 40)) { if (n.name) { const b = Math.abs(Math.sin(t*4))*8, py = sy - 34 - b;
+        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(sx, sy, 12, 5, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#d8453b'; ctx.beginPath(); ctx.arc(sx, py, 15, Math.PI*.8, Math.PI*2.2); ctx.lineTo(sx, py + 30); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = '800 17px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', sx, py + 1);
+        pill(ctx, n.name, sx, py - 30, '#d8453b', 13); } }
+    else edgeArrow(sx, sy, t, name); }
   if (GB.door) { const sx2 = (GB.door.x - cx)*z, sy2 = (GB.door.y - cy)*z; if (sx2 > 0 && sx2 < vw && sy2 > 0 && sy2 < vh) pill(ctx, GB.door.label, sx2, sy2 - 60*z - 18, '#2fa39b', 12); }
   const gr = ctx.createRadialGradient(vw/2, vh/2, Math.max(vw, vh)*.38, vw/2, vh/2, Math.max(vw, vh)*.8); gr.addColorStop(0, 'rgba(10,20,10,0)'); gr.addColorStop(1, 'rgba(10,20,10,.2)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh);
   if (P.combo >= 5) { ctx.save(); ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.font = `800 ${isTouch ? 24 : 30}px system-ui,-apple-system,sans-serif`; ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.9)';
