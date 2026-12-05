@@ -929,8 +929,8 @@ function howToCard(back) {   // the story, then the controls; back: where "Back"
   state = 'howto'; try { localStorage.setItem(adv === 'bat' ? 'ht-howto' : 'ht-howto-' + adv, '1'); } catch (e) {}
   const k = t => `<kbd>${t}</kbd>`, row = (keys, what) => `<tr><td class="k">${keys}</td><td>${what}</td></tr>`, hill = adv === 'hill', brawl = adv === 'brawl';
   const ctl = brawl ? (isTouch
-      ? row('Thumb pad', 'Move. Up and down cross the street') + row('Fire button', 'Water blaster. Hold it once you have the hose') + row('Jump button', 'Jump. Tap again in the air to flip') + row('Kick button', 'Kick. In the air it’s a jump kick') + row('Balloon button', 'Water balloon bomb')
-      : row(`${k('←')}${k('→')}`, 'Move') + row(`${k('↑')}${k('↓')}`, 'Cross the street') + row(k('Space'), 'Water blaster. Hold it once you have the hose') + row(k('Shift'), 'Jump. Again in the air to flip') + row(k('K'), 'Kick. In the air it’s a jump kick') + row(k('B'), 'Water balloon bomb'))
+      ? row('Thumb pad', 'Move. Up and down cross the street') + row('Fire button', 'Water blaster. Hold it once you have the hose') + row('Jump button', 'Jump. Tap again in the air to flip') + row('Kick button', 'Kick. In the air it’s a jump kick') + row('Balloon button', 'Water balloon bomb. Ride into bad guys on the dirt bike')
+      : row(`${k('←')}${k('→')}`, 'Move') + row(`${k('↑')}${k('↓')}`, 'Cross the street') + row(k('Space'), 'Water blaster. Hold it once you have the hose') + row(k('Shift'), 'Jump. Again in the air to flip') + row(k('K'), 'Kick. In the air it’s a jump kick') + row(k('B'), 'Water balloon bomb') + row('Dirt bike', 'Ride into bad guys. A hit costs the bike, not a heart'))
     : hill ? (isTouch
       ? row('Thumb pad', 'Walk, then steer the sled. Down goes faster, up slower') + row('Throw button', 'Snowball') + row('Hop button', 'Hop')
       : row(`${k('←')}${k('→')}`, 'Walk, then steer the sled') + row(`${k('↓')}${k('↑')}`, 'Faster, slower') + row(k('Space'), 'Snowball') + row(k('Shift'), 'Hop, or get off the reindeer'))
@@ -3680,26 +3680,27 @@ const WEAPONS = [null,
 // hearts, henchmen toughness and speed, time between their attacks, how many on screen at once
 const BRAWL_PACE = { easy:{ hearts:6, hp:1, spd:.9, gap:1.3, cap:6 }, medium:{ hearts:5, hp:1.3, spd:1, gap:1, cap:8 }, hard:{ hearts:4, hp:1.6, spd:1.12, gap:.8, cap:9 } };
 const BP = () => BRAWL_PACE[mode];
-const BRAWL_TIERS = [150, 190, 250, 340];   // seconds: under these for 5, 4, 3, 2 stars (set from test bot runs, see README)
+const BRAWL_TIERS = [165, 205, 265, 360];   // seconds: under these for 5, 4, 3, 2 stars (set from test bot runs, see README)
 const BRAWL_MAX = 10;
 const GRAHAM_LOOK = { shirt:'#7f9452', hair:'#4a3426', pants:'#34405a', band:'#c23b3b', hero:true };
 const HOODIES = ['#3a3f4b', '#4e2f39', '#2f4638', '#3d3558', '#4b4030', '#2e3f56'];
 const henchLook = i => { const c = HOODIES[i % HOODIES.length]; return { shirt:c, hood:c, pants:'#262931', trim:'#d8453b', bad:true }; };
-const brawlBossLook = n => { const d = ENEMY_DEFS.find(e => e.name === n); return { shirt:d.shirt || d.hood, hood:d.hood || null, hair:d.hair || '#2a1f1a', pants:'#22252d', trim:'#d8453b', bad:true, tail:n === 'Ellie' }; };
-const WV = (at, spec) => ({ at, spec });   // a wave: where it starts, and who's in it (g henchman, t thrower, b bike, d shield, n snake, f fox)
+const brawlBossLook = n => { const d = ENEMY_DEFS.find(e => e.name === n); return { shirt:d.shirt || d.hood, hood:d.hood || null, hair:d.hair || '#2a1f1a', pants:'#22252d', trim:'#d8453b', bad:true, tail:n === 'Ellie', girl:n === 'Ellie' }; };
+const WV = (at, spec) => ({ at, spec });   // a wave: where it starts, and who's in it (g henchman, t thrower, b bike, d shield, n snake, f fox, r the big bruiser)
 const STAGES = [
   { name:'Hillington Ct', sub:'Arman’s crew has taken over the street.', len:4700, theme:'street', boss:'aryan',
-    waves:[WV(650, 'g5'), WV(1300, 'g5 t2'), WV(1950, 'g4 b2 f2'), WV(2650, 'g6 d2 n2'), WV(3350, 'g6 t2 b2 d1'), WV(3950, 'g8 t2 f2')],
-    caps:[[1000, 'hose'], [2300, 'balloon'], [3100, 'mega'], [3700, 'heart']], cans:[480, 1620, 2450, 3550], cars:[260, 1450, 2150, 2950, 4300] },
+    waves:[WV(650, 'g5'), WV(1300, 'g5 t2'), WV(1950, 'g4 b2 f2'), WV(2650, 'b4 g5 d2'), WV(3350, 'g6 t2 d1 r1'), WV(3950, 'g8 t2 f2 r1')],
+    caps:[[1000, 'hose'], [2300, 'balloon'], [3100, 'mega'], [3550, 'dogs'], [3800, 'heart']], cans:[480, 1620, 2450, 3550], cars:[260, 1450, 2150, 2950, 4300],
+    moto:2380, hydrants:[1200, 2800, 3900] },
   { name:'Difficult Run', sub:'Through the woods and across the creek.', len:4900, theme:'woods', boss:'duo', creek:[2050, 2450],
-    waves:[WV(650, 'g5 n2 f1'), WV(1350, 'g6 t2'), WV(2250, 'n4 g5'), WV(2950, 'g6 b2 d2'), WV(3600, 'g7 t3 f2'), WV(4250, 'g8 d2 b2')],
-    caps:[[1000, 'balloon'], [1900, 'hose'], [2800, 'mega'], [3900, 'heart']], cans:[1650, 3300], cars:[] } ];
-const KIND = { g:'grunt', t:'thrower', b:'bike', d:'shield', n:'snake', f:'fox' };
+    waves:[WV(650, 'g5 n2 f1'), WV(1350, 'g6 t2'), WV(2250, 'n4 g5'), WV(2950, 'b4 g5 d2 r1'), WV(3600, 'g7 t3 f2'), WV(4250, 'g8 d2 b2 r2')],
+    caps:[[1000, 'balloon'], [1900, 'hose'], [2800, 'mega'], [3450, 'dogs'], [3900, 'heart']], cans:[1650, 3300], cars:[], moto:2650, hydrants:[] } ];
+const KIND = { g:'grunt', t:'thrower', b:'bike', d:'shield', n:'snake', f:'fox', r:'bruiser' };
 let GB = null;   // the brawl in progress
 function newBrawl() {
   hearts = maxHearts = BP().hearts; elapsed = 0; parts.length = 0; shake = hurtFlash = 0; fade = .8;
   GB = { si:0, capsAll:0, capsGot:0, rests:0, best:0, kills:0, clean:[], kidN:0, said:{},
-    P:{ x:140, z:90, h:0, vh:0, vx:0, face:1, inv:1, flip:0, flipped:false, kick:0, kickCool:0, kicked:new Set(), fireT:0, shootT:0, hurtT:0, wl:1, balloons:1, meter:0, combo:0, comboT:0, walk:0 } };
+    P:{ x:140, z:90, h:0, vh:0, vx:0, face:1, inv:1, flip:0, flipped:false, kick:0, kickCool:0, kicked:new Set(), fireT:0, shootT:0, hurtT:0, wl:1, balloons:3, meter:0, combo:0, comboT:0, walk:0 } };
   loadStage(0);
 }
 function loadStage(i) {
@@ -3707,7 +3708,8 @@ function loadStage(i) {
   Object.assign(GB, { si:i, st, camX:0, lock:null, wi:0, q:[], spawnT:0, foes:[], shots:[], eshots:[], bombs:[], drops:[], boss:null, bossHits:0, clearT:0, go:0, pop:null, done:false });
   GB.caps = st.caps.map(([x, kind], k) => ({ x, kind, h:66 + (k % 2)*26, open:false, ph:k*1.7 })); GB.capsAll += GB.caps.length;
   GB.cans = st.cans.map(x => ({ x, z:14, open:false }));   // trash cans at the far curb; a raccoon lives in each
-  Object.assign(GB.P, { x:140, z:90, h:0, vh:0, vx:0, face:1, inv:1.5, kick:0, hurtT:0 });
+  GB.moto = st.moto ? { x:st.moto, z:110 } : null; GB.hyd = st.hydrants.map(x => ({ x, z:8, open:0, used:false })); GB.pals = [];
+  Object.assign(GB.P, { x:140, z:90, h:0, vh:0, vx:0, face:1, inv:1.5, kick:0, hurtT:0, ride:false });
   GB.banner = { name:`Stage ${i + 1} · ${st.name}`, sub:st.sub, t:3.2 };
 }
 function startBrawl() { newBrawl(); audioStart(); state = 'play'; $('overlay').classList.add('hidden'); $('hud').style.display = 'block'; lastShown = ''; uiKey = ''; }
@@ -3721,16 +3723,17 @@ const brSay = (txt, t = 1.6) => { GB.pop = { txt, t }; };
 function brawlShot() {
   const P = GB.P, W = WEAPONS[P.wl]; if (P.fireT > 0 || P.hurtT > 0 || GB.clearT > 0) return;
   P.fireT = W.gap; P.shootT = .14; const jit = W.auto && !W.big;
-  GB.shots.push({ x:P.x + P.face*34, z:P.z + (jit ? (Math.random() - .5)*4 : 0), h:P.h + 57 + (jit ? (Math.random() - .5)*7 : 0), vx:P.face*W.speed, dmg:W.dmg, big:!!W.big, left:W.big ? 4 : 1, life:.72, hit:new Set() });
+  GB.shots.push({ x:P.x + P.face*34, z:P.z + (jit ? (Math.random() - .5)*4 : 0), h:P.h + 57 + (jit ? (Math.random() - .5)*7 : 0), vx:P.face*W.speed, dmg:W.dmg, big:!!W.big, left:W.big ? 6 : 1, life:4, hit:new Set() });   // it keeps going until it hits someone or leaves the screen
   GB.sn = (GB.sn || 0) + 1; if (!W.auto || GB.sn % 2) sfx(W.big ? 'splash' : 'shoot');
 }
 function brawlJump() {
   const P = GB.P; if (P.hurtT > 0 || GB.clearT > 0) return;
-  if (!brAir(P)) { P.vh = 660; P.h = .1; sfx('hop'); burst(P.x, BR.G + P.z, '#c9c2b4', 6, 60); }
+  if (!brAir(P)) { P.vh = P.ride ? 760 : 660; P.h = .1; sfx('hop'); burst(P.x, BR.G + P.z, '#c9c2b4', 6, 60); }
+  else if (P.ride) return;
   else if (!P.flipped) { P.flipped = true; P.vh = 600; P.flip = .5; P.kick = 0; sfx('whoosh2'); }   // the flip: nothing can touch you
 }
 function brawlKick() {
-  const P = GB.P; if (P.hurtT > 0 || GB.clearT > 0 || P.kick > 0) return;
+  const P = GB.P; if (P.hurtT > 0 || GB.clearT > 0 || P.kick > 0 || P.ride) return;
   P.kicked = new Set();
   if (brAir(P)) { P.kick = 9; P.flip = 0; P.vx = P.face*520; P.vh = Math.min(P.vh, -260); sfx('mv_flykick'); }   // the jump kick: dive down and forward
   else if (P.kickCool <= 0) { P.kick = .26; P.kickCool = .38; sfx('whoosh2'); }
@@ -3738,10 +3741,12 @@ function brawlKick() {
 function brawlBomb() {
   const P = GB.P; if (P.hurtT > 0 || GB.clearT > 0) return;
   if (P.balloons <= 0) { brSay('No balloons left'); return; }
-  P.balloons--; lastShown = ''; GB.bombs.push({ x:P.x + P.face*20, z:P.z, h:P.h + 62, vx:P.face*330, vh:430, spin:0 }); sfx('throw');
+  P.balloons--; lastShown = ''; GB.bombs.push({ x:P.x + P.face*20, z:P.z, h:P.h + 62, vx:P.face*480, vh:470, spin:0 }); sfx('throw');
 }
 function brawlHurt(src) {
   const P = GB.P; if (P.inv > 0 || P.flip > 0 || GB.clearT > 0 || GB.done) return;
+  if (P.ride) { P.ride = false; P.inv = 1.3; P.hurtT = .3; P.vx = (P.x < src.x ? -1 : 1) * 200; shake = .22; sfx('bonk'); sfx('thud');   // the dirt bike takes the hit
+    GB.wreck = { x:P.x, z:P.z, h:30, vh:380, vx:(P.x < src.x ? -1 : 1)*180, spin:0, t:2.2 }; brSay('Lost the dirt bike!'); lastShown = ''; return; }
   hearts--; P.inv = 1.4; P.hurtT = .3; P.kick = 0; P.vx = (P.x < src.x ? -1 : 1) * 170; P.combo = 0; hurtFlash = .35; shake = .18; sfx('hurt'); lastShown = '';
   if (GB.boss) GB.bossHits++;
   if (P.wl > 1) { brSay(`Lost the ${WEAPONS[P.wl].name.toLowerCase()}`); P.wl--; }
@@ -3749,7 +3754,7 @@ function brawlHurt(src) {
 }
 function addMeter(k) {   // the combo meter: fill it and your weapon goes up a level
   const P = GB.P; P.meter += k; if (P.meter < 1) return; P.meter = 0;
-  if (P.wl < 3) { P.wl++; brSay(`${WEAPONS[P.wl].name}!`); sfx('item'); } else if (P.balloons < 3) { P.balloons++; brSay('Extra balloon!'); sfx('item'); }
+  if (P.wl < 3) { P.wl++; brSay(`${WEAPONS[P.wl].name}!`); sfx('item'); } else if (P.balloons < 5) { P.balloons++; brSay('Extra balloon!'); sfx('item'); }
   lastShown = '';
 }
 
@@ -3757,10 +3762,11 @@ function addMeter(k) {   // the combo meter: fill it and your weapon goes up a l
 function makeFoe(kind, x, z) {
   const V = bView(), pace = BP(), side = x === undefined ? (Math.random() < .62 ? 1 : -1) : Math.sign(x - GB.P.x) || 1;
   const e = { kind, x:x ?? (side > 0 ? GB.camX + V.w + 50 : GB.camX - 50), z:z ?? (10 + Math.random()*(BR.LANE - 20)), h:0, vh:0, vx:0, vz:0, face:-side, side,
-    state:'walk', t:0, cool:.6 + Math.random()*.8, flash:0, walk:Math.random()*6, look:henchLook(GB.kidN++), sp:(95 + Math.random()*30)*pace.spd };
-  const hp = { grunt:2, thrower:2, bike:2, shield:3, snake:1, fox:2, raccoon:1 }[kind] || 1;
+    state:'walk', t:0, cool:.6 + Math.random()*.8, flash:0, walk:Math.random()*6, look:henchLook(GB.kidN++), sp:(95 + Math.random()*30)*pace.spd, k:1.15 };
+  const hp = { grunt:2, thrower:2, bike:2, shield:3, snake:1, fox:2, raccoon:1, bruiser:8 }[kind] || 1;
   e.hp = e.max = Math.ceil(hp * (kind === 'snake' || kind === 'raccoon' ? 1 : pace.hp));
   if (kind === 'shield') { e.shield = true; e.sp *= .75; }
+  if (kind === 'bruiser') { e.k = 1.5; e.sp = 70*pace.spd; e.look = { shirt:'#2a2b31', hood:'#2a2b31', pants:'#1e1f24', trim:'#d8453b', bad:true }; e.cool = 1.5; }
   if (kind === 'bike') { e.z = Math.max(8, Math.min(BR.LANE - 8, GB.P.z)); e.state = 'warn'; e.t = .95; sfx('bell'); }
   if (kind === 'snake' || kind === 'fox' || kind === 'raccoon') e.low = true;
   if (kind === 'fox') e.sp = 230*pace.spd; if (kind === 'raccoon') e.sp = 175*pace.spd; if (kind === 'snake') e.sp = 60;
@@ -3769,11 +3775,11 @@ function makeFoe(kind, x, z) {
 function spawnBoss() {
   const st = GB.st, V = bView(), pace = BP(), right = GB.camX + V.w + 60;
   if (st.boss === 'aryan') { const e = makeFoe('aryan', right, 75);
-    Object.assign(e, { boss:true, name:'Aryan', look:brawlBossLook('Aryan'), hp:Math.round(60*pace.hp), sp:150, k:1.12, cool:1.3, n:0 }); e.max = e.hp; GB.boss = [e];
+    Object.assign(e, { boss:true, name:'Aryan', look:brawlBossLook('Aryan'), hp:Math.round(60*pace.hp), sp:150, k:1.3, cool:1.3, n:0 }); e.max = e.hp; GB.boss = [e];
     GB.banner = { name:'Aryan', sub:'Jump his slide tackle. Kicks and balloons knock him down.', t:3 }; sfx('tell_slide'); }
   else { const a = makeFoe('ellie', right, 40), b = makeFoe('baba', right + 80, 110);
-    Object.assign(a, { boss:true, name:'Ellie', look:brawlBossLook('Ellie'), hp:Math.round(36*pace.hp), sp:150, k:1.08, cool:1.2 });
-    Object.assign(b, { boss:true, name:'Baba', look:brawlBossLook('Baba'), hp:Math.round(36*pace.hp), sp:120, k:1.12, cool:3 });
+    Object.assign(a, { boss:true, name:'Ellie', look:brawlBossLook('Ellie'), hp:Math.round(36*pace.hp), sp:150, k:1.2, cool:1.2 });
+    Object.assign(b, { boss:true, name:'Baba', look:brawlBossLook('Baba'), hp:Math.round(36*pace.hp), sp:120, k:1.32, cool:3 });
     a.max = a.hp; b.max = b.hp; GB.boss = [a, b];
     GB.banner = { name:'Ellie and Baba', sub:'Watch for Ellie’s landing spot. Stay clear of Baba’s whirlwind.', t:3 }; sfx('tell_flykick'); setTimeout(() => sfx('tell_whirl'), 400); }
 }
@@ -3788,8 +3794,11 @@ function hitFoe(e, dmg, dir, knock) {
     else if (knock && e.state !== 'fly' && e.state !== 'down') { e.state = 'fly'; e.vx = dir*160; e.vh = 300; }
     return true;
   }
-  if (e.hp <= 0) { e.dead = true; e.state = 'fly'; e.vx = dir*(220 + Math.random()*80); e.vh = 340; GB.kills++; sfx('thud'); if (e.kind === 'bike') e.crash = 1; return true; }
+  if (e.hp <= 0) { e.dead = true; e.state = 'fly'; e.vx = dir*(220 + Math.random()*80); e.vh = 340; GB.kills++; sfx('thud'); if (e.kind === 'bike') e.crash = 1;
+    if (!e.low && Math.random() < (e.kind === 'bruiser' ? 1 : .13)) GB.drops.push({ kind:Math.random() < .78 ? 'balloon1' : 'heart', x:e.x, z:e.z, h:40, vh:260 });   // some drop a balloon or a heart
+    return true; }
   if (e.kind === 'bike') return true;   // a hit wobbles a bike, but it keeps coming
+  if (e.kind === 'bruiser' && !knock) return true;   // the bruiser shrugs off plain shots
   if (knock) { e.state = 'fly'; e.vx = dir*200; e.vh = 280; } else { e.state = 'hurt'; e.t = .2; e.vx = dir*90; }
   return true;
 }
@@ -3809,7 +3818,7 @@ function updateBrawl(dt) {
   // Graham
   const [sx, sy] = steerIn(), air = brAir(P), wade = st.creek && P.x > st.creek[0] && P.x < st.creek[1] && !air;
   if (P.hurtT > 0) P.vx *= Math.pow(.02, dt);
-  else if (!(P.kick > 0 && air)) { const sp = 240 * (wade ? .55 : 1); P.vx = Math.max(-1, Math.min(1, sx)) * sp; P.z += Math.max(-1, Math.min(1, sy)) * 165 * (wade ? .55 : 1) * dt;
+  else if (!(P.kick > 0 && air)) { const sp = (P.ride ? 420 : 240) * (wade && !P.ride ? .55 : 1); P.vx = Math.max(-1, Math.min(1, sx)) * sp; P.z += Math.max(-1, Math.min(1, sy)) * (P.ride ? 190 : 165) * (wade && !P.ride ? .55 : 1) * dt;
     if (Math.abs(sx) > .2 && !(P.kick > 0)) P.face = Math.sign(sx); }
   if (P.kick > 0 && !air) { P.vx = 0; P.kick -= dt; }
   P.x += P.vx*dt; P.walk += Math.abs(P.vx)*dt*.055 + Math.abs(sy)*dt*3;
@@ -3839,6 +3848,20 @@ function updateBrawl(dt) {
   if (GB.lock && GB.q.length && (GB.spawnT -= dt) <= 0) {
     if (GB.foes.filter(e => !e.dead && !e.boss).length < pace.cap) { makeFoe(KIND[GB.q.shift()]); GB.spawnT = (.45 + Math.random()*.35)*pace.gap; } }
   if (GB.lock && !GB.lock.boss && !GB.q.length && !GB.foes.some(e => !e.dead && e.kind !== 'raccoon')) { GB.lock = null; GB.wi++; GB.go = 2.4; sfx('join'); lastShown = ''; }
+  if (GB.moto && !P.ride && Math.abs(GB.moto.x - P.x) < 40 && Math.abs(GB.moto.z - P.z) < 28 && P.h < 30) { P.ride = true; GB.moto = null; sfx('engine'); brSay('Dirt bike! Ride into them.', 2.2); lastShown = ''; }
+  if (P.ride) { if (Math.abs(P.vx) > 60 && Math.random() < .5) parts.push({ x:P.x - P.face*40, y:BR.G + P.z - P.h - 14, vx:-P.face*60, vy:-20, life:.5, max:.5, color:'rgba(150,150,150,.6)', size:3 + Math.random()*3 });
+    if (Math.abs(P.vx) > 150) for (const e of GB.foes) if (!e.dead && e.state !== 'warn' && !(e.ramT > 0) && Math.abs(e.x - P.x) < 46 && Math.abs(e.z - P.z) < 22 && P.h < e.h + foeTop(e)) {   // ram
+      e.ramT = .5; breakShield(e); hitFoe(e, e.boss ? 3 : 4, Math.sign(P.vx), true); sfx('kick'); shake = Math.max(shake, .12); } }
+  for (const e of GB.foes) if (e.ramT > 0) e.ramT -= dt;
+  if (GB.wreck) { const w = GB.wreck; w.vh -= BR.GRAV*dt; w.h = Math.max(0, w.h + w.vh*dt); w.x += w.vx*dt; w.vx *= Math.pow(.2, dt); w.spin += dt*(w.h > 0 ? 9 : 0); if ((w.t -= dt) <= 0) GB.wreck = null; }
+  for (const h of GB.hyd) {   // fire hydrants: kick one open and it gushes, knocking back anyone who comes near
+    if (!h.used && P.kick > 0 && Math.abs(h.x - (P.x + P.face*30)) < 40 && Math.abs(h.z - P.z) < 34) { h.used = true; h.open = 4.5; sfx('splash'); sfx('kick'); brSay('Hydrant!', 1.2); }
+    if (h.open > 0) { h.open -= dt; for (const e of GB.foes) if (!e.dead && e.state !== 'warn' && !(e.soakT > 0) && Math.abs(e.x - h.x) < 75 && e.z < h.z + 95) { e.soakT = .7; hitFoe(e, 1, Math.sign(e.x - h.x) || 1, true); } }
+    if (Math.random() < (h.open > 0 ? 1 : 0)) for (let k = 0; k < 2; k++) parts.push({ x:h.x + (Math.random() - .5)*10, y:BR.G + h.z - 30, vx:(Math.random() - .5)*220, vy:-260 - Math.random()*160, life:.7, max:.7, color:Math.random() < .5 ? '#bfe3fa' : '#5fb0e6', size:2 + Math.random()*3 }); }
+  for (const e of GB.foes) if (e.soakT > 0) e.soakT -= dt;
+  for (let i = GB.pals.length - 1; i >= 0; i--) { const d = GB.pals[i]; d.x += 430*dt; d.walk += dt*14;   // Leroy and Ivy charge across the street
+    for (const e of GB.foes) if (!e.dead && e.state !== 'warn' && !d.bit.has(e) && Math.abs(e.x - d.x) < 34 && Math.abs(e.z - d.z) < 22) { d.bit.add(e); hitFoe(e, 2, 1, true); sfx(d.bark); }
+    if (d.x > GB.camX + V.w + 80) GB.pals.splice(i, 1); }
   for (const c of GB.cans) if (!c.open && Math.abs(c.x - P.x) < 170 && c.x > GB.camX && c.x < GB.camX + V.w) {   // a raccoon bursts out of the trash
     c.open = true; const r = makeFoe('raccoon', c.x, c.z + 6); r.vh = 300; r.h = 10; sfx('yip'); burst(c.x, BR.G + c.z - 30, '#9aa3ad', 10, 90); }
 
@@ -3863,6 +3886,13 @@ function updateBrawl(dt) {
         if (e.state === 'walk') { approach(P.x - dir*50, P.z, e.sp); if (adx < 64 && Math.abs(dz) < 14 && e.cool <= 0) { e.state = 'wind'; e.t = .38; } }
         else if (e.state === 'wind' && e.t <= 0) { e.state = 'punch'; e.t = .16; if (adx < 70 && Math.abs(dz) < 18 && P.h < 40 && touchable) brawlHurt(e); }
         else if (e.state === 'punch' && e.t <= 0) { e.state = 'walk'; e.cool = (1 + Math.random()*.7)*pace.gap; }
+        break;
+      case 'bruiser':
+        e.face = e.state === 'charge' ? e.face : dir;
+        if (e.state === 'walk') { approach(P.x - dir*60, P.z, e.sp); if (adx < 260 && Math.abs(dz) < 16 && e.cool <= 0) { e.state = 'wind'; e.t = .65; sfx('growl'); } }
+        else if (e.state === 'wind' && e.t <= 0) { e.state = 'charge'; e.t = .65; e.vx = e.face*380*pace.spd; }
+        else if (e.state === 'charge') { e.x += e.vx*dt; e.walk += dt*16; if (adx < 50 && Math.abs(dz) < 20 && P.h < 50 && touchable) brawlHurt(e); if (e.t <= 0) { e.state = 'rest'; e.t = .8; } }
+        else if (e.state === 'rest' && e.t <= 0) { e.state = 'walk'; e.cool = 1.6*pace.gap; }
         break;
       case 'thrower':
         e.face = dir;
@@ -3897,7 +3927,7 @@ function updateBrawl(dt) {
   // water: Graham's shots
   for (let i = GB.shots.length - 1; i >= 0; i--) { const s = GB.shots[i]; s.x += s.vx*dt; s.life -= dt; let gone = s.life <= 0 || s.x < GB.camX - 40 || s.x > GB.camX + V.w + 40;
     for (const e of GB.foes) { if (gone || e.dead || e.state === 'warn' || s.hit.has(e)) continue;
-      const top = foeTop(e), w = e.kind === 'bike' ? 30 : e.boss ? 22 : 16;
+      const top = foeTop(e), w = e.kind === 'bike' ? 30 : e.boss || e.kind === 'bruiser' ? 26 : 18;
       if (Math.abs(e.x - s.x) < w + (s.big ? 10 : 4) && Math.abs(e.z - s.z) < (s.big ? 26 : 18) && ((s.h > e.h - 6 && s.h < e.h + top + 6) || (e.low && s.h < 80))) {
         s.hit.add(e);
         if (e.shield && Math.sign(s.vx) === -e.face && !s.big) { sfx('block'); burst(s.x, BR.G + s.z - s.h, '#dfe6ee', 6, 80); gone = true; continue; }   // the trash can lid blocks it
@@ -3905,13 +3935,13 @@ function updateBrawl(dt) {
         hitFoe(e, s.dmg, Math.sign(s.vx), s.big && !e.boss && Math.random() < .5); if (--s.left <= 0) gone = true; } }
     for (const c of GB.caps) if (!gone && !c.open && Math.abs(c.x - s.x) < 22 && Math.abs(c.h + Math.sin(performance.now()/500 + c.ph)*5 - s.h) < 36) {   // a capsule pops open
       c.open = true; gone = true; sfx('pop'); sfx('item'); burst(c.x, BR.G + 40 - c.h, '#8fd0ff', 18, 140);
-      GB.drops.push({ kind:c.kind, x:c.x, z:Math.max(20, Math.min(BR.LANE - 20, P.z)), h:c.h, vh:120 }); }
+      GB.drops.push({ kind:c.kind, x:c.x, z:Math.max(20, Math.min(BR.LANE - 20, P.z)), h:c.h, vh:120, cap:true }); }
     if (gone) GB.shots.splice(i, 1); }
   // water balloon bombs
   for (let i = GB.bombs.length - 1; i >= 0; i--) { const b = GB.bombs[i]; b.x += b.vx*dt; b.vh -= BR.GRAV*dt; b.h += b.vh*dt; b.spin += dt*9;
     if (b.h <= 0) { GB.bombs.splice(i, 1); shake = Math.max(shake, .25); sfx('splash'); sfx('thud');
       for (let k = 0; k < 3; k++) burst(b.x + (k - 1)*30, BR.G + b.z - 10, k % 2 ? '#bfe3fa' : '#5fb0e6', 22, 220);
-      for (const e of GB.foes) if (!e.dead && Math.abs(e.x - b.x) < 100 && Math.abs(e.z - b.z) < 46) { breakShield(e); hitFoe(e, 4, Math.sign(e.x - b.x) || 1, true); } } }
+      for (const e of GB.foes) if (!e.dead && Math.abs(e.x - b.x) < 115 && Math.abs(e.z - b.z) < 52) { breakShield(e); hitFoe(e, 4, Math.sign(e.x - b.x) || 1, true); } } }
   // the bad guys' water: balloons and Baba's whirlwind spray
   for (let i = GB.eshots.length - 1; i >= 0; i--) { const s = GB.eshots[i];
     if (s.kind === 'balloon') { s.x += s.vx*dt; s.z += s.vz*dt; s.vh -= BR.GRAV*dt; s.h += s.vh*dt;
@@ -3921,11 +3951,13 @@ function updateBrawl(dt) {
       if (Math.abs(P.x - s.x) < 14 && Math.abs(P.z - s.z) < 12 && P.h < 50) { brawlHurt(s); s.life = 0; }
       if (s.life <= 0) GB.eshots.splice(i, 1); } }
   // things to pick up
-  for (let i = GB.drops.length - 1; i >= 0; i--) { const d = GB.drops[i]; if (d.h > 0) { d.vh -= BR.GRAV*.5*dt; d.h = Math.max(0, d.h + d.vh*dt); }
-    if (d.h < 30 && Math.abs(P.x - d.x) < 30 && Math.abs(P.z - d.z) < 26) { GB.drops.splice(i, 1); GB.capsGot++; lastShown = ''; sfx('jingle'); burst(d.x, BR.G + d.z - 20, '#f2d24a', 14, 100);
+  for (let i = GB.drops.length - 1; i >= 0; i--) { const d = GB.drops[i]; d.x = Math.max(GB.camX + 40, Math.min(GB.camX + V.play - 40, d.x)); if (d.h > 0) { d.vh -= BR.GRAV*.5*dt; d.h = Math.max(0, d.h + d.vh*dt); }   // nothing lands out of reach
+    if (d.h < 30 && Math.abs(P.x - d.x) < 30 && Math.abs(P.z - d.z) < 26) { GB.drops.splice(i, 1); if (d.cap) GB.capsGot++; lastShown = ''; sfx('jingle'); burst(d.x, BR.G + d.z - 20, '#f2d24a', 14, 100);
       if (d.kind === 'hose') { P.wl = Math.max(P.wl, 2); brSay(P.wl === 2 ? 'Hose blaster! Hold Fire.' : 'Mega soaker kept!'); }
       else if (d.kind === 'mega') { P.wl = 3; brSay('Mega soaker!'); }
-      else if (d.kind === 'balloon') { P.balloons = Math.min(3, P.balloons + 2); brSay('Water balloons!'); }
+      else if (d.kind === 'balloon') { P.balloons = Math.min(5, P.balloons + 3); brSay('Water balloons!'); }
+      else if (d.kind === 'balloon1') { P.balloons = Math.min(5, P.balloons + 1); brSay('+1 balloon', 1); }
+      else if (d.kind === 'dogs') { brawlDogs(); }
       else { hearts = Math.min(maxHearts, hearts + 1); brSay('Extra heart!'); } } }
 }
 function brawlAryan(e, dt, dx, dz, adx, dir, touchable, V, pace) {   // Aryan: slide tackles straight down his lane, and rushes in to punch
@@ -3959,6 +3991,10 @@ function brawlBaba(e, dt, dx, dz, adx, dir, touchable, V, pace) {   // Baba: spi
     if (e.t <= 0) { e.state = 'dizzy'; e.t = 1.3; } }
   else if (e.state === 'dizzy' && e.t <= 0) { e.state = 'walk'; e.cool = 2*pace.gap; }
 }
+function brawlDogs() {   // a capsule's best prize: Leroy and Ivy run in from the left and knock down everyone in their lanes
+  for (const d of HILL_DOGS) GB.pals.push({ kind:'dog', name:d.name, fur:d.fur, edge:d.edge, collar:d.collar, bark:d.bark, x:GB.camX - 40 - (d.side > 0 ? 50 : 0), z:d.side > 0 ? 110 : 45, h:0, face:1, walk:0, state:'walk', bit:new Set() });
+  sfx('woof'); setTimeout(() => sfx('yap'), 200); brSay('Leroy and Ivy!', 2);
+}
 function brawlFinish() {
   state = 'won'; GB.done = true; $('boss').style.display = 'none';
   const t = Math.round(elapsed), tier = timeTier(t, 'brawl:' + mode);
@@ -3979,7 +4015,7 @@ function brawlHud() {
   $('hearts').innerHTML = '♥'.repeat(Math.max(0, hearts)) + '<span style="color:#d5d8dd">' + '♥'.repeat(maxHearts - Math.max(0, hearts)) + '</span>';
   $('allies').textContent = W.name;
   $('goal').textContent = GB.clearT > 0 ? 'Stage clear!' : bossOn ? (GB.st.boss === 'aryan' ? 'Beat Aryan' : 'Beat Ellie and Baba') : GB.lock ? (woods ? 'Clear the trail' : 'Clear the street') : 'Keep going →';
-  $('water').innerHTML = `Balloons <b>${'●'.repeat(P.balloons)}<span style="color:#cfd6df">${'●'.repeat(3 - P.balloons)}</span></b>`;
+  $('water').innerHTML = `Balloons <b>${'●'.repeat(P.balloons)}<span style="color:#cfd6df">${'●'.repeat(5 - P.balloons)}</span></b>`;
   $('hop').innerHTML = isTouch ? '' : '<kbd>K</kbd> Kick <kbd>B</kbd> Balloon'; $('hop').classList.remove('ready');
   $('items').style.display = 'flex'; $('items').innerHTML = `<span class="pw">Power <i><b style="width:${Math.round(P.meter*100)}%"></b></i></span>`;
   $('bSplash').innerHTML = BTN.fire; $('bSplash').setAttribute('aria-label', 'Fire'); $('bSplash').classList.remove('wait');
@@ -4001,6 +4037,7 @@ function drawFighter(o, t) {
   else if (pose === 'dive') { ctx.translate(0, -44); ctx.rotate(.55); ctx.translate(0, 44); }
   else if (pose === 'slide') { ctx.translate(-6, -6); ctx.rotate(-1.15); }
   else if (pose === 'crouch') ctx.translate(0, 8);
+  else if (pose === 'moto') ctx.translate(-4, -16);   // sitting up on the dirt bike
   const sw = pose === 'walk' ? Math.sin(wk) : 0, cw = pose === 'walk' ? Math.cos(wk) : 0;
   const line = (pts, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); };
   const shoe = (x, y, a = 0) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = '#25262c'; ctx.beginPath(); ctx.roundRect(-5, -4, 14, 7, 3); ctx.fill(); ctx.restore(); };
@@ -4015,6 +4052,7 @@ function drawFighter(o, t) {
   let legs;
   if (o.bike) { const a = wk, c1 = [2 + Math.cos(a)*7, -17 + Math.sin(a)*7], c2 = [2 - Math.cos(a)*7, -17 - Math.sin(a)*7];
     legs = [[[-6, -44], [6, -30], c2], [[-6, -44], [8, -32], c1]]; }
+  else if (pose === 'moto') legs = [[[0, -36], [12, -30], [12, -14]], [[0, -36], [14, -28], [14, -12]]];
   else if (pose === 'jump') legs = [[[0, -36], [-2, -22], [-9, -10]], [[0, -36], [12, -26], [10, -12]]];
   else if (pose === 'flip') legs = [[[0, -36], [12, -32], [4, -22]], [[0, -36], [14, -30], [8, -20]]];
   else if (pose === 'kick') legs = [[[0, -36], [-5, -18], [-8, 0]], [[0, -36], [17, -38], [36, -40]]];
@@ -4047,7 +4085,7 @@ function drawFighter(o, t) {
   line(legs[1], 8.5, pants); shoe(legs[1][2][0], legs[1][2][1], pose === 'kick' ? -.1 : pose === 'dive' ? .5 : 0);
   // head
   const hx = 3, hy = -77;
-  if (L.tail) { const sway = Math.sin(t*6)*3; ctx.fillStyle = L.hair; ctx.beginPath(); ctx.ellipse(hx - 13, hy + 2 + sway*.3, 5, 10, .5 + sway*.03, 0, 7); ctx.fill(); }
+  if (L.tail) { const sway = Math.sin(t*6)*3; ctx.fillStyle = L.hair; ctx.beginPath(); ctx.ellipse(hx - 14, hy + 4 + sway*.3, 6, 14, .45 + sway*.03, 0, 7); ctx.fill(); ctx.fillStyle = '#d8453b'; ctx.beginPath(); ctx.arc(hx - 10, hy - 6, 2.6, 0, 7); ctx.fill(); }
   if (L.hood) { ctx.fillStyle = L.hood; ctx.beginPath(); ctx.arc(hx - 1, hy, 14.5, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; ctx.stroke();
     ctx.save(); ctx.beginPath(); ctx.arc(hx - 1, hy, 13, 0, 7); ctx.clip(); ctx.fillStyle = SKIN; ctx.beginPath(); ctx.arc(hx + 6, hy + 1, 10, 0, 7); ctx.fill(); ctx.restore(); }
   else { ctx.fillStyle = SKIN; ctx.beginPath(); ctx.arc(hx, hy, 12.5, 0, 7); ctx.fill();
@@ -4058,7 +4096,9 @@ function drawFighter(o, t) {
   ctx.fillStyle = '#1e1f24'; ctx.beginPath(); ctx.arc(hx + 8, hy - 1, 1.7, 0, 7); ctx.fill();   // eye
   ctx.strokeStyle = '#1e1f24'; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.beginPath();
   if (L.bad) { ctx.moveTo(hx + 4, hy - 7); ctx.lineTo(hx + 11, hy - 4); } else { ctx.moveTo(hx + 4, hy - 6); ctx.lineTo(hx + 11, hy - 6); } ctx.stroke();   // brow: angry on the bad guys
-  ctx.beginPath(); if (pose === 'hurt' || pose === 'down' || pose === 'ko' || pose === 'stuck') ctx.arc(hx + 9, hy + 8, 2.2, 0, 7); else if (L.bad) { ctx.moveTo(hx + 6, hy + 8); ctx.lineTo(hx + 11, hy + 6.5); } else ctx.arc(hx + 8, hy + 4, 3.4, .3, 1.6); ctx.stroke();
+  ctx.beginPath(); if (pose === 'hurt' || pose === 'down' || pose === 'ko' || pose === 'stuck') ctx.arc(hx + 9, hy + 8, 2.2, 0, 7); else if (L.girl) { ctx.moveTo(hx + 8, hy + 9.5); ctx.lineTo(hx + 11, hy + 9.5); } else if (L.bad) { ctx.moveTo(hx + 7, hy + 10.5); ctx.quadraticCurveTo(hx + 9.5, hy + 8.5, hx + 12, hy + 10.5); } else ctx.arc(hx + 8, hy + 4, 3.4, .3, 1.6); ctx.stroke();
+  if (L.girl) { ctx.strokeStyle = '#1e1f24'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(hx + 9, hy - 2.4); ctx.lineTo(hx + 11.5, hy - 4.4); ctx.moveTo(hx + 8, hy - 2.6); ctx.lineTo(hx + 9.5, hy - 5); ctx.stroke();   // lashes and a little color
+    ctx.fillStyle = 'rgba(226,120,120,.35)'; ctx.beginPath(); ctx.arc(hx + 5.5, hy + 4.5, 3, 0, 7); ctx.fill(); }
   if (L.band) { ctx.strokeStyle = L.band; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(hx, hy, 12, Math.PI*1.03, Math.PI*1.93); ctx.stroke();   // Graham's red headband, tails flying behind
     const fl = Math.sin(t*12)*3; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(hx - 11, hy - 5); ctx.quadraticCurveTo(hx - 20, hy - 8 + fl, hx - 27, hy - 3 - fl); ctx.moveTo(hx - 11, hy - 4); ctx.quadraticCurveTo(hx - 19, hy - 1 - fl, hx - 25, hy + 4 + fl); ctx.stroke(); }
   // the front arm, with the blaster
@@ -4077,7 +4117,7 @@ function drawFighter(o, t) {
 function drawSnakeSide(e, t) {
   const gy = BR.G + e.z, f = e.face >= 0 ? 1 : -1, rise = e.state === 'wind' ? 10 : e.state === 'lunge' ? 6 : 0;
   ctx.fillStyle = 'rgba(20,24,30,.2)'; ctx.beginPath(); ctx.ellipse(e.x, gy + 2, 24, 4, 0, 0, 7); ctx.fill();
-  ctx.save(); ctx.translate(e.x, gy - e.h); ctx.scale(f, 1); if (e.dead && Math.floor(t*14) % 2) ctx.globalAlpha = .35;
+  ctx.save(); ctx.translate(e.x, gy - e.h); ctx.scale(f*1.25, 1.25); if (e.dead && Math.floor(t*14) % 2) ctx.globalAlpha = .35;
   const pts = []; for (let i = 0; i <= 10; i++) { const x = 12 - i*4.4, y = -4 - Math.sin(i*.9 - t*8)*3*(i/10) - (i < 3 ? rise*(1 - i/3) : 0); pts.push([x, y]); }
   ctx.strokeStyle = '#4f7a2e'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
   ctx.strokeStyle = '#a7c46a'; ctx.lineWidth = 2; ctx.setLineDash([3, 4]); ctx.stroke(); ctx.setLineDash([]);
@@ -4087,11 +4127,11 @@ function drawSnakeSide(e, t) {
   if (e.flash > 0) { ctx.globalAlpha = .6; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, -5, 26, 7, 0, 0, 7); ctx.fill(); }
   ctx.restore(); if (e.state === 'wind') pill(ctx, '!', e.x, gy - 34, '#d8453b', 12);
 }
-function drawCritter(e, t) {   // a fox or a raccoon, running
-  const gy = BR.G + e.z, f = e.face >= 0 ? 1 : -1, fox = e.kind === 'fox', run = e.state === 'walk' || e.state === 'back' ? Math.sin(e.walk*1.4) : 0;
+function drawCritter(e, t) {   // a fox, a raccoon or one of the dogs, running
+  const gy = BR.G + e.z, f = e.face >= 0 ? 1 : -1, dog = e.kind === 'dog', fox = e.kind === 'fox' || dog, run = e.state === 'walk' || e.state === 'back' || dog ? Math.sin(e.walk*1.4) : 0;
   ctx.fillStyle = 'rgba(20,24,30,.2)'; ctx.beginPath(); ctx.ellipse(e.x, gy + 2, 20, 4.5, 0, 0, 7); ctx.fill();
-  ctx.save(); ctx.translate(e.x, gy - e.h); ctx.scale(f, 1); if (e.dead) { ctx.rotate(Math.PI); ctx.translate(0, 26); } if (e.dead && Math.floor(t*14) % 2) ctx.globalAlpha = .35;
-  const body = fox ? '#d9772f' : '#8a8f98', dark = fox ? '#2a1d14' : '#3a3d44';
+  ctx.save(); ctx.translate(e.x, gy - e.h); ctx.scale(f*1.25, 1.25); if (e.dead) { ctx.rotate(Math.PI); ctx.translate(0, 26); } if (e.dead && Math.floor(t*14) % 2) ctx.globalAlpha = .35;
+  const body = dog ? e.fur : fox ? '#d9772f' : '#8a8f98', dark = dog ? e.edge : fox ? '#2a1d14' : '#3a3d44';
   ctx.strokeStyle = dark; ctx.lineWidth = 3; ctx.lineCap = 'round';
   for (const [x, p] of [[-9, run], [-5, -run], [8, -run], [12, run]]) { ctx.beginPath(); ctx.moveTo(x, -10); ctx.lineTo(x + p*5, 0); ctx.stroke(); }
   if (fox) { ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(-21, -17 + run*2, 11, 5.5, -.3, 0, 7); ctx.fill(); ctx.fillStyle = '#fff6ea'; ctx.beginPath(); ctx.ellipse(-30, -21 + run*2, 4, 3.4, -.3, 0, 7); ctx.fill(); }
@@ -4099,10 +4139,33 @@ function drawCritter(e, t) {   // a fox or a raccoon, running
   ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, -14, 15, 7.5, 0, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.ellipse(15, -18, 7.5, 6, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(19, -20); ctx.lineTo(28, -16); ctx.lineTo(19, -14); ctx.closePath(); ctx.fill();
   ctx.beginPath(); ctx.moveTo(10, -22); ctx.lineTo(12, -31); ctx.lineTo(16, -23); ctx.closePath(); ctx.fill();
-  if (fox) { ctx.fillStyle = '#fff6ea'; ctx.beginPath(); ctx.ellipse(6, -10, 7, 3.5, 0, 0, 7); ctx.fill(); } else { ctx.fillStyle = '#2a2c31'; ctx.beginPath(); ctx.ellipse(18, -19, 5.5, 2.6, 0, 0, 7); ctx.fill(); }   // the raccoon's mask
+  if (dog) { ctx.fillStyle = e.collar; ctx.fillRect(9, -16, 4, 8); } else if (fox) { ctx.fillStyle = '#fff6ea'; ctx.beginPath(); ctx.ellipse(6, -10, 7, 3.5, 0, 0, 7); ctx.fill(); } else { ctx.fillStyle = '#2a2c31'; ctx.beginPath(); ctx.ellipse(18, -19, 5.5, 2.6, 0, 0, 7); ctx.fill(); }   // the raccoon's mask
   ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(28, -16, 1.8, 0, 7); ctx.fill(); ctx.fillStyle = fox ? '#1e1f24' : '#fff'; ctx.beginPath(); ctx.arc(18, -20, 1.5, 0, 7); ctx.fill();
   if (e.flash > 0) { ctx.globalAlpha = .6; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(4, -15, 24, 10, 0, 0, 7); ctx.fill(); }
   ctx.restore();
+}
+function drawMoto(x, gy, f, spin, t, ridden) {   // the dirt bike: orange tank, chunky tires, a little exhaust
+  ctx.save(); ctx.translate(x, gy); ctx.scale(f*1.15, 1.15);
+  if (!ridden || true) { ctx.fillStyle = 'rgba(20,24,30,.22)'; ctx.beginPath(); ctx.ellipse(2, 2, 44, 6, 0, 0, 7); ctx.fill(); }
+  for (const wx of [-26, 30]) { ctx.fillStyle = '#1e1f24'; ctx.beginPath(); ctx.arc(wx, -16, 16, 0, 7); ctx.fill(); ctx.fillStyle = '#e8752a'; ctx.beginPath(); ctx.arc(wx, -16, 6.5, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#5a5d64'; ctx.lineWidth = 1.5; for (let s = 0; s < 3; s++) { const a = spin + s*Math.PI/3; ctx.beginPath(); ctx.moveTo(wx + Math.cos(a)*6.5, -16 + Math.sin(a)*6.5); ctx.lineTo(wx + Math.cos(a)*13, -16 + Math.sin(a)*13); ctx.stroke(); } }
+  ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(30, -16); ctx.lineTo(22, -48); ctx.moveTo(-26, -16); ctx.lineTo(-6, -26); ctx.stroke();
+  ctx.fillStyle = '#5a5d64'; ctx.beginPath(); ctx.roundRect(-8, -34, 22, 16, 3); ctx.fill();   // engine
+  ctx.strokeStyle = '#c5ccd6'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(-4, -22); ctx.lineTo(-30, -26); ctx.stroke();   // exhaust
+  ctx.fillStyle = '#e8752a'; ctx.beginPath(); ctx.moveTo(-28, -38); ctx.lineTo(-4, -42); ctx.quadraticCurveTo(14, -50, 24, -44); ctx.lineTo(18, -34); ctx.lineTo(-24, -32); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#1e1f24'; ctx.beginPath(); ctx.roundRect(-26, -44, 22, 5, 2); ctx.fill();   // seat
+  ctx.strokeStyle = '#1e1f24'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(20, -50); ctx.lineTo(30, -56); ctx.stroke();   // handlebar
+  ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.arc(30, -40, 3.4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2f5fd0'; ctx.beginPath(); ctx.roundRect(-14, -40, 16, 4, 2); ctx.fill();
+  ctx.restore();
+}
+function drawHydrant(h, t, hint) {
+  const gy = BR.G + h.z; ctx.fillStyle = 'rgba(20,24,30,.2)'; ctx.beginPath(); ctx.ellipse(h.x, gy + 2, 12, 3.5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c23b3b'; ctx.beginPath(); ctx.roundRect(h.x - 8, gy - 34, 16, 34, 3); ctx.fill(); ctx.fillRect(h.x - 13, gy - 24, 26, 7);
+  ctx.beginPath(); ctx.arc(h.x, gy - 34, 8, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#9b2f2a'; ctx.fillRect(h.x - 10, gy - 4, 20, 4);
+  if (h.open > 0) { ctx.fillStyle = 'rgba(160,215,245,.85)'; ctx.beginPath(); ctx.moveTo(h.x - 5, gy - 40); ctx.quadraticCurveTo(h.x, gy - 120 - Math.sin(t*20)*6, h.x + 5, gy - 40); ctx.fill();
+    ctx.strokeStyle = 'rgba(160,215,245,.6)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(h.x, gy + 30, 60 + Math.sin(t*10)*4, 22, 0, 0, 7); ctx.stroke(); }
+  else if (hint) pill(ctx, 'Kick it', h.x, gy - 54, 'rgba(22,24,29,.72)', 11);
 }
 function drawTrashCan(c, t) {
   const gy = BR.G + c.z; ctx.fillStyle = 'rgba(20,24,30,.2)'; ctx.beginPath(); ctx.ellipse(c.x, gy + 2, 16, 4, 0, 0, 7); ctx.fill();
@@ -4117,6 +4180,8 @@ function drawItemIcon(kind, x, y, r) {   // a capsule's prize: hose, mega soaker
   ctx.save(); ctx.translate(x, y); const s = r/12; ctx.scale(s, s);
   if (kind === 'heart') { ctx.fillStyle = '#d8453b'; ctx.beginPath(); ctx.moveTo(0, 7); ctx.bezierCurveTo(-11, -1, -6, -11, 0, -5); ctx.bezierCurveTo(6, -11, 11, -1, 0, 7); ctx.fill(); }
   else if (kind === 'balloon') { ctx.fillStyle = '#3d8fd6'; ctx.beginPath(); ctx.ellipse(-2, -1, 6, 7.5, -.2, 0, 7); ctx.fill(); ctx.fillStyle = '#e0533f'; ctx.beginPath(); ctx.ellipse(4, 1, 5, 6.5, .2, 0, 7); ctx.fill(); }
+  else if (kind === 'balloon1') { ctx.fillStyle = '#3d8fd6'; ctx.beginPath(); ctx.ellipse(0, -1, 6.5, 8, 0, 0, 7); ctx.fill(); }
+  else if (kind === 'dogs') { ctx.fillStyle = '#8a5a2b'; ctx.beginPath(); ctx.ellipse(0, 3, 5.5, 4.5, 0, 0, 7); ctx.fill(); for (const [x, y] of [[-6, -3], [-2, -7], [3, -7], [7, -3]]) { ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill(); } }
   else { const mega = kind === 'mega'; ctx.fillStyle = mega ? '#2f6fb3' : '#3a9a5b'; ctx.beginPath(); ctx.roundRect(-9, -3, mega ? 20 : 17, mega ? 7 : 5.5, 2); ctx.fill();
     ctx.fillStyle = '#f29a38'; ctx.beginPath(); ctx.arc(-3, -6, mega ? 5 : 3.8, 0, 7); ctx.fill(); ctx.fillStyle = mega ? '#2f6fb3' : '#3a9a5b'; ctx.fillRect(-7, 2, 4, 6); }
   ctx.restore();
@@ -4197,6 +4262,11 @@ function drawBrawl(dt) {
   // everything on the street, back to front
   const ents = [];
   for (const c of GB.cans) if (c.x > cx - 40 && c.x < cx + V.w + 40) ents.push({ z:c.z, f:() => drawTrashCan(c, t) });
+  for (const h of GB.hyd) if (h.x > cx - 60 && h.x < cx + V.w + 60) ents.push({ z:h.z, f:() => drawHydrant(h, t, !h.used && Math.abs(h.x - P.x) < 220) });
+  if (GB.moto) { const m = GB.moto; ents.push({ z:m.z, f:() => { const p = .5 + Math.sin(t*4)*.5; ctx.strokeStyle = `rgba(242,210,74,${.45 + p*.45})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(m.x, BR.G + m.z + 2, 52 + p*4, 12, 0, 0, 7); ctx.stroke();
+    drawMoto(m.x, BR.G + m.z, 1, 0, t); pill(ctx, 'Dirt bike', m.x, BR.G + m.z - 92, '#2f5fd0', 12); } }); }
+  if (GB.wreck) { const w = GB.wreck; ents.push({ z:w.z, f:() => { ctx.save(); ctx.globalAlpha = Math.min(1, w.t / .6); ctx.translate(w.x, BR.G + w.z - w.h); ctx.rotate(w.spin); drawMoto(0, 0, 1, 0, t); ctx.restore(); } }); }
+  for (const d of GB.pals) ents.push({ z:d.z, f:() => { drawCritter(d, t); pill(ctx, d.name, d.x, BR.G + d.z - 52, 'rgba(22,24,29,.68)', 11); } });
   for (const d of GB.drops) ents.push({ z:d.z, f:() => { const y = BR.G + d.z - d.h - 16 + Math.sin(t*4)*2; ctx.fillStyle = 'rgba(20,24,30,.2)'; ctx.beginPath(); ctx.ellipse(d.x, BR.G + d.z + 2, 14, 4, 0, 0, 7); ctx.fill();
     const p = .5 + Math.sin(t*5)*.5; ctx.fillStyle = `rgba(242,210,74,${.25 + p*.25})`; ctx.beginPath(); ctx.arc(d.x, y, 17 + p*3, 0, 7); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(d.x, y, 14, 0, 7); ctx.fill(); ctx.strokeStyle = '#e3b341'; ctx.lineWidth = 2; ctx.stroke(); drawItemIcon(d.kind, d.x, y, 11); } });
@@ -4204,9 +4274,9 @@ function drawBrawl(dt) {
     if (e.kind === 'snake') return drawSnakeSide(e, t);
     if (e.kind === 'fox' || e.kind === 'raccoon') return drawCritter(e, t);
     const pose = e.state === 'fly' ? 'hurt' : e.state === 'down' || e.state === 'ko' ? 'down' : e.state === 'hurt' ? 'hurt' : e.state === 'wind' && e.kind === 'thrower' ? 'throw' : e.state === 'wind' ? 'wind'
-      : e.state === 'punch' ? 'punch' : e.state === 'slideW' || e.state === 'crouch' || e.state === 'spinUp' ? 'crouch' : e.state === 'slide' ? 'slide' : e.state === 'leap' ? 'kick' : e.state === 'whirl' ? 'spin' : e.state === 'stuck' || e.state === 'dizzy' || e.state === 'rest' ? 'stuck' : 'walk';
+      : e.state === 'punch' ? 'punch' : e.state === 'charge' ? 'walk' : e.state === 'slideW' || e.state === 'crouch' || e.state === 'spinUp' ? 'crouch' : e.state === 'slide' ? 'slide' : e.state === 'leap' ? 'kick' : e.state === 'whirl' ? 'spin' : e.state === 'stuck' || e.state === 'dizzy' || e.state === 'rest' ? 'stuck' : 'walk';
     const o = { x:e.x, z:e.z, h:e.h, face:e.face, look:e.look, pose, walk:e.walk, k:e.k, flash:e.flash, bike:e.kind === 'bike' && !e.crash, blink:e.state === 'ko', dizzy:e.state === 'dizzy' || (e.boss && e.state === 'down'),
-      name:e.boss && !e.dead ? e.name : null, tell:(e.state === 'wind' || e.state === 'slideW' || e.state === 'crouch' || e.state === 'spinUp'), balloon:e.kind === 'thrower' && e.state === 'wind' };
+      tell:(e.state === 'wind' || e.state === 'slideW' || e.state === 'crouch' || e.state === 'spinUp'), name:e.boss && !e.dead ? e.name : e.kind === 'bruiser' && !e.dead ? 'Big Kid' : null, balloon:e.kind === 'thrower' && e.state === 'wind' };
     if (pose === 'spin') { ctx.save(); const sq = Math.cos(t*30); ctx.translate(e.x, 0); ctx.scale(.55 + Math.abs(sq)*.45, 1); ctx.translate(-e.x, 0); o.face = sq >= 0 ? 1 : -1; drawFighter(o, t); ctx.restore();
       ctx.strokeStyle = 'rgba(150,200,235,.6)'; ctx.lineWidth = 3; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(e.x, BR.G + e.z - 30 - k*22, 30 - k*3, 7, 0, t*8 + k, t*8 + k + 4); ctx.stroke(); } }
     else drawFighter(o, t);
@@ -4216,7 +4286,8 @@ function drawBrawl(dt) {
   const blasterLv = P.wl, fired = P.shootT > 0;
   ents.push({ z:P.z, f:() => {
     const air = brAir(P), pose = P.hurtT > 0 ? 'hurt' : P.flip > 0 ? 'flip' : P.kick > 0 ? (air ? 'dive' : 'kick') : air ? 'jump' : fired ? 'shoot' : Math.abs(P.vx) > 10 || Math.abs(steerIn()[1]) > .2 ? 'walk' : 'stand';
-    drawFighter({ x:P.x, z:P.z, h:P.h, face:P.face, look:GRAHAM_LOOK, pose, walk:P.walk, spin:(1 - P.flip/.5)*Math.PI*2, blaster:pose === 'kick' || pose === 'dive' || pose === 'flip' ? 0 : blasterLv, fired, blink:P.inv > 0 && P.hurtT <= 0, k:1.04 }, t);
+    if (P.ride) drawMoto(P.x, BR.G + P.z - P.h, P.face, P.walk*3, t, true);
+    drawFighter({ x:P.x, z:P.z, h:P.h, face:P.face, look:GRAHAM_LOOK, pose:P.ride ? (pose === 'hurt' ? 'hurt' : 'moto') : pose, walk:P.walk, noShadow:P.ride, spin:(1 - P.flip/.5)*Math.PI*2, blaster:pose === 'kick' || pose === 'dive' || pose === 'flip' ? 0 : blasterLv, fired, blink:P.inv > 0 && P.hurtT <= 0, k:1.04 }, t);
     if (GB.pop) pill(ctx, GB.pop.txt, P.x, BR.G + P.z - P.h - 128, '#2f5fd0', 12); } });
   for (const s of GB.shots) ents.push({ z:s.z, f:() => { const y = BR.G + s.z - s.h, d = Math.sign(s.vx);
     if (s.big) { ctx.fillStyle = 'rgba(95,176,230,.35)'; ctx.beginPath(); ctx.ellipse(s.x - d*14, y, 18, 8, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#4aa3e0'; ctx.beginPath(); ctx.arc(s.x, y, 10, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(s.x - 3, y - 3, 3.5, 0, 7); ctx.fill(); }
@@ -4312,7 +4383,7 @@ window.G = { collides, get K() { return K; }, get enemies() { return enemies; },
   renderSound, get snakes() { return snakes; }, get foxes() { return foxes; }, get traps() { return traps; }, get potions() { return potions; }, CAPSULE, get ko() { return ko; }, endGame,
   drawCapsuleAt(g, sc) { ctx = g; g.setTransform(sc, 0, 0, sc, g.canvas.width/2 - CAPSULE.x*sc, g.canvas.height/2 - CAPSULE.y*sc); drawCapsule(performance.now()/1000); g.setTransform(1, 0, 0, 1, 0, 0); ctx = mainCtx; },
   drawArmanAt(g, face, size, moving, mode) { ctx = g; drawArman({ x:g.canvas.width/2, y:g.canvas.height - 20, r:30, face, moving, mode }, { size }, performance.now()/1000, {}); ctx = mainCtx; },
-  get GB() { return GB; }, startBrawl, brawlKick, brawlBomb, brawlJump, bView, STAGES,
+  get GB() { return GB; }, startBrawl, brawlKick, brawlBomb, brawlJump, bView, STAGES, makeFoe, brawlBossLook,
   get S() { return S; }, hillBoost, beginSled, HILL_TOP, set mode(v) { mode = v; }, HILL, HILL_MAP, startHill, setAdv, get adv() { return adv; }, titleCard,
   keys, MODES, get clods() { return clods; }, get elapsed() { return elapsed; }, set elapsed(v) { elapsed = v; }, set name(v) { playerName = v; }, get state() { return state; }, ranking,
   tick(n = 1) { for (let i = 0; i < n; i++) { last = performance.now() - 1000/60; frame(performance.now(), true); } } };   // test hook: run frames by hand
