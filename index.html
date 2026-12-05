@@ -5093,7 +5093,7 @@ const brawlBossLook = n => ({ ...badLook(ENEMY_DEFS.find(e => e.name === n)), si
 const ARENA = (name, x, y, spec, r = 300) => ({ name, x, y, spec, r });   // a fight: where, and who's in it (g henchman, t thrower, b bike, d shield, n snake, f fox or coyote, r the Big Kid, s scorpion)
 const STAGES = [
   { name:'Front Yard', sub:'Arman’s crew is up to something.', world:'home', start:[1110, 1395],
-    arenas:[ARENA('The front yard', 1180, 1520, 'g6 n1', 280)], caps:[[960, 1440, 'hose']], hydrants:[[1290, 1500]], moto:null, beam:[1580, 1550] },
+    arenas:[ARENA('The front yard', 1180, 1520, 'g6 n1', 280)], caps:[[960, 1440, 'hose']], hydrants:[[1290, 1500]], moto:null, beam:[1400, 1580] },
   { name:'Route 66', sub:'The beam dropped you in Arizona. Arman’s crew came too.', world:'az', start:[230, 1200], boss:'aryan', beamIn:true, door:[1750, 1066, 'mall', 'Mall door'],
     arenas:[ARENA('The saloon', 850, 800, 'g5 t2 d2'), ARENA('Cactus Flats', 330, 640, 'g4 s3 c1'), ARENA('The Lazy J Ranch', 1110, 1930, 'g5 f2 b3'), ARENA('The motel', 1650, 1200, 'boss', 320)],
     caps:[[420, 1160, 'balloon'], [850, 1010, 'mega'], [560, 700, 'balloon'], [980, 1650, 'heart'], [1450, 1110, 'balloon']], hydrants:[[560, 1290], [780, 930]], moto:[850, 1480] },
@@ -5340,7 +5340,7 @@ function updateBrawl(dt) {
   if (A) {
     if (GB.q.length && (GB.spawnT -= dt) <= 0) { if (GB.foes.filter(e => !e.dead && !e.boss).length < pace.cap) { makeFoe(KIND[GB.q.shift()]); GB.spawnT = (.45 + Math.random()*.35)*pace.gap; } }
     if (A.spec !== 'boss' && !GB.q.length && !GB.foes.some(e => !e.dead)) { A.cleared = true; GB.lock = null; sfx('join'); lastShown = ''; GB.cheer = 1; const n = nextArena(); if (n && n.spec !== 'boss') GB.banner = { name:'Cleared!', sub:`Next: ${n.name}`, t:2 };
-      if (!n && st.beam) { GB.beam = { x:st.beam[0], y:st.beam[1] }; sfx('charge'); sfx('item'); GB.banner = { name:'A travel beam!', sub:'Arman’s crew went through it. Jump in after them.', t:3.2 }; } } }
+      if (!n && st.beam) { GB.beam = { x:st.beam[0], y:st.beam[1] }; GB.glance = 1.8; sfx('charge'); sfx('item'); GB.banner = { name:'A travel beam!', sub:'Arman’s crew went through it. Jump in after them.', t:3.2 }; } } }
   if (GB.beam && !GB.warp && Math.hypot(P.x - GB.beam.x, P.y - GB.beam.y) < 40) { GB.warp = 1.2; sfx('whoosh2'); sfx('laser_charge'); }   // into the beam: pulled in, spinning
   if (GB.warp > 0) { P.x += (GB.beam.x - P.x)*Math.min(1, dt*6); P.y += (GB.beam.y - P.y)*Math.min(1, dt*6); P.inv = 1; if ((GB.warp -= dt) <= 0) { loadStage(GB.si + 1); fade = 1.2; sfx('pop'); lastShown = ''; return; } }
   if (GB.arrive && (GB.arrive.t -= dt) <= 0) GB.arrive = null;
@@ -5664,7 +5664,8 @@ function drawBrawl(dt) {
   const t = performance.now()/1000, P = K, A = GB.lock, narrow = vw < 700;
   const want = Math.max(zs(), narrow ? 1 : Math.min(1.35, vw / 900));   // in close: you see the fight, not the whole map
   zOut = zOut ? zOut + (want - zOut)*Math.min(1, 3*dt) : want; const z = zOut, sc = z*dpr, viewW = vw/z, viewH = vh/z; curZ = z;
-  const fx = P.x, fy = P.y; cam.x += (fx - cam.x)*Math.min(1, 5*dt); cam.y += (fy - cam.y)*Math.min(1, 5*dt);
+  if (GB.glance > 0) GB.glance -= dt; const gk = GB.glance > 0 && GB.beam ? Math.min(1, GB.glance/.4, (1.8 - GB.glance)/.4) : 0;
+  const fx = P.x + (gk ? (GB.beam.x - P.x)*gk*.8 : 0), fy = P.y + (gk ? (GB.beam.y - P.y)*gk*.8 : 0); cam.x += (fx - cam.x)*Math.min(1, 5*dt); cam.y += (fy - cam.y)*Math.min(1, 5*dt);
   const lift = isTouch ? 70 / z : 0;
   const Wd = WORLD, [b0, b1, b2, b3] = Wd ? Wd.b : [X0, Y0, X1, Y1];
   let tx = clampView(cam.x - viewW/2, b0, b2 - viewW), ty = clampView(cam.y + lift - viewH/2 - uiTop*.35/z, b1, b3 - viewH);   // Graham sits a little low, clear of the top panel
